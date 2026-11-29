@@ -676,10 +676,30 @@ watch(connectorPosition, () => {
   cardStore.updateCardDimensions(props.card.id)
 }, { flush: 'post' }) // after the DOM has re-rendered
 // the name's first or last line flows around the connector, instead of reserving a column for it. see useCardConnectorSpacer.js
+// audio cards without a name, checkbox or hidden url have nothing to show in .name-wrap
+const nameWrapIsVisible = computed(() => {
+  if (!isAudioCard.value) { return true }
+  return Boolean(isNormalizedNameOrHiddenUrl.value || hasCheckbox.value)
+})
+// the audio controls are at the top, so they're beside top connectors.
+// bottom connectors are beside the name's last line, or the audio time badge when there's no name
+const audioWrapConnectorClass = computed(() => {
+  if (!isAudioCard.value || isLocked.value) { return }
+  const position = connectorPosition.value
+  const isBesideName = position.startsWith('bottom-') && nameWrapIsVisible.value
+  if (isBesideName) { return }
+  if (position.endsWith('-left')) {
+    return 'connector-left'
+  } else {
+    return 'connector-right'
+  }
+})
 const connectorSpacerIsVisible = computed(() => {
   const position = connectorPosition.value
   // comments and media name badges reserve a column instead
   if (isLocked.value || isComment.value || isVisualCard.value) { return }
+  // the audio controls are beside the connector instead
+  if (audioWrapConnectorClass.value) { return }
   // the right column is already reserved by the url button
   if (position.endsWith('-right') && urlButtonIsVisible.value) { return }
   // the connector isn't next to the name's last line
@@ -1983,7 +2003,7 @@ const toggleVideoIsPaused = () => {
     TiltResizeTruncate(:card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
 
     //- Content
-    span.card-content-wrap(:style="cardContentWrapStyles" :class="[connectorPositionClass, {'has-connector-spacer': connectorSpacerIsVisible}]")
+    span.card-content-wrap(:style="cardContentWrapStyles" :class="[connectorPositionClass, {'has-connector-spacer': connectorSpacerIsVisible || audioWrapConnectorClass}]")
       //- Comment
       .card-comment(v-if="isComment")
         //- [·]
@@ -2000,9 +2020,9 @@ const toggleVideoIsPaused = () => {
       //- Not Comment
       .card-content(v-if="!isComment" :style="cardContentStyles")
         //- Audio
-        .audio-wrap(v-if="Boolean(state.formats.audio)")
+        .audio-wrap(v-if="Boolean(state.formats.audio)" :class="audioWrapConnectorClass")
           Audio(:visible="Boolean(state.formats.audio)" :url="state.formats.audio" @isPlaying="updateIsPlayingAudio" :selectedColor="selectedColor" :normalizedName="normalizedName")
-        .name-wrap(:class="{'has-badge': nameIsBadge}")
+        .name-wrap(v-if="nameWrapIsVisible" :class="{'has-badge': nameIsBadge}")
           //- floats on the first name line, under the connector
           span.connector-spacer(v-if="connectorSpacerIsAtNameStart")
           //- offset down to the name's last lines, see useCardConnectorSpacer.js
@@ -2567,6 +2587,11 @@ const toggleVideoIsPaused = () => {
     .audio-wrap
       margin-top 8px
       margin-left 8px
+      // reserves space for the connector
+      &.connector-left
+        margin-left 30px // .connector width
+      &.connector-right
+        margin-right 24px // .connector width - .card-content padding-right
 
   .lock-button-wrap
     opacity 0
