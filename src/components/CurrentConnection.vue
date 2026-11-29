@@ -71,15 +71,17 @@ const interact = (event) => {
 }
 const currentConnectionColor = computed(() => globalStore.currentConnectionColor)
 const isDrawingConnection = computed(() => globalStore.currentUserIsDrawingConnection)
+const clearCurrentConnection = () => {
+  globalStore.currentConnectionSuccess = {}
+  if (state.currentConnectionPath) {
+    state.currentConnectionPath = undefined
+    broadcastStore.update({ updates: { userId: userStore.id }, action: 'removeRemoteCurrentConnection' })
+  }
+}
 const drawCurrentConnection = (event) => {
   updateStartConnectorPosition(event)
-  // while the cursor is over the start item, don't draw the connection line
   if (cursorIsOverStartItem(event)) {
-    globalStore.currentConnectionSuccess = {}
-    if (state.currentConnectionPath) {
-      state.currentConnectionPath = undefined
-      broadcastStore.update({ updates: { userId: userStore.id }, action: 'removeRemoteCurrentConnection' })
-    }
+    clearCurrentConnection()
     return
   }
   const end = utils.cursorPositionInSpace(event)
@@ -151,9 +153,9 @@ const updateStartConnectorPosition = (event) => {
   const centerX = rect.x + (rect.width / 2)
   const centerY = rect.y + (rect.height / 2)
   // get position
-  const canUseBottom = itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+  const canBeBottom = itemType === 'card' && !utils.cardHeightIsSingleLine(item)
   let vertical = 'top'
-  if (canUseBottom && position.y > centerY) {
+  if (canBeBottom && position.y > centerY) {
     vertical = 'bottom'
   }
   let horizontal = 'right'
@@ -235,7 +237,6 @@ const addConnections = async (event) => {
     globalStore.addNotificationWithPosition({ message: 'Outside Space', position, type: 'info', icon: 'cancel', layer: 'app' })
     return
   }
-  // releasing inside the start item only moves its connector
   if (cursorIsOverStartItem(event)) { return }
   if (currentConnectionSuccess.id) {
     endItemId = currentConnectionSuccess.id
