@@ -17,6 +17,7 @@ import { useThemeStore } from '@/stores/useThemeStore'
 import { useStickyCard } from '@/composables/useStickyCard.js'
 import { useStoreAction } from '@/composables/useStoreAction.js'
 import { useViewportObserver } from '@/composables/useViewportObserver.js'
+import { useCardConnectorSpacer } from '@/composables/useCardConnectorSpacer.js'
 
 import utils from '@/utils.js'
 import Frames from '@/components/Frames.vue'
@@ -143,8 +144,7 @@ const state = reactive({
   shouldRenderParent: false,
   safeColors: {},
   urls: [],
-  isSnappingToList: false,
-  connectorSpacerOffset: null
+  isSnappingToList: false
 })
 watch(() => props.card.name, (value, prevValue) => {
   updateUrls()
@@ -675,8 +675,7 @@ const connectorPositionClass = computed(() => {
 watch(connectorPosition, () => {
   cardStore.updateCardDimensions(props.card.id)
 }, { flush: 'post' }) // after the DOM has re-rendered
-// the name's first or last line flows around the connector, instead of reserving a column for it
-const connectorIsTop = computed(() => connectorPosition.value.startsWith('top-'))
+// the name's first or last line flows around the connector, instead of reserving a column for it. see useCardConnectorSpacer.js
 const connectorSpacerIsVisible = computed(() => {
   const position = connectorPosition.value
   // comments and media name badges reserve a column instead
@@ -684,61 +683,10 @@ const connectorSpacerIsVisible = computed(() => {
   // the right column is already reserved by the url button
   if (position.endsWith('-right') && urlButtonIsVisible.value) { return }
   // the connector isn't next to the name's last line
-  if (!connectorIsTop.value && (previewIsVisible.value || props.card.counterIsVisible)) { return }
+  const isBottom = position.startsWith('bottom-')
+  if (isBottom && (previewIsVisible.value || props.card.counterIsVisible)) { return }
   return true
 })
-// when the name's last line is too full for the bottom spacer, it would drop onto an empty line of its own.
-// instead a float at the right end of the last line pushes its end onto a new line, beside the spacer under the connector
-const connectorSpacerIsBottom = computed(() => connectorSpacerIsVisible.value && !connectorIsTop.value)
-const connectorSpacerIsAtNameEnd = computed(() => connectorSpacerIsBottom.value && !state.connectorSpacerOffset)
-// floats pushed down from the top, see updateConnectorSpacerOffset
-const connectorSpacerIsOffset = computed(() => connectorSpacerIsBottom.value && Boolean(state.connectorSpacerOffset))
-// offsetTop ignores transforms, like card tilt and the jiggle while connecting
-const layoutTop = (element) => {
-  let top = 0
-  while (element) {
-    top += element.offsetTop
-    element = element.offsetParent
-  }
-  return top
-}
-const measureConnectorSpacerOffset = () => {
-  if (!connectorSpacerIsBottom.value || !shouldRender.value) { return }
-  const nameWrap = cardElement.value?.querySelector('.name-wrap')
-  const spacer = nameWrap?.querySelector('.name-badge > .connector-spacer')
-  const lastLine = nameWrap?.querySelector('.name-badge > .name-end-marker')
-  if (!spacer || !lastLine || !spacer.offsetHeight) { return }
-  const spacerTop = layoutTop(spacer)
-  const lastLineTop = layoutTop(lastLine)
-  const isOnLastLine = spacerTop <= lastLineTop + 1
-  if (isOnLastLine) { return }
-  const paddingTop = parseFloat(getComputedStyle(nameWrap).paddingTop)
-  return {
-    top: lastLineTop - layoutTop(nameWrap) - paddingTop,
-    lineHeight: spacerTop - lastLineTop
-  }
-}
-let connectorSpacerUpdateId = 0
-const connectorSpacerOffsetIsEqual = (a, b) => {
-  if (!a || !b) { return !a && !b }
-  return a.top === b.top && a.lineHeight === b.lineHeight
-}
-const updateConnectorSpacerOffset = async () => {
-  if (!shouldRender.value) { return }
-  connectorSpacerUpdateId += 1
-  const updateId = connectorSpacerUpdateId
-  const prevOffset = state.connectorSpacerOffset
-  // measure with the spacer at the end of the name
-  state.connectorSpacerOffset = null
-  await nextTick()
-  // a newer update has started
-  if (updateId !== connectorSpacerUpdateId) { return }
-  state.connectorSpacerOffset = measureConnectorSpacerOffset()
-  if (connectorSpacerOffsetIsEqual(prevOffset, state.connectorSpacerOffset)) { return }
-  await nextTick()
-  if (updateId !== connectorSpacerUpdateId) { return }
-  cardStore.updateCardDimensions(props.card.id)
-}
 
 // card buttons
 
@@ -1676,16 +1624,25 @@ const shouldRender = computed(() => {
   }
   return state.isVisibleInViewport
 })
-// after shouldRender and connectorSpacerIsVisible dependencies are defined
-watch([
-  () => props.card.name,
-  () => props.card.resizeWidth,
-  () => props.card.headerFontId,
-  () => props.card.headerFontSize,
-  connectorSpacerIsVisible,
+// after shouldRender and connectorSpacerIsVisible are defined, because its watcher runs immediately
+const {
+  connectorSpacerIsAtNameStart,
+  connectorSpacerIsAtNameEnd,
+  connectorSpacerIsOffset,
+  connectorSpacerOffsetStyles
+} = useCardConnectorSpacer({
   connectorPosition,
-  () => shouldRender.value
-], updateConnectorSpacerOffset, { flush: 'post', immediate: true })
+  isVisible: connectorSpacerIsVisible,
+  shouldRender,
+  cardElement,
+  dependencies: [
+    () => props.card.name,
+    () => props.card.resizeWidth,
+    () => props.card.headerFontId,
+    () => props.card.headerFontSize
+  ],
+  onOffsetChange: () => cardStore.updateCardDimensions(props.card.id)
+})
 const updateShouldRenderParent = (value) => {
   state.shouldRenderParent = value
 }
@@ -2047,13 +2004,13 @@ const toggleVideoIsPaused = () => {
           Audio(:visible="Boolean(state.formats.audio)" :url="state.formats.audio" @isPlaying="updateIsPlayingAudio" :selectedColor="selectedColor" :normalizedName="normalizedName")
         .name-wrap(:class="{'has-badge': nameIsBadge}")
           //- floats on the first name line, under the connector
-          span.connector-spacer(v-if="connectorSpacerIsVisible && connectorIsTop")
-          //- pushed down to the line after the name's last line, see updateConnectorSpacerOffset
+          span.connector-spacer(v-if="connectorSpacerIsAtNameStart")
+          //- offset down to the name's last lines, see useCardConnectorSpacer.js
           template(v-if="connectorSpacerIsOffset")
-            span.connector-spacer-offset.is-left(v-if="connectorPosition === 'bottom-left'" :style="{height: state.connectorSpacerOffset.top + state.connectorSpacerOffset.lineHeight + 'px'}")
-            span.connector-spacer-offset.is-right(:style="{height: state.connectorSpacerOffset.top + 'px'}")
-            span.connector-line-breaker(:style="{height: state.connectorSpacerOffset.lineHeight + 'px'}")
-            span.connector-spacer.is-offset(:style="{height: state.connectorSpacerOffset.lineHeight + 'px'}")
+            span.connector-spacer-offset.is-left(v-if="connectorPosition === 'bottom-left'" :style="connectorSpacerOffsetStyles.left")
+            span.connector-spacer-offset.is-right(:style="connectorSpacerOffsetStyles.right")
+            span.connector-line-breaker(:style="connectorSpacerOffsetStyles.line")
+            span.connector-spacer.is-offset(:style="connectorSpacerOffsetStyles.line")
           //- video pause
           .button-wrap.play-button-wrap.badge.secondary(
             v-if="state.formats.video && canEditCard"
@@ -2079,7 +2036,7 @@ const toggleVideoIsPaused = () => {
                 NameSegment(:segment="segment" @showTagDetailsIsVisible="showTagDetailsIsVisible" :parentCardId="card.id" :isStrikeThrough="isChecked" :backgroundColorIsDark="currentBackgroundColorIsDark" :headerFontId="card.headerFontId" :headerFontSize="card.headerFontSize")
             //- floats on the last name line, under the connector
             template(v-if="connectorSpacerIsAtNameEnd")
-              //- marks the top of the name's last line, for updateConnectorSpacerOffset
+              //- marks the top of the name's last line, for useCardConnectorSpacer.js
               span.name-end-marker
               span.connector-spacer
         //- Vote Counter
