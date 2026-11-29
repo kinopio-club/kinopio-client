@@ -996,7 +996,6 @@ export const useCardStore = defineStore('cards', {
       ids = ids || this.allIds
       let cards = ids.map(id => this.getCard(id))
       cards = cards.filter(card => Boolean(card))
-      // cards = utils.clone(cards) // temp?
       if (!cards.length) { return }
       await nextTick()
       globalStore.updateShouldExplicitlyRenderCardIds(ids)
@@ -1042,7 +1041,7 @@ export const useCardStore = defineStore('cards', {
       await this.updateCardsDimensions([id])
     },
     /** @param {string} id */
-    updateVisibleCardDimensions (id) {
+    updateCardDimensionsOnce (id) {
       if (dimensionsCheckedCardIds.has(id)) { return }
       dimensionsCheckedCardIds.add(id)
       pendingDimensionsCheckCardIds.push(id)
@@ -1053,6 +1052,18 @@ export const useCardStore = defineStore('cards', {
         pendingDimensionsCheckCardIds = []
         this.updateCardsDimensions(ids)
       }, 100)
+    },
+    /** @param {CardList} list */
+    async updateListCardsDimensionsOnce (list) {
+      const globalStore = useGlobalStore()
+      const cards = this.getCardsByList(list.id)
+      let ids = cards.map(card => card.id)
+      ids = ids.filter(id => !dimensionsCheckedCardIds.has(id))
+      if (!ids.length) { return }
+      ids.forEach(id => dimensionsCheckedCardIds.add(id))
+      globalStore.updateShouldExplicitlyRenderCardIds(ids)
+      await nextTick()
+      await this.updateCardsDimensions(ids)
     },
 
     // card details

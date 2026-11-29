@@ -79,6 +79,11 @@ useViewportObserver('lists', listElement, (isIntersecting) => {
     listStore.updateListDimensions(props.list)
   }
 })
+watch([() => state.isVisibleInViewport, () => globalStore.isLoadingSpace, () => props.list.isCollapsed], ([isVisible, isLoadingSpace, isCollapsed]) => {
+  const shouldUpdateDimensions = isVisible && !isLoadingSpace && !isCollapsed
+  if (!shouldUpdateDimensions) { return }
+  cardStore.updateListCardsDimensionsOnce(props.list)
+})
 const updateShouldRenderParent = (value) => {
   state.shouldRenderParent = value
 }
