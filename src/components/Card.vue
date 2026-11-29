@@ -2493,6 +2493,13 @@ const toggleVideoIsPaused = () => {
           margin-right 30px // .connector width
           .url-wrap:only-child
             padding-right 0
+      // the vote counter is the last row, beside bottom connectors
+      &.connector-bottom-left
+        .card-content > .card-vote-wrap
+          margin-left 30px // .connector width
+      &.connector-bottom-right
+        .card-content > .card-vote-wrap
+          margin-right 24px // .connector width - .card-content padding-right
 
     .url-wrap
       padding 0
