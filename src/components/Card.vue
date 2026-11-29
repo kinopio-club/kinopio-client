@@ -689,6 +689,10 @@ const connectorSpacerIsVisible = computed(() => {
 })
 // when the name's last line is too full for the bottom spacer, it would drop onto an empty line of its own.
 // instead a float at the right end of the last line pushes its end onto a new line, beside the spacer under the connector
+const connectorSpacerIsBottom = computed(() => connectorSpacerIsVisible.value && !connectorIsTop.value)
+const connectorSpacerIsAtNameEnd = computed(() => connectorSpacerIsBottom.value && !state.connectorSpacerOffset)
+// floats pushed down from the top, see updateConnectorSpacerOffset
+const connectorSpacerIsOffset = computed(() => connectorSpacerIsBottom.value && Boolean(state.connectorSpacerOffset))
 // offsetTop ignores transforms, like card tilt and the jiggle while connecting
 const layoutTop = (element) => {
   let top = 0
@@ -699,7 +703,7 @@ const layoutTop = (element) => {
   return top
 }
 const measureConnectorSpacerOffset = () => {
-  if (!connectorSpacerIsVisible.value || connectorIsTop.value || !shouldRender.value) { return }
+  if (!connectorSpacerIsBottom.value || !shouldRender.value) { return }
   const nameWrap = cardElement.value?.querySelector('.name-wrap')
   const spacer = nameWrap?.querySelector('.name-badge > .connector-spacer')
   const lastLine = nameWrap?.querySelector('.name-badge > .name-end-marker')
@@ -2045,11 +2049,11 @@ const toggleVideoIsPaused = () => {
           //- floats on the first name line, under the connector
           span.connector-spacer(v-if="connectorSpacerIsVisible && connectorIsTop")
           //- pushed down to the line after the name's last line, see updateConnectorSpacerOffset
-          template(v-if="connectorSpacerIsVisible && !connectorIsTop && state.connectorSpacerOffset")
-            span.connector-spacer-pusher.is-left(v-if="connectorPosition === 'bottom-left'" :style="{height: state.connectorSpacerOffset.top + state.connectorSpacerOffset.lineHeight + 'px'}")
-            span.connector-spacer-pusher.is-right(:style="{height: state.connectorSpacerOffset.top + 'px'}")
+          template(v-if="connectorSpacerIsOffset")
+            span.connector-spacer-offset.is-left(v-if="connectorPosition === 'bottom-left'" :style="{height: state.connectorSpacerOffset.top + state.connectorSpacerOffset.lineHeight + 'px'}")
+            span.connector-spacer-offset.is-right(:style="{height: state.connectorSpacerOffset.top + 'px'}")
             span.connector-line-breaker(:style="{height: state.connectorSpacerOffset.lineHeight + 'px'}")
-            span.connector-spacer.is-pushed(:style="{height: state.connectorSpacerOffset.lineHeight + 'px'}")
+            span.connector-spacer.is-offset(:style="{height: state.connectorSpacerOffset.lineHeight + 'px'}")
           //- video pause
           .button-wrap.play-button-wrap.badge.secondary(
             v-if="state.formats.video && canEditCard"
@@ -2074,7 +2078,7 @@ const toggleVideoIsPaused = () => {
               template(v-for="segment in nameSegments")
                 NameSegment(:segment="segment" @showTagDetailsIsVisible="showTagDetailsIsVisible" :parentCardId="card.id" :isStrikeThrough="isChecked" :backgroundColorIsDark="currentBackgroundColorIsDark" :headerFontId="card.headerFontId" :headerFontSize="card.headerFontSize")
             //- floats on the last name line, under the connector
-            template(v-if="connectorSpacerIsVisible && !connectorIsTop && !state.connectorSpacerOffset")
+            template(v-if="connectorSpacerIsAtNameEnd")
               //- marks the top of the name's last line, for updateConnectorSpacerOffset
               span.name-end-marker
               span.connector-spacer
@@ -2363,7 +2367,7 @@ const toggleVideoIsPaused = () => {
         height 18px // .name line-height
         width 22px // .connector width - .name-wrap padding-left
         float left
-        &.is-pushed
+        &.is-offset
           clear left
       .name-end-marker
         display inline-block
@@ -2371,7 +2375,7 @@ const toggleVideoIsPaused = () => {
         height 18px // .name line-height
         vertical-align top
       // zero width floats that push the floats after them down
-      .connector-spacer-pusher
+      .connector-spacer-offset
         width 0
         &.is-left
           float left
@@ -2401,7 +2405,7 @@ const toggleVideoIsPaused = () => {
         width 30px // .connector width
         float right
         margin-right -6px // sits against the card edge, over .card-content padding-right
-        &.is-pushed
+        &.is-offset
           clear right
     // media card names are a badge over the media
     &.media-card
