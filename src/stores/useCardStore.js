@@ -23,6 +23,8 @@ import last from 'lodash-es/last'
 import { generateNKeysBetween } from 'fractional-indexing'
 
 let tallestCardHeight = 0
+const dimensionsCheckedCardIds = new Set()
+let pendingDimensionsCheckCardIds = []
 
 export const useCardStore = defineStore('cards', {
   /** @return {CardStoreState} */
@@ -1038,6 +1040,19 @@ export const useCardStore = defineStore('cards', {
     /** @param {string} id */
     async updateCardDimensions (id) {
       await this.updateCardsDimensions([id])
+    },
+    /** @param {string} id */
+    updateVisibleCardDimensions (id) {
+      if (dimensionsCheckedCardIds.has(id)) { return }
+      dimensionsCheckedCardIds.add(id)
+      pendingDimensionsCheckCardIds.push(id)
+      const isBatchStarted = pendingDimensionsCheckCardIds.length > 1
+      if (isBatchStarted) { return }
+      setTimeout(() => {
+        const ids = pendingDimensionsCheckCardIds
+        pendingDimensionsCheckCardIds = []
+        this.updateCardsDimensions(ids)
+      }, 100)
     },
 
     // card details
