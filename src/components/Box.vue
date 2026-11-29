@@ -783,7 +783,6 @@ const clearFocus = () => {
       .resize-icon
         top 0
         left 0
-    // mirrors the bottom right resize button, .bottom-button-wrap styles are in TiltResizeTruncate.vue
     &.top-right-resize
       bottom auto
       top 2px

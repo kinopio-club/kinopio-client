@@ -675,8 +675,6 @@ const connectorPositionClass = computed(() => {
 watch(connectorPosition, () => {
   cardStore.updateCardDimensions(props.card.id)
 }, { flush: 'post' }) // after the DOM has re-rendered
-// the name's first or last line flows around the connector, instead of reserving a column for it. see useCardConnectorSpacer.js
-// audio cards without a name, checkbox or hidden url have nothing to show in .name-wrap
 const nameWrapIsVisible = computed(() => {
   if (!isAudioCard.value) { return true }
   return Boolean(isNormalizedNameOrHiddenUrl.value || hasCheckbox.value)
@@ -696,9 +694,7 @@ const audioWrapConnectorClass = computed(() => {
 })
 const connectorSpacerIsVisible = computed(() => {
   const position = connectorPosition.value
-  // comments and media name badges reserve a column instead
   if (isLocked.value || isComment.value || isVisualCard.value) { return }
-  // the audio controls are beside the connector instead
   if (audioWrapConnectorClass.value) { return }
   // the right column is already reserved by the url button
   if (position.endsWith('-right') && urlButtonIsVisible.value) { return }
@@ -706,6 +702,13 @@ const connectorSpacerIsVisible = computed(() => {
   const isBottom = position.startsWith('bottom-')
   if (isBottom && (previewIsVisible.value || props.card.counterIsVisible)) { return }
   return true
+})
+const cardContentWrapClasses = computed(() => {
+  const classes = [connectorPositionClass.value]
+  if (connectorSpacerIsVisible.value || audioWrapConnectorClass.value) {
+    classes.push('has-connector-spacer')
+  }
+  return classes
 })
 
 // card buttons
@@ -948,7 +951,7 @@ const uploadFile = async (event) => {
 const hasTextSegments = computed(() => {
   return nameSegments.value.find(segment => segment.isText && segment.content)
 })
-// media card names, with their left buttons, are a badge over the media
+// media card names are a badge over the media
 const nameIsBadge = computed(() => isImageCard.value && hasTextSegments.value)
 // name without urls, checkbox text, and hidden urls
 const normalizedName = computed(() => {
@@ -1644,7 +1647,8 @@ const shouldRender = computed(() => {
   }
   return state.isVisibleInViewport
 })
-// after shouldRender and connectorSpacerIsVisible are defined, because its watcher runs immediately
+
+// watchers run immediately so references need to be above
 const {
   connectorSpacerIsAtNameStart,
   connectorSpacerIsAtNameEnd,
@@ -1971,7 +1975,7 @@ const toggleVideoIsPaused = () => {
     .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
     Frames(:item="card")
 
-    //- Connector, positioned over the space reserved by .card-content-wrap margins
+    //- Connector, positioned over .card-content-wrap margins
     .connector-position-wrap(v-if="!isLocked" :class="connectorPositionClass")
       ItemConnectorButton(
         :card="card"
@@ -2003,7 +2007,7 @@ const toggleVideoIsPaused = () => {
     TiltResizeTruncate(:card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
 
     //- Content
-    span.card-content-wrap(:style="cardContentWrapStyles" :class="[connectorPositionClass, {'has-connector-spacer': connectorSpacerIsVisible || audioWrapConnectorClass}]")
+    span.card-content-wrap(:style="cardContentWrapStyles" :class="cardContentWrapClasses")
       //- Comment
       .card-comment(v-if="isComment")
         //- [·]
