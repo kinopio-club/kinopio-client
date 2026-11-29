@@ -294,7 +294,6 @@ const startConnecting = (event) => {
   }
   globalStore.updateCurrentUserIsDrawingConnection(true)
 }
-// double click resets a card, box, or list connector to its default top-right position
 const resetConnectorPosition = () => {
   if (isDisabled.value) { return }
   let itemType = 'card'

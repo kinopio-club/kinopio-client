@@ -1024,7 +1024,6 @@ const clearFocus = () => {
     display flex
     align-items center
     padding 0 8px
-    // keeps buttons on the right, now that .connector is also a child of the row
     .right-side
       margin-left auto
     .left-side
