@@ -1637,7 +1637,8 @@ useViewportObserver('cards', cardElement, (isIntersecting) => {
   }
 })
 watch([() => state.isVisibleInViewport, () => globalStore.isLoadingSpace], ([isVisible, isLoadingSpace]) => {
-  if (!isVisible || isLoadingSpace) { return }
+  const shouldUpdateDimensions = isVisible && !isLoadingSpace
+  if (!shouldUpdateDimensions) { return }
   cardStore.updateVisibleCardDimensions(props.card.id)
 })
 const shouldRender = computed(() => {
