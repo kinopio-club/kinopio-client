@@ -26,19 +26,18 @@ To add explicit meaning to connection lines or colors, click on a connection and
 
 ## Bend lines
 
-use vid from bending-connections.md
+Drag any part of a connection line to control how it curves around other items. Handy for tidying things up, bunching lines together, and generally for making your spaces easier to follow.
 
+(Desktop only because mobile touching isn’t precise enough)
 
+<video autoplay loop muted playsinline class="">
+  <source src="https://cdn.kinopio.club/DPelET-TDzmcIGhXeFnD9/bend-line.mp4">
+</video>
 
 ## Change Connector Position
 
-Drag to Change Connector Position
+While dragging to create connections, the connector circle in cards, lists, and boxes will shift from left to right to be closer to the target. You can manually adjust the connector position by dragging from it inside the item itself.
 
-item drag nearest connector  connector positions update to nearest corner
-
-works for top and botom for cards, top for boxes and lists
-
-To manually reposition the connector drag from inside the item
 
 
 
