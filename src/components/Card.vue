@@ -143,7 +143,8 @@ const state = reactive({
   shouldRenderParent: false,
   safeColors: {},
   urls: [],
-  isSnappingToList: false
+  isSnappingToList: false,
+  connectorSpacerOffset: null
 })
 watch(() => props.card.name, (value, prevValue) => {
   updateUrls()
@@ -674,6 +675,61 @@ const connectorPositionClass = computed(() => {
 watch(connectorPosition, () => {
   cardStore.updateCardDimensions(props.card.id)
 }, { flush: 'post' }) // after the DOM has re-rendered
+// the name's first or last line flows around the connector, instead of reserving a column for it
+const connectorIsTop = computed(() => connectorPosition.value.startsWith('top-'))
+const connectorSpacerIsVisible = computed(() => {
+  const position = connectorPosition.value
+  // comments and media name badges reserve a column instead
+  if (isLocked.value || isComment.value || isVisualCard.value) { return }
+  // the right column is already reserved by the url button
+  if (position.endsWith('-right') && urlButtonIsVisible.value) { return }
+  // the connector isn't next to the name's last line
+  if (!connectorIsTop.value && (previewIsVisible.value || props.card.counterIsVisible)) { return }
+  return true
+})
+// when the name's last line is too full for the bottom spacer, it would drop onto an empty line of its own.
+// instead a float at the right end of the last line pushes its end onto a new line, beside the spacer under the connector
+// offsetTop ignores transforms, like card tilt and the jiggle while connecting
+const layoutTop = (element) => {
+  let top = 0
+  while (element) {
+    top += element.offsetTop
+    element = element.offsetParent
+  }
+  return top
+}
+const measureConnectorSpacerOffset = () => {
+  if (!connectorSpacerIsVisible.value || connectorIsTop.value || !shouldRender.value) { return }
+  const nameWrap = cardElement.value?.querySelector('.name-wrap')
+  const spacer = nameWrap?.querySelector('.name-badge > .connector-spacer')
+  const lastLine = nameWrap?.querySelector('.name-badge > .name-end-marker')
+  if (!spacer || !lastLine || !spacer.offsetHeight) { return }
+  const spacerTop = layoutTop(spacer)
+  const lastLineTop = layoutTop(lastLine)
+  const isOnLastLine = spacerTop <= lastLineTop + 1
+  if (isOnLastLine) { return }
+  const paddingTop = parseFloat(getComputedStyle(nameWrap).paddingTop)
+  return {
+    top: lastLineTop - layoutTop(nameWrap) - paddingTop,
+    lineHeight: spacerTop - lastLineTop
+  }
+}
+let connectorSpacerUpdateId = 0
+const updateConnectorSpacerOffset = async () => {
+  connectorSpacerUpdateId += 1
+  const updateId = connectorSpacerUpdateId
+  const prevOffset = state.connectorSpacerOffset
+  // measure with the spacer at the end of the name
+  state.connectorSpacerOffset = null
+  await nextTick()
+  // a newer update has started
+  if (updateId !== connectorSpacerUpdateId) { return }
+  state.connectorSpacerOffset = measureConnectorSpacerOffset()
+  if (!prevOffset && !state.connectorSpacerOffset) { return }
+  await nextTick()
+  if (updateId !== connectorSpacerUpdateId) { return }
+  cardStore.updateCardDimensions(props.card.id)
+}
 
 // card buttons
 
@@ -1611,6 +1667,16 @@ const shouldRender = computed(() => {
   }
   return state.isVisibleInViewport
 })
+// after shouldRender and connectorSpacerIsVisible dependencies are defined
+watch([
+  () => props.card.name,
+  () => props.card.resizeWidth,
+  () => props.card.headerFontId,
+  () => props.card.headerFontSize,
+  connectorSpacerIsVisible,
+  connectorPosition,
+  () => shouldRender.value
+], updateConnectorSpacerOffset, { flush: 'post', immediate: true })
 const updateShouldRenderParent = (value) => {
   state.shouldRenderParent = value
 }
@@ -1951,7 +2017,7 @@ const toggleVideoIsPaused = () => {
     TiltResizeTruncate(:card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
 
     //- Content
-    span.card-content-wrap(:style="cardContentWrapStyles" :class="connectorPositionClass")
+    span.card-content-wrap(:style="cardContentWrapStyles" :class="[connectorPositionClass, {'has-connector-spacer': connectorSpacerIsVisible}]")
       //- Comment
       .card-comment(v-if="isComment")
         //- [·]
@@ -1971,6 +2037,14 @@ const toggleVideoIsPaused = () => {
         .audio-wrap(v-if="Boolean(state.formats.audio)")
           Audio(:visible="Boolean(state.formats.audio)" :url="state.formats.audio" @isPlaying="updateIsPlayingAudio" :selectedColor="selectedColor" :normalizedName="normalizedName")
         .name-wrap(:class="{'has-badge': nameIsBadge}")
+          //- floats on the first name line, under the connector
+          span.connector-spacer(v-if="connectorSpacerIsVisible && connectorIsTop")
+          //- pushed down to the line after the name's last line, see updateConnectorSpacerOffset
+          template(v-if="connectorSpacerIsVisible && !connectorIsTop && state.connectorSpacerOffset")
+            span.connector-spacer-pusher.is-left(v-if="connectorPosition === 'bottom-left'" :style="{height: state.connectorSpacerOffset.top + state.connectorSpacerOffset.lineHeight + 'px'}")
+            span.connector-spacer-pusher.is-right(:style="{height: state.connectorSpacerOffset.top + 'px'}")
+            span.connector-line-breaker(:style="{height: state.connectorSpacerOffset.lineHeight + 'px'}")
+            span.connector-spacer.is-pushed(:style="{height: state.connectorSpacerOffset.lineHeight + 'px'}")
           //- video pause
           .button-wrap.play-button-wrap.badge.secondary(
             v-if="state.formats.video && canEditCard"
@@ -1994,6 +2068,11 @@ const toggleVideoIsPaused = () => {
             p.name.name-segments(v-if="isNormalizedNameOrHiddenUrl" :style="nameSegmentsStyles" :class="{'is-checked': isChecked, 'has-checkbox': hasCheckbox}")
               template(v-for="segment in nameSegments")
                 NameSegment(:segment="segment" @showTagDetailsIsVisible="showTagDetailsIsVisible" :parentCardId="card.id" :isStrikeThrough="isChecked" :backgroundColorIsDark="currentBackgroundColorIsDark" :headerFontId="card.headerFontId" :headerFontSize="card.headerFontSize")
+            //- floats on the last name line, under the connector
+            template(v-if="connectorSpacerIsVisible && !connectorIsTop && !state.connectorSpacerOffset")
+              //- marks the top of the name's last line, for updateConnectorSpacerOffset
+              span.name-end-marker
+              span.connector-spacer
         //- Vote Counter
         .card-vote-wrap(v-if="props.card.counterIsVisible")
           CardVote(:card="card")
@@ -2273,6 +2352,32 @@ const toggleVideoIsPaused = () => {
         margin 0
         &.has-checkbox
           width auto
+      // a float placed before the name sits on its first line.
+      // placed after the name it sits on the last line if there's room, otherwise on a new line below it
+      .connector-spacer
+        height 18px // .name line-height
+        width 22px // .connector width - .name-wrap padding-left
+        float left
+        &.is-pushed
+          clear left
+      .name-end-marker
+        display inline-block
+        width 0
+        height 18px // .name line-height
+        vertical-align top
+      // zero width floats that push the floats after them down
+      .connector-spacer-pusher
+        width 0
+        &.is-left
+          float left
+        &.is-right
+          float right
+      // shortens the name's last line so its end wraps onto the line beside the connector
+      .connector-line-breaker
+        width 30px // .connector width
+        float right
+        clear right
+        margin-right -6px // sits against the card edge, over .card-content padding-right
       .name-badge > .item-checkbox-button
         vertical-align top
         // keeps the larger hit area, but the negative margins keep its line box within the 18px name line-height
@@ -2285,6 +2390,14 @@ const toggleVideoIsPaused = () => {
         margin-right 5px
         margin-bottom -8px
         margin-left -8px
+    .card-content-wrap.connector-top-right,
+    .card-content-wrap.connector-bottom-right
+      .connector-spacer
+        width 30px // .connector width
+        float right
+        margin-right -6px // sits against the card edge, over .card-content padding-right
+        &.is-pushed
+          clear right
     // media card names are a badge over the media
     &.media-card
       .name-wrap
@@ -2376,15 +2489,20 @@ const toggleVideoIsPaused = () => {
           transform translate(-100%, -100%)
     // reserves space for the connector
     .card-content-wrap
-      &.connector-top-left
+      &.connector-top-left:not(.has-connector-spacer)
         .card-content,
         .card-comment
           margin-left 22px // .connector width - .name margin-left
         // without buttons there's no .card-content padding-right to cancel out
         .card-buttons-wrap:empty
           margin-left 0
-      &.connector-top-right,
-      &.connector-bottom-right
+      // the spacer floats reserve the connector space inside the name instead.
+      // without a negative margin the name keeps its single line width, until the card's max width
+      &.has-connector-spacer
+        .card-buttons-wrap:empty
+          margin-left 0
+      &.connector-top-right:not(.has-connector-spacer),
+      &.connector-bottom-right:not(.has-connector-spacer)
         .card-buttons-wrap
           margin-right 30px // .connector width
           .url-wrap:only-child
