@@ -79,11 +79,6 @@ useViewportObserver('lists', listElement, (isIntersecting) => {
     listStore.updateListDimensions(props.list)
   }
 })
-watch([() => state.isVisibleInViewport, () => globalStore.isLoadingSpace], ([isVisible, isLoadingSpace]) => {
-  const shouldUpdateDimensions = isVisible && !isLoadingSpace
-  if (!shouldUpdateDimensions) { return }
-  listStore.updateVisibleListDimensions(props.list)
-})
 const updateShouldRenderParent = (value) => {
   state.shouldRenderParent = value
 }
