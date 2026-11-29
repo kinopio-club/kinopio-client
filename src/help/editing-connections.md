@@ -36,8 +36,8 @@ Drag any part of a connection line to control how it curves around other items. 
 
 ## Change Connector Position
 
-While dragging to create connections, the connector circle in cards, lists, and boxes will shift from left to right to be closer to the target. You can manually adjust the connector position by dragging from it inside the item itself.
+While dragging to create connections, the connector circle in cards, lists, and boxes will slide around to be closer to the target. You can manually adjust the connector position by dragging it inside the itself.
 
-
-
-
+VID,
+card to list and box
+move card connector

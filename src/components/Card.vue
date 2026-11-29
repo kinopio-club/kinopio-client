@@ -715,7 +715,12 @@ const measureConnectorSpacerOffset = () => {
   }
 }
 let connectorSpacerUpdateId = 0
+const connectorSpacerOffsetIsEqual = (a, b) => {
+  if (!a || !b) { return !a && !b }
+  return a.top === b.top && a.lineHeight === b.lineHeight
+}
 const updateConnectorSpacerOffset = async () => {
+  if (!shouldRender.value) { return }
   connectorSpacerUpdateId += 1
   const updateId = connectorSpacerUpdateId
   const prevOffset = state.connectorSpacerOffset
@@ -725,7 +730,7 @@ const updateConnectorSpacerOffset = async () => {
   // a newer update has started
   if (updateId !== connectorSpacerUpdateId) { return }
   state.connectorSpacerOffset = measureConnectorSpacerOffset()
-  if (!prevOffset && !state.connectorSpacerOffset) { return }
+  if (connectorSpacerOffsetIsEqual(prevOffset, state.connectorSpacerOffset)) { return }
   await nextTick()
   if (updateId !== connectorSpacerUpdateId) { return }
   cardStore.updateCardDimensions(props.card.id)
