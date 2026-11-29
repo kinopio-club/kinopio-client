@@ -3,6 +3,8 @@
 
 import { watch, nextTick } from 'vue'
 
+import consts from '@/consts.js'
+
 const duration = 200 // ms
 const easing = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
 
@@ -15,8 +17,7 @@ export const useConnectorSlide = ({ connectorPosition, parentElement }) => {
     const children = [...element.children]
     const prevRects = children.map(child => child.getBoundingClientRect())
     await nextTick()
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReducedMotion) { return }
+    if (consts.userPrefersReducedMotion()) { return }
     children.forEach((child, index) => {
       const rect = child.getBoundingClientRect()
       const scale = rect.width / child.offsetWidth || 1
