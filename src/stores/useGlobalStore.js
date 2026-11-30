@@ -1714,15 +1714,10 @@ export const useGlobalStore = defineStore('global', {
     updateRemotePendingUploads (update) {
       utils.typeCheck({ value: update, type: 'object' })
       delete update.type
-      const existingUpload = this.remotePendingUploads.find(item => {
-        const card = item.cardId === update.cardId
-        const space = item.spaceId === update.spaceId
-        return card || space
-      })
+      const existingUpload = this.remotePendingUploads.find(item => item.id === update.id)
       if (existingUpload) {
         this.remotePendingUploads = this.remotePendingUploads.map(item => {
-          console.info('item', item, item.id, existingUpload.id, item.id === existingUpload.id)
-          if (item.id === existingUpload.id) {
+          if (item.id === update.id) {
             item.percentComplete = update.percentComplete
           }
           return item

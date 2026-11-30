@@ -33,6 +33,106 @@ import consts from '@/consts.js'
 
 const debouncedStoreActions = new Map()
 
+// store actions that a broadcast message from another client is allowed to run on this client
+// when adding a new broadcastStore.update({ store, action }), add the action here too
+const allowedBroadcastActions = {
+  spaceStore: ['updateSpace', 'updateUser', 'updateCollaborator', 'updateSpectator'],
+  cardStore: ['addCardToState', 'removeCardFromState', 'updateCardsState'],
+  boxStore: ['addBoxToState', 'removeBoxesRemote', 'updateBoxesState'],
+  connectionStore: ['addConnectionToState', 'removeConnectionsFromState', 'updateConnectionsState'],
+  lineStore: ['addLineToState', 'removeLinesFromState', 'updateLinesState'],
+  listStore: ['addListToState', 'removeListsBroadcast', 'updateListsState'],
+  globalStore: [
+    'updateUserPresence',
+    'triggerSonarPing',
+    'triggerUpdateRemoteUserCursor',
+    'triggerUpdateRemoteDropGuideLine',
+    'triggerUpdateStopRemoteUserDropGuideLine',
+    'triggerAddRemotePaintingCircle',
+    'triggerAddDrawingStroke',
+    'triggerRemoveDrawingStroke',
+    'triggerUpdateCurrentDrawingStrokes',
+    'triggerUpdateRemoteDrawingStrokes',
+    'updateRemoteCardsSelected',
+    'removeFromRemoteCardsSelected',
+    'updateRemoteBoxesSelected',
+    'removeFromRemoteBoxesSelected',
+    'updateRemoteLinesSelected',
+    'updateRemoteListsSelected',
+    'updateRemoteConnectionsSelected',
+    'removeFromRemoteConnectionsSelected',
+    'updateRemoteDrawingStrokesSelected',
+    'clearRemoteMultipleSelected',
+    'updateRemoteCardDetailsVisible',
+    'clearRemoteCardDetailsVisible',
+    'updateRemoteBoxDetailsVisible',
+    'clearRemoteBoxDetailsVisible',
+    'updateRemoteLineDetailsVisible',
+    'clearRemoteLineDetailsVisible',
+    'updateRemoteListDetailsVisible',
+    'clearRemoteListDetailsVisible',
+    'addToRemoteConnectionDetailsVisible',
+    'clearRemoteConnectionDetailsVisible',
+    'addToRemoteCardsDragging',
+    'clearRemoteCardsDragging',
+    'addToRemoteBoxesDragging',
+    'clearRemoteBoxesDragging',
+    'addToRemoteLinesDragging',
+    'clearRemoteLinesDragging',
+    'addToRemoteListsDragging',
+    'clearRemoteListsDragging',
+    'addToRemoteUploadDraggedOverCards',
+    'clearRemoteUploadDraggedOverCards',
+    'updateRemotePendingUploads',
+    'updateRemoteCurrentConnection',
+    'removeRemoteCurrentConnection',
+    'updateRemoteUserDraggingConnectionLabel',
+    'removeRemoteUserDraggingConnectionLabel',
+    'updateRemoteUserResizingCards',
+    'removeRemoteUserResizingCards',
+    'updateRemoteUserResizingBoxes',
+    'removeRemoteUserResizingBoxes',
+    'updateRemoteUserResizingLists',
+    'removeRemoteUserResizingLists',
+    'updateRemoteUserTiltingCards',
+    'removeRemoteUserTiltingCards',
+    'updateRemoteUserBoxSelectStyles',
+    'updateRemotePreviousBoxSelectStyles'
+  ]
+}
+const broadcastActionIsAllowed = (store, action) => {
+  if (typeof store !== 'string' || typeof action !== 'string') { return false }
+  if (!Object.hasOwn(allowedBroadcastActions, store)) { return false }
+  return allowedBroadcastActions[store].includes(action)
+}
+
+// space keys that a broadcast spaceStore.updateSpace is allowed to change on this client
+// when adding a new spaceStore.updateSpace({ key }) that should sync live, add the key here too
+const allowedBroadcastUpdateSpaceKeys = [
+  'name',
+  'privacy',
+  'showInExplore',
+  'isTemplate',
+  'shouldSnapToCard',
+  'tocItemsHidden',
+  'background',
+  'backgroundTint',
+  'backgroundGradient',
+  'backgroundIsGradient',
+  'editedAt',
+  'editedByUserId'
+]
+const filterBroadcastUpdateSpace = (updates) => {
+  const filtered = { isFromBroadcast: true }
+  if (!updates || typeof updates !== 'object' || Array.isArray(updates)) { return filtered }
+  allowedBroadcastUpdateSpaceKeys.forEach(key => {
+    if (Object.hasOwn(updates, key)) {
+      filtered[key] = updates[key]
+    }
+  })
+  return filtered
+}
+
 export default function webSocketPlugin () {
   let websocket, currentSpaceRoom, isConnected
   const clientId = nanoid()
@@ -249,7 +349,15 @@ export default function webSocketPlugin () {
   }
   const handleAction = (store, pinia, action, updates) => {
     try {
+      if (!broadcastActionIsAllowed(store, action)) {
+        console.warn('🚑 rejected broadcast action not in allowedBroadcastActions', { store, action })
+        return
+      }
+      if (store === 'spaceStore' && action === 'updateSpace') {
+        updates = filterBroadcastUpdateSpace(updates)
+      }
       const piniaStore = getPiniaStore(store, pinia)
+      if (typeof piniaStore?.[action] !== 'function') { return }
       piniaStore[action](updates)
       checkIfShouldUpdateLinkToItem(pinia, { action, updates })
       checkIfShouldNotifyOffscreenCardCreated(pinia, { action, updates })

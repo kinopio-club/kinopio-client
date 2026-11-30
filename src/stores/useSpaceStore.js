@@ -1028,12 +1028,13 @@ export const useSpaceStore = defineStore('space', {
     },
     async updateSpace (update) {
       const apiStore = useApiStore()
-      const keys = Object.keys(update)
+      // broadcast updates are filtered by webSocketPlugin allowedBroadcastUpdateSpaceKeys
+      const keys = Object.keys(update).filter(key => key !== 'isFromBroadcast')
       for (const key of keys) {
         this[key] = update[key]
       }
-      update.id = this.id
       if (update.isFromBroadcast) { return }
+      update.id = this.id
       this.broadcastUpdateSpace(update)
       await apiStore.addToQueue({ name: 'updateSpace', body: update })
       await cache.updateSpaceByUpdates(update, this.id)

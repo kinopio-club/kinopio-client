@@ -140,7 +140,7 @@ export const useUploadStore = defineStore('upload', {
             id: uploadId
           }
           this.updatePendingUpload(updates)
-          broadcastStore.update({ updates, name: 'updateRemotePendingUploads' })
+          broadcastStore.update({ updates, action: 'updateRemotePendingUploads' })
           cardStore.insertCardUploadPlaceholder(file, cardId)
           // end
           if (percentComplete >= 100) {
