@@ -190,6 +190,14 @@ export const useUploadStore = defineStore('upload', {
         globalStore.addNotificationWithPosition({ message: 'Outside Space', position, type: 'info', icon: 'cancel', layer: 'app' })
         return
       }
+      // check free cards created limit, each file creates a card
+      const cardsCreatedWillBeOverLimit = userStore.cardsCreatedCount + files.length > consts.freeCardsCreatedLimit
+      const shouldPreventAddFreeCards = !userStore.isUpgraded && !spaceStore.getSpaceCreatorIsUpgraded && cardsCreatedWillBeOverLimit
+      if (shouldPreventAddFreeCards) {
+        globalStore.addNotificationWithPosition({ message: 'Over Card Limit', position, type: 'danger', layer: 'space', icon: 'cancel' })
+        globalStore.updateNotifyCardsCreatedIsOverLimit(true)
+        return
+      }
       // check blocked file types
       const hasBlockedFile = files.find(file => blockedExtensions.some(ext => file.name.toLowerCase().endsWith(ext)))
       if (hasBlockedFile) {
