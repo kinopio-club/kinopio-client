@@ -221,7 +221,7 @@ const copy = async (event) => {
         span
           color var(--primary)
   pre
-    width calc(100% + 20px)
+    width calc(100% + 6px)
     max-height 300px
     overflow-x auto
     white-space pre !important
