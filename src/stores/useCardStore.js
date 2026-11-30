@@ -467,6 +467,7 @@ export const useCardStore = defineStore('cards', {
       card.spaceId = spaceStore.id // currentSpaceId
       card.isComment = isComment
       card.isCreatedThroughPublicApi = false
+      card.isCreatedBySystem = false
       card.shouldShowOtherSpacePreviewImage = true
       card.atUserMentions = atUserMentions || []
       card.atDateMentions = atDateMentions || []
@@ -1323,6 +1324,7 @@ export const useCardStore = defineStore('cards', {
       const spaceId = spaceStore.id
       card.spaceId = spaceId
       card.isCreatedThroughPublicApi = false
+      card.isCreatedBySystem = false
       const prevCards = this.getAllCards
       utils.uniqueCardPosition(card, prevCards)
       const tags = utils.tagsFromStringWithoutBrackets(card.name)
@@ -1877,6 +1879,7 @@ export const useCardStore = defineStore('cards', {
  * @property {boolean} isTodo
  * @property {boolean} isFromBroadcast
  * @property {boolean} isCreatedThroughPublicApi
+ * @property {boolean} isCreatedBySystem
  * @property {boolean} videoIsPaused
  * @property {boolean} shouldHideUrlPreviewImage
  * @property {boolean} shouldHideUrlPreviewInfo

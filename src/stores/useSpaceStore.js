@@ -810,7 +810,7 @@ export const useSpaceStore = defineStore('space', {
         }
         space.cards.push(dateCard)
       }
-      space = utils.updateSpaceCardsCreatedThroughPublicApi(space)
+      space = utils.updateSpaceCardsCreatedBySystem(space)
       space.userId = userStore.id
       space = utils.newSpaceBackground(space, user)
       space.background = space.background || consts.defaultSpaceBackground
@@ -860,7 +860,7 @@ export const useSpaceStore = defineStore('space', {
       const userStore = useUserStore()
       const user = userStore.getUserAllState
       let space = utils.newHelloSpace(user)
-      space = utils.updateSpaceCardsCreatedThroughPublicApi(space)
+      space = utils.updateSpaceCardsCreatedBySystem(space)
       space.id = nanoid()
       space.collaboratorKey = nanoid()
       space.readOnlyKey = nanoid()
@@ -894,7 +894,7 @@ export const useSpaceStore = defineStore('space', {
         card.userId = userStore.id
         return card
       })
-      space = utils.updateSpaceCardsCreatedThroughPublicApi(space)
+      space = utils.updateSpaceCardsCreatedBySystem(space)
       if (shouldCreateWithoutLoading) {
         space.users = [userStore.getUserAllState]
         const nullCardUsers = true

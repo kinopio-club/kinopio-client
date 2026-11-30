@@ -1816,9 +1816,9 @@ export default {
     space.backgroundTint = user.defaultSpaceBackgroundTint
     return space
   },
-  updateSpaceCardsCreatedThroughPublicApi (space) {
+  updateSpaceCardsCreatedBySystem (space) {
     space.cards = space.cards.map(card => {
-      card.isCreatedThroughPublicApi = true
+      card.isCreatedBySystem = true
       return card
     })
     return space

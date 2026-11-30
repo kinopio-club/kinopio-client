@@ -556,7 +556,7 @@ export const useUserStore = defineStore('user', {
     async updateUserCardsCreatedCount (cards, shouldDecrement) {
       const apiStore = useApiStore()
       cards = cards.filter(card => Boolean(card))
-      cards = cards.filter(card => !card.isCreatedThroughPublicApi)
+      cards = cards.filter(card => !card.isCreatedBySystem)
       cards = cards.filter(card => this.getUserIsCurrentUser({ id: card.userId }))
       let delta = cards.length
       if (!delta) { return }
