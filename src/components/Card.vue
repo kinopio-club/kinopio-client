@@ -2347,6 +2347,11 @@ const toggleVideoIsPaused = () => {
         margin 0
         &.has-checkbox
           width auto
+        h1,
+        h2,
+        h3,
+        h4
+          display inline
       // a float placed before the name sits on its first line.
       // placed after the name it sits on the last line if there's room, otherwise on a new line below it
       .connector-spacer
