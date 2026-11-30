@@ -562,6 +562,8 @@ export default {
   isOverScrollbar (event) {
     const element = event.target
     if (!(element instanceof Element)) { return }
+    const isInline = !element.clientWidth && !element.clientHeight // inline elements, like name text spans, have no client box or scrollbars
+    if (isInline) { return }
     const isOverVertical = element.scrollHeight > element.clientHeight && event.offsetX > element.clientWidth
     const isOverHorizontal = element.scrollWidth > element.clientWidth && event.offsetY > element.clientHeight
     return isOverVertical || isOverHorizontal
