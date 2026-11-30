@@ -17,6 +17,7 @@ import { useThemeStore } from '@/stores/useThemeStore'
 import { useStickyCard } from '@/composables/useStickyCard.js'
 import { useStoreAction } from '@/composables/useStoreAction.js'
 import { useViewportObserver } from '@/composables/useViewportObserver.js'
+import { useCardConnectorSpacer } from '@/composables/useCardConnectorSpacer.js'
 
 import utils from '@/utils.js'
 import Frames from '@/components/Frames.vue'
@@ -552,6 +553,11 @@ const updatePreviousResultItem = () => {
 }
 const nameSegmentsStyles = computed(() => {
   if (!isImageCard.value) { return }
+  if (nameIsBadge.value) { return } // the badge has the background instead
+  return { background: currentBackgroundColor.value }
+})
+const nameBadgeStyles = computed(() => {
+  if (!nameIsBadge.value) { return }
   return { background: currentBackgroundColor.value }
 })
 const colorClasses = computed(() => {
@@ -661,6 +667,49 @@ const isConnectingFrom = computed(() => {
   return globalStore.currentConnectionStartItemIds.includes(props.card.id)
 })
 const connectedConnections = computed(() => connectionStore.getConnectionsByItemId(props.card.id))
+const connectorPosition = computed(() => utils.connectorPosition(props.card))
+const connectorPositionClass = computed(() => {
+  if (isLocked.value) { return }
+  return `connector-${connectorPosition.value}`
+})
+watch(connectorPosition, () => {
+  cardStore.updateCardDimensions(props.card.id)
+}, { flush: 'post' }) // after the DOM has re-rendered
+const nameWrapIsVisible = computed(() => {
+  if (!isAudioCard.value) { return true }
+  return Boolean(isNormalizedNameOrHiddenUrl.value || hasCheckbox.value)
+})
+// the audio controls are at the top, so they're beside top connectors.
+// bottom connectors are beside the name's last line, or the audio time badge when there's no name
+const audioWrapConnectorClass = computed(() => {
+  if (!isAudioCard.value || isLocked.value) { return }
+  const position = connectorPosition.value
+  const isBesideName = position.startsWith('bottom-') && nameWrapIsVisible.value
+  if (isBesideName) { return }
+  if (position.endsWith('-left')) {
+    return 'connector-left'
+  } else {
+    return 'connector-right'
+  }
+})
+const connectorSpacerIsVisible = computed(() => {
+  const position = connectorPosition.value
+  if (isLocked.value || isComment.value || isVisualCard.value) { return }
+  if (audioWrapConnectorClass.value) { return }
+  // the right column is already reserved by the url button
+  if (position.endsWith('-right') && urlButtonIsVisible.value) { return }
+  // the connector isn't next to the name's last line
+  const isBottom = position.startsWith('bottom-')
+  if (isBottom && (previewIsVisible.value || props.card.counterIsVisible)) { return }
+  return true
+})
+const cardContentWrapClasses = computed(() => {
+  const classes = [connectorPositionClass.value]
+  if (connectorSpacerIsVisible.value || audioWrapConnectorClass.value) {
+    classes.push('has-connector-spacer')
+  }
+  return classes
+})
 
 // card buttons
 
@@ -902,6 +951,8 @@ const uploadFile = async (event) => {
 const hasTextSegments = computed(() => {
   return nameSegments.value.find(segment => segment.isText && segment.content)
 })
+// media card names are a badge over the media
+const nameIsBadge = computed(() => isImageCard.value && hasTextSegments.value)
 // name without urls, checkbox text, and hidden urls
 const normalizedName = computed(() => {
   let newName = props.card.name
@@ -1358,10 +1409,14 @@ const isSelected = computed(() => {
   const multipleCardsSelectedIds = globalStore.multipleCardsSelectedIds
   return multipleCardsSelectedIds.includes(props.card.id)
 })
+const selectedColorInList = (color) => {
+  if (!color || !isInList.value) { return color }
+  return colord(color).lighten(0.1).toHex()
+}
 const selectedColor = computed(() => {
   const color = currentUserColor.value
   if (isSelected.value) {
-    return color
+    return selectedColorInList(color)
   } else {
     return undefined
   }
@@ -1374,7 +1429,7 @@ const remoteSelectedColor = computed(() => {
   const selectedCard = globalStore.remoteCardsSelected.find(card => card.cardId === props.card.id)
   if (selectedCard) {
     const user = spaceStore.getSpaceUserById(selectedCard.userId)
-    return user.color
+    return selectedColorInList(user.color)
   } else {
     return undefined
   }
@@ -1432,6 +1487,7 @@ const remoteCardDetailsVisibleColor = computed(() => {
 const showCardDetails = (event) => {
   if (globalStore.currentUserIsResizingSidebar || globalStore.currentUserIsResizingCardDetails) { return }
   if (globalStore.cardDetailsIsVisibleForCardId) { return }
+  if (isConnectingFrom.value) { return }
   if (isLocked.value) { return }
   if (globalStore.currentUserIsPaintSelecting) { return }
   if (globalStore.getIsInteractingWithConnection) { return }
@@ -1580,6 +1636,11 @@ useViewportObserver('cards', cardElement, (isIntersecting) => {
     checkIfShouldUpdateDimensions()
   }
 })
+watch([() => state.isVisibleInViewport, () => globalStore.isLoadingSpace], ([isVisible, isLoadingSpace]) => {
+  const shouldUpdateDimensions = isVisible && !isLoadingSpace
+  if (!shouldUpdateDimensions) { return }
+  cardStore.updateCardDimensionsOnce(props.card.id)
+})
 const shouldRender = computed(() => {
   const shouldExplitlyRender = globalStore.shouldExplicitlyRenderCardIds[props.card.id]
   if (isConnectingFrom.value) { return true }
@@ -1590,6 +1651,26 @@ const shouldRender = computed(() => {
     updateLockedItemButtonPosition()
   }
   return state.isVisibleInViewport
+})
+
+// watchers run immediately so references need to be above
+const {
+  connectorSpacerIsAtNameStart,
+  connectorSpacerIsAtNameEnd,
+  connectorSpacerIsOffset,
+  connectorSpacerOffsetStyles
+} = useCardConnectorSpacer({
+  connectorPosition,
+  isVisible: connectorSpacerIsVisible,
+  shouldRender,
+  cardElement,
+  dependencies: [
+    () => props.card.name,
+    () => props.card.resizeWidth,
+    () => props.card.headerFontId,
+    () => props.card.headerFontSize
+  ],
+  onOffsetChange: () => cardStore.updateCardDimensions(props.card.id)
 })
 const updateShouldRenderParent = (value) => {
   state.shouldRenderParent = value
@@ -1835,6 +1916,7 @@ const toggleVideoIsPaused = () => {
   :data-is-visible-in-viewport="state.isVisibleInViewport"
   :data-should-render="shouldRender"
   :data-is-locked="isLocked"
+  :data-connector-position="connectorPosition"
   :data-tilt-degrees="card.tilt"
   :data-sticky-stretch-resistance="stickyState.stickyStretchResistance"
   :data-x="x"
@@ -1898,6 +1980,21 @@ const toggleVideoIsPaused = () => {
     .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
     Frames(:item="card")
 
+    //- Connector, positioned over .card-content-wrap margins
+    .connector-position-wrap(v-if="!isLocked" :class="connectorPositionClass")
+      ItemConnectorButton(
+        :card="card"
+        :isConnectingTo="isConnectingTo"
+        :isConnectingFrom="isConnectingFrom"
+        :isVisibleInViewport="state.isVisibleInViewport"
+        :isRemoteConnecting="state.isRemoteConnecting"
+        :remoteConnectionColor="state.remoteConnectionColor"
+        :defaultBackgroundColor="state.defaultBackgroundColor"
+        :currentBackgroundColor="currentBackgroundColor"
+        :parentDetailsIsVisible="currentCardDetailsIsVisible"
+        @shouldRenderParent="updateShouldRenderParent"
+      )
+
     template(v-if="isVisualCard || pendingUploadDataUrl")
       ImageOrVideo(
         :isSelectedOrDragging="isSelectedOrDragging"
@@ -1915,7 +2012,7 @@ const toggleVideoIsPaused = () => {
     TiltResizeTruncate(:card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
 
     //- Content
-    span.card-content-wrap(:style="cardContentWrapStyles")
+    span.card-content-wrap(:style="cardContentWrapStyles" :class="cardContentWrapClasses")
       //- Comment
       .card-comment(v-if="isComment")
         //- [·]
@@ -1932,9 +2029,17 @@ const toggleVideoIsPaused = () => {
       //- Not Comment
       .card-content(v-if="!isComment" :style="cardContentStyles")
         //- Audio
-        .audio-wrap(v-if="Boolean(state.formats.audio)")
+        .audio-wrap(v-if="Boolean(state.formats.audio)" :class="audioWrapConnectorClass")
           Audio(:visible="Boolean(state.formats.audio)" :url="state.formats.audio" @isPlaying="updateIsPlayingAudio" :selectedColor="selectedColor" :normalizedName="normalizedName")
-        .name-wrap
+        .name-wrap(v-if="nameWrapIsVisible" :class="{'has-badge': nameIsBadge}")
+          //- floats on the first name line, under the connector
+          span.connector-spacer(v-if="connectorSpacerIsAtNameStart")
+          //- offset down to the name's last lines, see useCardConnectorSpacer.js
+          template(v-if="connectorSpacerIsOffset")
+            span.connector-spacer-offset.is-left(v-if="connectorPosition === 'bottom-left'" :style="connectorSpacerOffsetStyles.left")
+            span.connector-spacer-offset.is-right(:style="connectorSpacerOffsetStyles.right")
+            span.connector-line-breaker(:style="connectorSpacerOffsetStyles.line")
+            span.connector-spacer.is-offset(:style="connectorSpacerOffsetStyles.line")
           //- video pause
           .button-wrap.play-button-wrap.badge.secondary(
             v-if="state.formats.video && canEditCard"
@@ -1950,17 +2055,24 @@ const toggleVideoIsPaused = () => {
             button.small-button
               img.icon.play(v-if="props.card.videoIsPaused" src="@/assets/play.svg" :class="colorClasses")
               img.icon.pause(v-else src="@/assets/pause.svg" :class="colorClasses")
-          //- [·]
-          ItemCheckboxButton(:visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
-          //- Name
-          p.name.name-segments(v-if="isNormalizedNameOrHiddenUrl" :style="nameSegmentsStyles" :class="{'is-checked': isChecked, 'has-checkbox': hasCheckbox, 'badge badge-status': isImageCard && hasTextSegments}")
-            template(v-for="segment in nameSegments")
-              NameSegment(:segment="segment" @showTagDetailsIsVisible="showTagDetailsIsVisible" :parentCardId="card.id" :isStrikeThrough="isChecked" :backgroundColorIsDark="currentBackgroundColorIsDark" :headerFontId="card.headerFontId" :headerFontSize="card.headerFontSize")
+          //- checkbox and name, a badge on media cards
+          .name-badge(:class="{'is-badge': nameIsBadge}" :style="nameBadgeStyles")
+            //- [·]
+            ItemCheckboxButton(:visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+            //- Name
+            p.name.name-segments(v-if="isNormalizedNameOrHiddenUrl" :style="nameSegmentsStyles" :class="{'is-checked': isChecked, 'has-checkbox': hasCheckbox}")
+              template(v-for="segment in nameSegments")
+                NameSegment(:segment="segment" @showTagDetailsIsVisible="showTagDetailsIsVisible" :parentCardId="card.id" :isStrikeThrough="isChecked" :backgroundColorIsDark="currentBackgroundColorIsDark" :headerFontId="card.headerFontId" :headerFontSize="card.headerFontSize")
+            //- floats on the last name line, under the connector
+            template(v-if="connectorSpacerIsAtNameEnd")
+              //- marks the top of the name's last line, for useCardConnectorSpacer.js
+              span.name-end-marker
+              span.connector-spacer
         //- Vote Counter
         .card-vote-wrap(v-if="props.card.counterIsVisible")
           CardVote(:card="card")
 
-      //- Right buttons
+      //- Top Right buttons
       span.card-buttons-wrap
         //- Url →
         a.url-wrap(v-if="urlButtonIsVisible" :href="cardButtonUrl" @mouseup.exact.prevent="closeAllDialogs" @click.stop="openUrl($event, cardButtonUrl)" @touchend.prevent="openUrl($event, cardButtonUrl)" target="_blank" @mouseenter="handleMouseEnterUrlButton" @mouseleave="handleMouseLeaveUrlButton")
@@ -1969,26 +2081,11 @@ const toggleVideoIsPaused = () => {
               img.icon.visit.arrow-icon(src="@/assets/visit.svg")
 
         //- Lock
-        template(v-if="isLocked")
-          //- based on CardUnlockButtons.vue
-          //- .connector maintains connection paths when card is locked
-          .lock-button-wrap.inline-button-wrap(@mouseup.left="unlockCard" @touchend="unlockCard" :data-card-id="card.id")
-            button.inline-button(tabindex="-1" :style="{background: currentBackgroundColor}")
-              img.icon.lock-icon(src="@/assets/lock.svg")
-        template(v-else)
-          //- connector
-          ItemConnectorButton(
-            :card="card"
-            :isConnectingTo="isConnectingTo"
-            :isConnectingFrom="isConnectingFrom"
-            :isVisibleInViewport="state.isVisibleInViewport"
-            :isRemoteConnecting="state.isRemoteConnecting"
-            :remoteConnectionColor="state.remoteConnectionColor"
-            :defaultBackgroundColor="state.defaultBackgroundColor"
-            :currentBackgroundColor="currentBackgroundColor"
-            :parentDetailsIsVisible="currentCardDetailsIsVisible"
-            @shouldRenderParent="updateShouldRenderParent"
-          )
+        //- based on CardUnlockButtons.vue
+        //- .connector maintains connection paths when card is locked
+        .lock-button-wrap.inline-button-wrap(v-if="isLocked" @mouseup.left="unlockCard" @touchend="unlockCard" :data-card-id="card.id")
+          button.inline-button(tabindex="-1" :style="{background: currentBackgroundColor}")
+            img.icon.lock-icon(src="@/assets/lock.svg")
     .url-preview-wrap(v-if="previewIsVisible" :class="{'is-image-card': isImageCard}")
       template(v-if="groupInviteUrl")
         GroupInvitePreview(
@@ -2235,6 +2332,107 @@ const toggleVideoIsPaused = () => {
 
     .name-wrap
       min-width 40px
+
+    // left buttons and name flow inline, so wrapped name lines start at the card's left edge
+    .name-wrap
+      display block
+      padding-top 7px // replaces .name margins
+      padding-right 0
+      padding-bottom 8px
+      padding-left 8px
+      .name-badge
+        display contents
+      .name
+        display inline
+        margin 0
+        &.has-checkbox
+          width auto
+      // a float placed before the name sits on its first line.
+      // placed after the name it sits on the last line if there's room, otherwise on a new line below it
+      .connector-spacer
+        height 18px // .name line-height
+        width 22px // .connector width - .name-wrap padding-left
+        float left
+        &.is-offset
+          clear left
+      .name-end-marker
+        display inline-block
+        width 0
+        height 18px // .name line-height
+        vertical-align top
+      // zero width floats that push the floats after them down
+      .connector-spacer-offset
+        width 0
+        &.is-left
+          float left
+        &.is-right
+          float right
+      // shortens the name's last line so its end wraps onto the line beside the connector
+      .connector-line-breaker
+        width 30px // .connector width
+        float right
+        clear right
+        margin-right -6px // sits against the card edge, over .card-content padding-right
+      .name-badge > .item-checkbox-button
+        vertical-align top
+        // keeps the larger hit area, but the negative margins keep its line box within the 18px name line-height
+        // so the first line is the same height as the others
+        padding-top 8px
+        padding-right 0
+        padding-bottom 8px
+        padding-left 8px
+        margin-top -7px
+        margin-right 5px
+        margin-bottom -8px
+        margin-left -8px
+    .card-content-wrap.connector-top-right,
+    .card-content-wrap.connector-bottom-right
+      .connector-spacer
+        width 30px // .connector width
+        float right
+        margin-right -6px // sits against the card edge, over .card-content padding-right
+        &.is-offset
+          clear right
+    // media card names are a badge over the media
+    &.media-card
+      .name-wrap
+        padding-top 9px
+        padding-right 0
+        padding-bottom 2px
+        padding-left 8px
+        > .play-button-wrap
+          display inline-block
+          vertical-align top
+          margin-top -2px // 20px tall button, -2px keeps it within the first line
+          margin-right 8px
+          margin-bottom 0
+          margin-left 0
+        .name-badge > .item-checkbox-button
+          margin-top -9px
+        // the play button is outside the badge, the checkbox and name share one badge
+        &.has-badge
+          display flex
+          align-items flex-start
+          padding-top 7px
+          padding-bottom 0
+          > .play-button-wrap
+            flex-shrink 0
+            margin-top 0
+        .name-badge.is-badge
+          display block
+          width fit-content
+          padding 2px 5px
+          border-radius var(--entity-radius)
+          background-color var(--secondary-background)
+          .name
+            background-color transparent
+          // inset 2px from the badge edge, and within the 18px line-height
+          > .item-checkbox-button
+            padding 0
+            margin-top 1px
+            margin-right 5px
+            margin-bottom 0
+            margin-left -3px
     .connector,
     .url
       padding 8px
@@ -2244,6 +2442,73 @@ const toggleVideoIsPaused = () => {
         z-index 1
     .connector
       padding-top 9px
+
+    // overlays the card so the connector can sit in any corner.
+    // .card isn't positioned, so this is positioned to .card-wrap and doesn't scroll with truncated cards
+    .connector-position-wrap
+      position absolute
+      top 0
+      left 0
+      width 100%
+      height 100%
+      z-index 2
+      pointer-events none
+      .connector
+        position absolute
+        top 0
+        left 0
+        transform translate(0, 0)
+        --connector-easing cubic-bezier(0.2, 0.8, 0.2, 1)
+        transition left 0.2s var(--connector-easing), top 0.2s var(--connector-easing), transform 0.2s var(--connector-easing)
+        @media (prefers-reduced-motion)
+          transition none
+        &:not(.is-disabled)
+          pointer-events auto
+        // inline buttons get line-height space below them, which would offset bottom positions
+        button
+          display block
+      // 100% puts the connector outside the card, translate pulls it back in by its own size.
+      // left/top are used instead of right/bottom so position changes can animate
+      &.connector-top-right
+        .connector
+          left 100%
+          transform translate(-100%, 0)
+      &.connector-bottom-left
+        .connector
+          top 100%
+          transform translate(0, -100%)
+      &.connector-bottom-right
+        .connector
+          left 100%
+          top 100%
+          transform translate(-100%, -100%)
+    // reserves space for the connector
+    .card-content-wrap
+      &.connector-top-left:not(.has-connector-spacer)
+        .card-content,
+        .card-comment
+          margin-left 22px // .connector width - .name margin-left
+        // without buttons there's no .card-content padding-right to cancel out
+        .card-buttons-wrap:empty
+          margin-left 0
+      // the spacer floats reserve the connector space inside the name instead.
+      // without a negative margin the name keeps its single line width, until the card's max width
+      &.has-connector-spacer
+        .card-buttons-wrap:empty
+          margin-left 0
+      &.connector-top-right:not(.has-connector-spacer),
+      &.connector-bottom-right:not(.has-connector-spacer)
+        .card-buttons-wrap
+          margin-right 30px // .connector width
+          .url-wrap:only-child
+            padding-right 0
+      // the vote counter is the last row, beside bottom connectors
+      &.connector-bottom-left
+        .card-content > .card-vote-wrap
+          margin-left 30px // .connector width
+      &.connector-bottom-right
+        .card-content > .card-vote-wrap
+          margin-right 24px // .connector width - .card-content padding-right
 
     .url-wrap
       padding 0
@@ -2338,6 +2603,11 @@ const toggleVideoIsPaused = () => {
     .audio-wrap
       margin-top 8px
       margin-left 8px
+      // reserves space for the connector
+      &.connector-left
+        margin-left 30px // .connector width
+      &.connector-right
+        margin-right 24px // .connector width - .card-content padding-right
 
   .lock-button-wrap
     opacity 0

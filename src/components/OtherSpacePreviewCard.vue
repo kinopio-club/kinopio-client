@@ -4,14 +4,18 @@ import { reactive, computed, onMounted, watch, ref, nextTick } from 'vue'
 import { useSpaceStore } from '@/stores/useSpaceStore'
 import { useThemeStore } from '@/stores/useThemeStore'
 import { useGlobalStore } from '@/stores/useGlobalStore'
+import { useCardStore } from '@/stores/useCardStore'
+import { useListStore } from '@/stores/useListStore'
 
 import Loader from '@/components/Loader.vue'
 import UserLabelInline from '@/components/UserLabelInline.vue'
 import utils from '@/utils.js'
 
 const globalStore = useGlobalStore()
+const cardStore = useCardStore()
 const spaceStore = useSpaceStore()
 const themeStore = useThemeStore()
+const listStore = useListStore()
 
 onMounted(() => {
   window.addEventListener('touchend', disableIsActive)
@@ -88,6 +92,14 @@ const previewImage = computed(() => {
   return url
 })
 const previewImageIsVisible = computed(() => shouldShowPreviewImage.value && previewImage.value)
+const updateCardDimensions = async () => {
+  const listId = props.card.listId
+  cardStore.updateCardDimensions(props.card.id)
+  await nextTick()
+  if (listId) {
+    listStore.updateListDimensions({ id: listId })
+  }
+}
 
 // url
 
@@ -129,7 +141,7 @@ const openUrl = async (event) => {
 .other-space-preview-card(:class="colorClasses")
   //- preview image
   .preview-image-wrap(v-if="previewImageIsVisible")
-    img.preview-image(:src="previewImage" :class="{selected: props.isSelected}" ref="image")
+    img.preview-image(:src="previewImage" :class="{selected: props.isSelected}" ref="image" @load="updateCardDimensions")
   a.badge.link-badge.button-badge.badge-card-button(
     :title="url"
     :class="{ 'preview-image-is-visible': previewImageIsVisible, active: state.isActive, 'is-being-dragged': globalStore.preventDraggedCardFromShowingDetails }"

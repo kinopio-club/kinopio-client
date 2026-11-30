@@ -140,6 +140,7 @@ export const useGlobalStore = defineStore('global', {
     // resizing boxes
     currentUserIsResizingBox: false,
     currentUserIsResizingBoxIds: [],
+    currentUserResizingBoxCorner: 'bottom-right', // 'bottom-right' or 'top-right'
     remoteUserResizingBoxes: [],
     // dragging boxes
     currentDraggingBoxId: '',
@@ -1081,10 +1082,14 @@ export const useGlobalStore = defineStore('global', {
         lines: utils.clone(lines)
       })
       const zItemTypes = ['cards', 'boxes', 'lists']
+      const newListIds = newItems.lists.map(list => list.id)
       zItemTypes.forEach(itemType => {
         newItems[itemType].map(item => {
           item.z += 1
-          item.listId = null // prevent new cards from returning to list
+          const isInNewList = newListIds.includes(item.listId)
+          if (!isInNewList) {
+            item.listId = null // prevent new cards from returning to their original list
+          }
           return item
         })
       })

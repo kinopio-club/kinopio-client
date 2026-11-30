@@ -23,6 +23,8 @@ import last from 'lodash-es/last'
 import { generateNKeysBetween } from 'fractional-indexing'
 
 let tallestCardHeight = 0
+const dimensionsCheckedCardIds = new Set()
+let pendingDimensionsCheckCardIds = []
 
 export const useCardStore = defineStore('cards', {
   /** @return {CardStoreState} */
@@ -994,7 +996,6 @@ export const useCardStore = defineStore('cards', {
       ids = ids || this.allIds
       let cards = ids.map(id => this.getCard(id))
       cards = cards.filter(card => Boolean(card))
-      // cards = utils.clone(cards) // temp?
       if (!cards.length) { return }
       await nextTick()
       globalStore.updateShouldExplicitlyRenderCardIds(ids)
@@ -1038,6 +1039,31 @@ export const useCardStore = defineStore('cards', {
     /** @param {string} id */
     async updateCardDimensions (id) {
       await this.updateCardsDimensions([id])
+    },
+    /** @param {string} id */
+    updateCardDimensionsOnce (id) {
+      if (dimensionsCheckedCardIds.has(id)) { return }
+      dimensionsCheckedCardIds.add(id)
+      pendingDimensionsCheckCardIds.push(id)
+      const isBatchStarted = pendingDimensionsCheckCardIds.length > 1
+      if (isBatchStarted) { return }
+      setTimeout(() => {
+        const ids = pendingDimensionsCheckCardIds
+        pendingDimensionsCheckCardIds = []
+        this.updateCardsDimensions(ids)
+      }, 100)
+    },
+    /** @param {CardList} list */
+    async updateListCardsDimensionsOnce (list) {
+      const globalStore = useGlobalStore()
+      const cards = this.getCardsByList(list.id)
+      let ids = cards.map(card => card.id)
+      ids = ids.filter(id => !dimensionsCheckedCardIds.has(id))
+      if (!ids.length) { return }
+      ids.forEach(id => dimensionsCheckedCardIds.add(id))
+      globalStore.updateShouldExplicitlyRenderCardIds(ids)
+      await nextTick()
+      await this.updateCardsDimensions(ids)
     },
 
     // card details
@@ -1861,6 +1887,7 @@ export const useCardStore = defineStore('cards', {
  * @property {any[]} atUserMentions
  * @property {string} codeBlockLanguage
  * @property {boolean} counterIsVisible
+ * @property {'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'} [connectorPosition='top-right']
  * @property {number} [counterValue=0]
  *
  * @typedef {Partial<Card>} CardUpdate
