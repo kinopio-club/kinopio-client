@@ -217,26 +217,27 @@ export const useUserNotificationStore = defineStore('userNotifications', {
         groupId
       }
       await apiStore.addToQueue({ name: 'createUserNotification', body: notification })
-    },
+    }
 
     // Ask to Add Space to Explore
 
-    async addAskToAddToExplore () {
-      const apiStore = useApiStore()
-      const userStore = useUserStore()
-      const spaceStore = useSpaceStore()
-      const userId = userStore.id
-      const spaceId = spaceStore.id
-      const recipientUserIds = this.recipientUserIds
-      if (!recipientUserIds.length) { return }
-      const notification = {
-        type: 'askToAddToExplore',
-        userId,
-        spaceId,
-        recipientUserIds
-      }
-      await apiStore.addToQueue({ name: 'createUserNotification', body: notification, allowNonMember: true })
-    }
+    // async addAskToAddToExplore () {
+    //   const apiStore = useApiStore()
+    //   const userStore = useUserStore()
+    //   const spaceStore = useSpaceStore()
+    //   const userId = userStore.id
+    //   const spaceId = spaceStore.id
+    //   const recipientUserIds = this.recipientUserIds
+    //   if (!recipientUserIds.length) { return }
+    //   const notification = {
+    //     type: 'askToAddToExplore',
+    //     userId,
+    //     spaceId,
+    //     recipientUserIds
+    //   }
+    //   rewrite to use explicit path. createUserNotification only works with space members
+    //   await apiStore.addToQueue({ name: 'createUserNotification', body: notification })
+    // }
 
   }
 })

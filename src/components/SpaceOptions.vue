@@ -7,7 +7,7 @@ import { useSpaceStore } from '@/stores/useSpaceStore'
 
 import cache from '@/cache.js'
 import templates from '@/data/templates.js'
-import AskToAddToExplore from '@/components/AskToAddToExplore.vue'
+// import AskToAddToExplore from '@/components/AskToAddToExplore.vue'
 import AddToExplore from '@/components/AddToExplore.vue'
 import ImportExportButton from '@/components/ImportExportButton.vue'
 
@@ -32,6 +32,7 @@ const currentSpaceIsTemplate = computed(() => {
 })
 
 const closeDialogsAndEmit = computed(() => emit('closeDialogsAndEmit'))
+const canEditSpace = computed(() => userStore.getUserCanEditSpace)
 
 // duplicate
 
@@ -83,8 +84,8 @@ const toggleHideSpace = async () => {
 
 <template lang="pug">
 section.subsection.space-options(v-if="props.visible")
-  .row
-    AskToAddToExplore
+  .row(v-if="canEditSpace")
+    //- AskToAddToExplore
     AddToExplore
   .row
     //- Import / Export

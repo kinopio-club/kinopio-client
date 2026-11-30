@@ -13,7 +13,7 @@ import utils from '@/utils.js'
 import OfflineBadge from '@/components/OfflineBadge.vue'
 import ResultsFilter from '@/components/ResultsFilter.vue'
 import AddToExplore from '@/components/AddToExplore.vue'
-import AskToAddToExplore from '@/components/AskToAddToExplore.vue'
+// import AskToAddToExplore from '@/components/AskToAddToExplore.vue'
 
 import randomColor from 'randomcolor'
 
@@ -255,8 +255,8 @@ dialog.explore.wide(
     section.subsection(v-if="state.tipsIsVisible")
       template(v-if="currentSectionIsExplore")
         p Explore is a list of cool spaces explicitly shared with the Kinopio community.
-        p You can share your own spaces in Explore, or ask others to share theirs.
-        AskToAddToExplore
+        p You can share your own spaces in Explore.
+        //- AskToAddToExplore
         AddToExplore
         .button-wrap
           router-link(to="/explore")

@@ -198,27 +198,27 @@ const focusCard = (notification) => {
 
 // explore
 
-const isAskToAddToExplore = (notification) => {
-  return notification.type === 'askToAddToExplore'
-}
-const updateAddToExplore = async (space) => {
-  const isCurrentSpace = space.id === spaceStore.id
-  state.filteredNotifications = state.filteredNotifications.map(notification => {
-    if (!notification.space) {
-      return notification
-    }
-    if (notification.space?.id === space.id) {
-      notification.space.showInExplore = space.showInExplore
-    }
-    return notification
-  })
-  if (isCurrentSpace) {
-    await spaceStore.updateSpace({ showInExplore: space.showInExplore })
-  } else {
-    space = { id: space.id, showInExplore: space.showInExplore }
-    apiStore.updateSpace(space)
-  }
-}
+// const isAskToAddToExplore = (notification) => {
+//   return notification.type === 'askToAddToExplore'
+// }
+// const updateAddToExplore = async (space) => {
+//   const isCurrentSpace = space.id === spaceStore.id
+//   state.filteredNotifications = state.filteredNotifications.map(notification => {
+//     if (!notification.space) {
+//       return notification
+//     }
+//     if (notification.space?.id === space.id) {
+//       notification.space.showInExplore = space.showInExplore
+//     }
+//     return notification
+//   })
+//   if (isCurrentSpace) {
+//     await spaceStore.updateSpace({ showInExplore: space.showInExplore })
+//   } else {
+//     space = { id: space.id, showInExplore: space.showInExplore }
+//     apiStore.updateSpace(space)
+//   }
+// }
 
 </script>
 
@@ -268,8 +268,8 @@ dialog.user-notifications(v-if="props.visible" :open="props.visible" ref="dialog
                   span.space-name-wrap(v-if="notification.spaceId" :data-space-id="notification.spaceId" @click.stop.prevent="changeSpace(notification)" :class="{ active: isCurrentSpace(notification.spaceId) }")
                     span {{spaceName(notification.space.name)}}
             //- add to explore button
-            .row.add-to-explore-row(v-if="notification.type === 'askToAddToExplore'")
-              AddToExplore(:space="notification.space" :visible="true" @updateAddToExplore="updateAddToExplore" :isSmall="true")
+            //- .row.add-to-explore-row(v-if="notification.type === 'askToAddToExplore'")
+            //-   AddToExplore(:space="notification.space" :visible="true" @updateAddToExplore="updateAddToExplore" :isSmall="true")
             //- card name
             .row.card-name-row(v-if="notification.cardId")
               a(:href="cardUrl(notification)")
