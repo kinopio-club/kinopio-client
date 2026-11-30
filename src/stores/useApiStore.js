@@ -55,20 +55,13 @@ const mergeOperationBody = (prev, next) => {
 
 // try to to merge new item into matching prev one
 const addItemToQueue = (queue, newItem) => {
-  const cumulativeDeltaOperations = ['updateUserCardsCreatedCount', 'updateUserCardsCreatedCountRaw']
   const shouldNotMergeOperations = ['createList', 'createCard', 'createBox', 'createConnection', 'createDrawingStroke', 'removeDrawingStroke', 'createUserNotification']
   let isPrevItem
   const newQueue = queue.map(prevItem => {
     const isOperationName = prevItem.name === newItem.name
-    const isOperationDelta = cumulativeDeltaOperations.includes(newItem.name)
     const isItemId = prevItem.body.id === newItem.body.id
-    const shouldIncrement = isOperationName && isOperationDelta
     const shouldMerge = isOperationName && isItemId && !shouldNotMergeOperations.includes(newItem.name)
-    if (shouldIncrement) {
-      newItem.body.delta = newItem.body.delta + prevItem.body.delta
-      isPrevItem = true
-      return newItem
-    } else if (shouldMerge) {
+    if (shouldMerge) {
       isPrevItem = true
       newItem.body = mergeOperationBody(prevItem.body, newItem.body) // { a: 1, b: 2 }, { a: 1, b: 3, c:2 } → { a: 1, b: 3, c:2 }
       return newItem
