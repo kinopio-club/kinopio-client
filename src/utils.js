@@ -2306,13 +2306,6 @@ export default {
     }
     return true
   },
-  normalizeUrl (url) {
-    const lastCharacterPosition = url.length - 1
-    if (url[lastCharacterPosition] === '/') {
-      return url.slice(0, lastCharacterPosition)
-    }
-    return url
-  },
   // returns a normalized url if its protocol is allowed, otherwise null
   // prevents javascript:, data:, vbscript: etc. urls (including obfuscated ones like 'JaVa\tscript:')
   sanitizeUrl (url, { allowRelative = false } = {}) {

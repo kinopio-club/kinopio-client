@@ -117,7 +117,7 @@ const channelPathFromUrl = () => {
   const urlPattern = new RegExp(/(http[s]?:\/\/)?[^\s(["<,>]*\.[^\s.[",><]+/igm)
   const urls = state.channelUrl.match(urlPattern)
   if (!urls) { return }
-  const url = utils.normalizeUrl(urls[0])
+  const url = utils.clearTrailingSlash(urls[0])
   const index = url.lastIndexOf('/') + 1
   return url.slice(index, url.length)
 }
