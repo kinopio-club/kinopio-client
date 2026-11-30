@@ -733,6 +733,10 @@ export const useSpaceStore = defineStore('space', {
       const broadcastStore = useBroadcastStore()
       const space = this.getSpaceAllItems
       const user = userStore.getUserAllState
+      if (userStore.getUserCardsCreatedWillBeOverLimitFromNewSpace(space)) {
+        globalStore.updateNotifyCardsCreatedIsOverLimit(true)
+        return
+      }
       broadcastStore.leaveSpaceRoom({ user: { id: user.id }, type: 'userLeftRoom' })
       let uniqueNewSpace = utils.resetSpaceMeta({ space, user, type: 'copy' })
       uniqueNewSpace = await cache.updateIdsInSpace(space)
@@ -742,6 +746,7 @@ export const useSpaceStore = defineStore('space', {
       this.restoreSpace(uniqueNewSpace)
       await this.saveSpace()
       globalStore.addNotification({ message: 'Duplicated Space', type: 'success' })
+      return true
     },
     async createNewSpace (name) {
       const globalStore = useGlobalStore()

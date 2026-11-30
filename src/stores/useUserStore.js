@@ -581,7 +581,14 @@ export const useUserStore = defineStore('user', {
     },
     getUserCardsCreatedWillBeOverLimit (count) {
       if (this.isUpgraded) { return }
-      if (this.cardsCreatedCount + count >= consts.freeCardsCreatedLimit) { return true }
+      if (this.cardsCreatedCount + count > consts.freeCardsCreatedLimit) { return true }
+    },
+    getUserCardsCreatedWillBeOverLimitFromNewSpace (space) {
+      if (space.name === 'Hello Kinopio') { return }
+      const cards = space.cards || []
+      const count = cards.filter(card => !card.isCreatedBySystem && !card.isRemoved).length
+      if (!count) { return }
+      return this.getUserCardsCreatedWillBeOverLimit(count)
     },
 
     // inbox
