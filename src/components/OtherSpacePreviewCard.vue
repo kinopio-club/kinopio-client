@@ -6,6 +6,7 @@ import { useThemeStore } from '@/stores/useThemeStore'
 import { useGlobalStore } from '@/stores/useGlobalStore'
 import { useCardStore } from '@/stores/useCardStore'
 import { useListStore } from '@/stores/useListStore'
+import { useConnectionStore } from '@/stores/useConnectionStore'
 
 import Loader from '@/components/Loader.vue'
 import UserLabelInline from '@/components/UserLabelInline.vue'
@@ -16,6 +17,7 @@ const cardStore = useCardStore()
 const spaceStore = useSpaceStore()
 const themeStore = useThemeStore()
 const listStore = useListStore()
+const connectionStore = useConnectionStore()
 
 onMounted(() => {
   window.addEventListener('touchend', disableIsActive)
@@ -94,12 +96,19 @@ const previewImage = computed(() => {
 const previewImageIsVisible = computed(() => shouldShowPreviewImage.value && previewImage.value)
 const updateCardDimensions = async () => {
   const listId = props.card.listId
-  cardStore.updateCardDimensions(props.card.id)
+  await cardStore.updateCardDimensions(props.card.id)
   await nextTick()
+  connectionStore.updateConnectionPathByItemId(props.card.id)
   if (listId) {
-    listStore.updateListDimensions({ id: listId })
+    listStore.updateListDimensions(listStore.getList(listId))
   }
 }
+watch([
+  () => props.otherSpace?.name,
+  () => props.otherSpace?.users?.[0]?.id,
+  () => props.otherSpace?.privacy,
+  () => props.otherSpace?.isRemoved
+], updateCardDimensions, { flush: 'post' })
 
 // url
 
