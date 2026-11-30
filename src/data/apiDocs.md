@@ -287,6 +287,7 @@ Name | Type | Description
 <code class="cards">headerFontSize</code>       | `String`  | The header font size of the card. Can be either `s`(small-size, default), `m`(medium-size), or `l`(large-size)
 <code class="cards">height</code>                  | `String`  | The reference height of the card. Used to generate space preview images
 <code class="cards">isCreatedThroughPublicApi</code>      | `Boolean` | Whether the card was created through the public API. Cards that created through `POST /card/` will automatically receive this attribute
+<code class="cards">isCreatedBySystem</code>      | `Boolean` | Whether the card was created through the app, such as the default cards in the new user 'Hello Kinopio' space. Cannot be patched.
 <code class="cards">isComment</code>                    | `Boolean` | Whether the card is a comment (an alternative to the `((comment))` name syntax)
 <code class="cards">isLocked</code>                 | `Boolean` | Whether the card is locked and cannot be selected or edited in the client unless unlocked
 <code class="cards">isRemoved</code>                | `Boolean` | Whether the card has been soft-removed. (Can be restored or permanently removed by space users)
