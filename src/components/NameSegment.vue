@@ -95,10 +95,7 @@ const isSpaceLink = (segment) => {
   return segment.isSpaceLink
 }
 const escapedUrl = (url) => {
-  if (url.includes('javascript:')) {
-    return null
-  }
-  return url
+  return utils.sanitizeUrl(url, { allowRelative: true })
 }
 const date = (segment) => {
   return dayjs(segment.date)
@@ -134,6 +131,7 @@ const updateShouldCancel = (event) => {
 }
 const openUrl = (event, url) => {
   event.preventDefault()
+  if (!url) { return }
   globalStore.closeAllDialogs()
   if (shouldCancel) {
     shouldCancel = false

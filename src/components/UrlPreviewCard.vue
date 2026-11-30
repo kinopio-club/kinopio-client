@@ -116,7 +116,11 @@ const toggleShouldDisplayIframe = (event) => {
     globalStore.iframeIsVisibleForCardId = ''
   }
 }
+const iframeUrl = computed(() => {
+  return utils.sanitizeUrl(props.card.urlPreviewIframeUrl)
+})
 const shouldDisplayIframe = computed(() => {
+  if (!iframeUrl.value) { return }
   const iframeIsVisibleForCardId = globalStore.iframeIsVisibleForCardId
   return props.card.id === iframeIsVisibleForCardId
 })
@@ -213,6 +217,9 @@ const description = computed(() => {
 
 // url
 
+const previewUrl = computed(() => {
+  return utils.sanitizeUrl(props.card.urlPreviewUrl)
+})
 const disableIsActive = () => {
   state.isActive = false
 }
@@ -231,6 +238,7 @@ const handleTouchMove = () => {
   disableIsActive()
 }
 const openUrl = async (event, url) => {
+  if (!url) { return }
   const userIsConnecting = globalStore.currentConnectionStartItemIds.length
   if (userIsConnecting) { return }
   state.isActive = false
@@ -266,13 +274,13 @@ const openUrl = async (event, url) => {
 
   //- embed
   template(v-if="shouldDisplayIframe")
-    iframe(:src="props.card.urlPreviewIframeUrl" :class="{ ignore: isInteractingWithItem }" :style="{ height: iframeHeight + 'px' }" sandbox="allow-same-origin allow-scripts allow-forms")
+    iframe(:src="iframeUrl" :class="{ ignore: isInteractingWithItem }" :style="{ height: iframeHeight + 'px' }" sandbox="allow-same-origin allow-scripts allow-forms")
   //- url
   a.row.info.badge.status.button-badge.badge-card-button(
     v-if="!shouldHideInfo"
     :title="props.card.urlPreviewUrl"
-    :href="props.card.urlPreviewUrl"
-    :class="{ 'iframe-info': props.card.urlPreviewIframeUrl, 'preview-image-is-visible': previewImageIsVisible, active: state.isActive, 'is-being-dragged': globalStore.preventDraggedCardFromShowingDetails }"
+    :href="previewUrl"
+    :class="{ 'iframe-info': iframeUrl, 'preview-image-is-visible': previewImageIsVisible, active: state.isActive, 'is-being-dragged': globalStore.preventDraggedCardFromShowingDetails }"
     :style="{background: background}"
     target="_blank"
     @mouseenter="handleMouseEnterUrlButton"
@@ -280,13 +288,13 @@ const openUrl = async (event, url) => {
     @mousedown.left="enableIsActive"
     @touchstart="enableIsActive"
     @click.stop.prevent
-    @mouseup.left="openUrl($event, props.card.urlPreviewUrl)"
+    @mouseup.left="openUrl($event, previewUrl)"
     @touchmove="handleTouchMove"
-    @touchend.prevent="openUrl($event, props.card.urlPreviewUrl)"
+    @touchend.prevent="openUrl($event, previewUrl)"
   )
     //- play button
     .button-wrap.play-button-wrap(
-      v-if="props.card.urlPreviewIframeUrl"
+      v-if="iframeUrl"
       @mousedown.stop
       @touchstart.stop
       @mouseup.stop.prevent
@@ -302,7 +310,7 @@ const openUrl = async (event, url) => {
     //- text
     .text(v-if="!shouldHideInfo")
       .row
-        template(v-if="!props.card.urlPreviewIframeUrl")
+        template(v-if="!iframeUrl")
           img.favicon(v-if="props.card.urlPreviewFavicon" :src="props.card.urlPreviewFavicon")
           img.icon.favicon.open(v-else src="@/assets/open.svg")
         .title(:class="colorClasses")

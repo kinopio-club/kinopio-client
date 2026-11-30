@@ -2313,6 +2313,20 @@ export default {
     }
     return url
   },
+  // returns a normalized url if its protocol is allowed, otherwise null
+  // prevents javascript:, data:, vbscript: etc. urls (including obfuscated ones like 'JaVa\tscript:')
+  sanitizeUrl (url, { allowRelative = false } = {}) {
+    if (!url || typeof url !== 'string') { return null }
+    try {
+      const base = allowRelative ? window.location.href : undefined
+      const parsed = new URL(url.trim(), base)
+      const protocols = ['https:', 'http:', 'mailto:']
+      if (!protocols.includes(parsed.protocol)) { return null }
+      return parsed.href
+    } catch (error) {
+      return null
+    }
+  },
   urlIsRetina (url) {
     const isRetina = url.includes('-2x.') || url.includes('@2x.')
     return isRetina
