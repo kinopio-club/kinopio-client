@@ -26,11 +26,13 @@ watch(() => props.visible, async (value, prevValue) => {
   if (value) {
     state.pdfIsVisible = false
     state.spaceIsDuplicated = false
+    state.cardsCreatedIsOverLimit = false
   }
 })
 
 const state = reactive({
   spaceIsDuplicated: false,
+  cardsCreatedIsOverLimit: false,
   dialogHeight: null,
   isLoadingAllSpaces: false,
   unknownServerError: false,
@@ -91,9 +93,18 @@ const downloadAllSpacesRemote = async () => {
   state.isLoadingAllSpaces = false
 }
 const duplicateSpace = async () => {
-  await spaceStore.duplicateSpace()
+  state.cardsCreatedIsOverLimit = false
+  const isDuplicated = await spaceStore.duplicateSpace()
+  if (!isDuplicated) {
+    state.cardsCreatedIsOverLimit = true
+    return
+  }
   state.spaceIsDuplicated = true
   emit('updateSpaces')
+}
+const triggerUpgradeUserIsVisible = () => {
+  globalStore.closeAllDialogs()
+  globalStore.triggerUpgradeUserIsVisible()
 }
 const triggerSignUpOrInIsVisible = () => {
   globalStore.closeAllDialogs()
@@ -207,6 +218,11 @@ template(v-if="visible")
         span Copy All Card Names
     .row(v-if="state.spaceIsDuplicated")
       span.badge.success Space copied
+    template(v-if="state.cardsCreatedIsOverLimit")
+      .row
+        span.badge.danger Out of cards. To duplicate this space you'll need to upgrade
+      .row
+        button(@click.left.stop="triggerUpgradeUserIsVisible") Upgrade for Unlimited
 
   section.export
     .row

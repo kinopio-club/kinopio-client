@@ -28,8 +28,11 @@ const props = defineProps({
 
 const state = reactive({
   loading: false,
-  errors: [],
+  validationErrors: [],
   unknownError: false,
+  errors: {
+    cardsCreatedIsOverLimit: false
+  },
   format: ''
 })
 
@@ -58,6 +61,7 @@ const selectFile = (format) => {
   const input = inputElement.value
   input.click()
   state.unknownError = false
+  state.errors.cardsCreatedIsOverLimit = false
 }
 const readFile = () => {
   state.loading = true
@@ -81,7 +85,7 @@ const readFile = () => {
 // validation
 
 const validate = (space) => {
-  state.errors = []
+  state.validationErrors = []
   if (state.format === 'canvas') {
     isValidCanvas(space)
   } else {
@@ -94,7 +98,7 @@ const isValidCanvas = (space) => {
     edges: 'array'
   }
   validateSchema(space, schema)
-  if (state.errors.length) {
+  if (state.validationErrors.length) {
     throw new Error('🚒 isValid')
   }
 }
@@ -106,7 +110,7 @@ const isValidJson = (space) => {
     tags: 'array'
   }
   validateSchema(space, schema)
-  if (state.errors.length) {
+  if (state.validationErrors.length) {
     throw new Error('🚒 validate')
   }
 }
@@ -116,7 +120,7 @@ const validateSchema = (space, schema) => {
     const isValidType = utils.typeCheck({ value: space[key], type: schema[key], origin: 'isValidJson' })
     if (!isValidType) {
       const error = `Missing '${key}' field`
-      state.errors.push(error)
+      state.validationErrors.push(error)
     }
   })
 }
@@ -135,16 +139,25 @@ const importSpace = async (space) => {
     space = utils.resetSpaceMeta({ space, user, type: 'import' })
     space = utils.migrateConnectionTypes(space)
     const uniqueNewSpace = await cache.updateIdsInSpace(space)
+    if (userStore.getUserCardsCreatedWillBeOverLimitFromNewSpace(uniqueNewSpace)) {
+      state.errors.cardsCreatedIsOverLimit = true
+      globalStore.isLoadingSpace = false
+      return
+    }
     console.info('🧚 space to import', uniqueNewSpace)
     await spaceStore.saveImportSpace(uniqueNewSpace)
     updateSpaces()
     globalStore.triggerFocusSpaceDetailsName()
   } catch (error) {
     console.error('🚒', error)
-    if (!state.errors.length) {
+    if (!state.validationErrors.length) {
       state.unknownError = true
     }
   }
+}
+const triggerUpgradeUserIsVisible = () => {
+  globalStore.closeAllDialogs()
+  globalStore.triggerUpgradeUserIsVisible()
 }
 const updateSpaces = () => {
   emit('updateSpaces')
@@ -174,11 +187,16 @@ template(v-if="visible")
 
     .row(v-if="state.unknownError")
       .badge.danger (シ_ _)シ Something went wrong parsing your file
-    .row(v-if="state.errors.length")
+    .row(v-if="state.validationErrors.length")
       span.badge.danger
         p File Validation Errors:
         ul
-          li(v-for="(error in state.errors") {{error}}
+          li(v-for="(error in state.validationErrors") {{error}}
+    template(v-if="state.errors.cardsCreatedIsOverLimit")
+      .row
+        .badge.danger Out of cards. To import this space you'll need to upgrade
+      .row
+        button(@click.left.stop="triggerUpgradeUserIsVisible") Upgrade for Unlimited
 
   section.import
     .row

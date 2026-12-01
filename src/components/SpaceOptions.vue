@@ -23,6 +23,16 @@ const props = defineProps({
   currentSpaceIsHidden: Boolean
 })
 
+const state = reactive({
+  cardsCreatedIsOverLimit: false
+})
+
+watch(() => props.visible, (value) => {
+  if (value) {
+    state.cardsCreatedIsOverLimit = false
+  }
+})
+
 const currentSpace = computed(() => spaceStore.getSpaceAllState)
 const currentUserIsSpaceCollaborator = computed(() => userStore.getUserIsSpaceCollaborator)
 const currentSpaceIsTemplate = computed(() => {
@@ -37,8 +47,17 @@ const canEditSpace = computed(() => userStore.getUserCanEditSpace)
 // duplicate
 
 const duplicateSpace = async () => {
-  await spaceStore.duplicateSpace()
+  state.cardsCreatedIsOverLimit = false
+  const isDuplicated = await spaceStore.duplicateSpace()
+  if (!isDuplicated) {
+    state.cardsCreatedIsOverLimit = true
+    return
+  }
   emit('updateLocalSpaces')
+}
+const triggerUpgradeUserIsVisible = () => {
+  globalStore.closeAllDialogs()
+  globalStore.triggerUpgradeUserIsVisible()
 }
 
 // remove
@@ -95,6 +114,11 @@ section.subsection.space-options(v-if="props.visible")
       button(@click.left="duplicateSpace" title="Duplicate this Space")
         img.icon.duplicate(src="@/assets/duplicate.svg")
         span Duplicate
+  template(v-if="state.cardsCreatedIsOverLimit")
+    .row
+      span.badge.danger Out of cards. To duplicate this space you'll need to upgrade
+    .row
+      button(@click.left.stop="triggerUpgradeUserIsVisible") Upgrade for Unlimited
   .row(v-if="props.isSpaceMember")
     .button-wrap
       .segmented-buttons

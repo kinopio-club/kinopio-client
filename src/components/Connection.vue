@@ -633,7 +633,7 @@ svg.connection
   min-width 5px
   min-height 5px
   path.connection-path
-    pointer-events all
+    pointer-events stroke // 'all' also hit-tests the fill area between a curved path and its chord
     cursor pointer
     touch-action manipulation
     outline none

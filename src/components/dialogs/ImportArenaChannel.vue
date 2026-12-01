@@ -66,7 +66,8 @@ const state = reactive({
     invalidUrl: false,
     channelNotFound: false,
     channelNotFoundName: '',
-    unknownServerError: false
+    unknownServerError: false,
+    cardsCreatedIsOverLimit: false
   },
   dialogHeight: null
 })
@@ -100,6 +101,10 @@ const importChannel = async () => {
   }
   const channel = await getChannelContents(channelPath)
   await createSpace(channel)
+  if (state.error.cardsCreatedIsOverLimit) {
+    state.loading = false
+    return
+  }
   clearForm()
   state.loading = false
   emit('updateSpaces')
@@ -172,6 +177,10 @@ const createSpace = async (channel) => {
 }
 const importSpace = async (space) => {
   console.info('🌳 importSpace', space)
+  if (userStore.getUserCardsCreatedWillBeOverLimitFromSpace(space)) {
+    state.error.cardsCreatedIsOverLimit = true
+    return
+  }
   try {
     cache.saveSpace(space)
     await apiStore.createSpace(space)
@@ -181,6 +190,10 @@ const importSpace = async (space) => {
   } catch (error) {
     console.error('🚒 importSpace', error)
   }
+}
+const triggerUpgradeUserIsVisible = () => {
+  globalStore.closeAllDialogs()
+  globalStore.triggerUpgradeUserIsVisible()
 }
 const createCard = (block, position) => {
   const card = { id: nanoid() }
@@ -267,6 +280,9 @@ dialog.import-arena-channel.narrow(v-if="visible" :open="visible" @click.left.st
           span https://www.are.na/user/channel-name
         .badge.danger(v-if="state.error.channelNotFound") Could not find {{state.error.channelNotFoundName}} on Are.na
         .badge.danger(v-if="state.error.unknownServerError") Are.na authentication failed, Please try again or contact support
+        template(v-if="state.error.cardsCreatedIsOverLimit")
+          .badge.danger Out of cards, to import this channel you'll need to upgrade
+          button(type="button" @click.left.stop="triggerUpgradeUserIsVisible") Upgrade for Unlimited
 
         button(:class="{active: state.loading}" type="submit")
           img.icon.arena(src="@/assets/arena.svg")

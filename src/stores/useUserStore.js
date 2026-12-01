@@ -571,11 +571,6 @@ export const useUserStore = defineStore('user', {
         cache.updateUser({ cardsCreatedCount: count, cardsCreatedCountRaw: count })
         this.checkIfShouldNotifyCardsCreatedIsOverLimit()
       }
-      // update raw vanity count
-      await apiStore.addToQueue({ name: 'updateUserCardsCreatedCountRaw', body: { delta } })
-      // update count
-      if (!shouldUpdate) { return }
-      await apiStore.addToQueue({ name: 'updateUserCardsCreatedCount', body: { delta } })
     },
     checkIfShouldNotifyCardsCreatedIsOverLimit () {
       const globalStore = useGlobalStore()
@@ -586,7 +581,14 @@ export const useUserStore = defineStore('user', {
     },
     getUserCardsCreatedWillBeOverLimit (count) {
       if (this.isUpgraded) { return }
-      if (this.cardsCreatedCount + count >= consts.freeCardsCreatedLimit) { return true }
+      if (this.cardsCreatedCount + count > consts.freeCardsCreatedLimit) { return true }
+    },
+    getUserCardsCreatedWillBeOverLimitFromNewSpace (space) {
+      if (space.name === 'Hello Kinopio') { return }
+      const cards = space.cards || []
+      const count = cards.filter(card => !card.isCreatedBySystem && !card.isRemoved).length
+      if (!count) { return }
+      return this.getUserCardsCreatedWillBeOverLimit(count)
     },
 
     // inbox
