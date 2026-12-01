@@ -4,7 +4,6 @@ import Markdown from 'unplugin-vue-markdown/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import Sitemap from 'vite-plugin-sitemap'
 import path from 'path'
-import fs from 'fs'
 import { helpPages, blogPosts, helpPagesPlugin, blogPostsPlugin, blogFeedsPlugin } from './build/pages.js'
 
 const sitemapSpaces = [
@@ -57,7 +56,7 @@ const createSPAPlugin = () => {
   }
 }
 
-export default defineConfig(async ({ command, mode }) => {
+export default defineConfig(async ({ mode }) => {
   const helpRoutes = ['/help'].concat(helpPages().map(page => `/help/${page.slug}`))
   const blogRoutes = ['/blog'].concat(blogPosts().map(post => `/blog/${post.slug}`))
   // sitemap routes
@@ -67,16 +66,6 @@ export default defineConfig(async ({ command, mode }) => {
     '/explore'
   ].concat(helpRoutes, blogRoutes)
   const dynamicRoutes = routes.concat(sitemapSpaces)
-  // dev https certs (optional, local only)
-  const certKeyPath = './.cert/key.pem'
-  const certPath = './.cert/cert.pem'
-  let httpsConfig
-  if (command === 'serve' && fs.existsSync(certKeyPath) && fs.existsSync(certPath)) {
-    httpsConfig = {
-      key: fs.readFileSync(certKeyPath),
-      cert: fs.readFileSync(certPath)
-    }
-  }
   // config
   return {
     ssgOptions: {
@@ -180,19 +169,19 @@ export default defineConfig(async ({ command, mode }) => {
       })
     ],
     preview: {
-      host: '0.0.0.0' // accept connections from https://kinopio.local
+      host: '0.0.0.0'
     },
     server: {
       port: 8080,
       host: '0.0.0.0',
+      allowedHosts: ['.ts.net'], // dev runs through `tailscale serve`, which handles https, see README
       watch: {
         ignored: ['**/src-tauri/**']
       },
       fs: {
         // Allow serving files from one level up to the project root
         allow: ['..']
-      },
-      https: httpsConfig
+      }
     },
     build: {
       // generates and deploys .map files

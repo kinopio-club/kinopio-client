@@ -7,7 +7,9 @@ use tauri::{AppHandle, Manager, Url, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 
-const APP_HOSTS: [&str; 2] = ["kinopio.club", "kinopio.local"];
+const APP_HOSTS: [&str; 1] = ["kinopio.club"];
+// in dev, the app runs at your tailnet url (e.g. your-computer.tailXXXX.ts.net)
+const DEV_APP_HOST_SUFFIX: &str = ".ts.net";
 // static pages on the website that aren't part of the app, they open in the system browser.
 // they're also excluded from universal links in public/.well-known/apple-app-site-association
 const PAGE_PATHS: [&str; 4] = ["blog", "about", "help", "api"];
@@ -48,8 +50,12 @@ fn is_page_url(url: &Url) -> bool {
   }
 }
 
+fn is_dev_app_host(url: &Url) -> bool {
+  tauri::is_dev() && url.host_str().map_or(false, |host| host.ends_with(DEV_APP_HOST_SUFFIX))
+}
+
 fn is_app_url(url: &Url) -> bool {
-  is_web_url(url) && host_is_in(url, &APP_HOSTS) && !is_page_url(url)
+  is_web_url(url) && (host_is_in(url, &APP_HOSTS) || is_dev_app_host(url)) && !is_page_url(url)
 }
 
 // web pages that should be opened in the system browser: other sites, and the website's static pages
@@ -91,9 +97,11 @@ fn open_in_browser(app: &AppHandle, url: &Url) {
 fn init_script() -> String {
   let app_hosts = serde_json::to_string(&APP_HOSTS).unwrap();
   let page_paths = serde_json::to_string(&PAGE_PATHS).unwrap();
+  let dev_app_host_suffix = if tauri::is_dev() { serde_json::to_string(DEV_APP_HOST_SUFFIX).unwrap() } else { "null".to_string() };
   format!(
-    "window.kinopioDesktopAppHosts = {};\nwindow.kinopioDesktopPagePaths = {};\n{}",
+    "window.kinopioDesktopAppHosts = {};\nwindow.kinopioDesktopDevAppHostSuffix = {};\nwindow.kinopioDesktopPagePaths = {};\n{}",
     app_hosts,
+    dev_app_host_suffix,
     page_paths,
     include_str!("init.js")
   )

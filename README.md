@@ -18,14 +18,44 @@ The `kinopio-client` is the client web app that users use to read and update spa
     cd kinopio-client
     npm install
     npm install -g @vue/cli
-    npm install -g hostile
-    hostile set localhost kinopio.local
-    hostile set ::1 kinopio.local
+
+## Setup Tailscale
+
+In development, `kinopio-client`, `kinopio-server`, and `kinopio-helper-server` are all accessed through [Tailscale](https://tailscale.com).
+
+1. Install Tailscale on your computer (the standalone download, not the App Store version), and on any other devices you want to use, signed in to the same account. On mac, enable `Tailscale → Settings → CLI integration`
+2. In the [Tailscale web admin console → DNS](https://login.tailscale.com/admin/dns), enable `MagicDNS` and `HTTPS Certificates`
+3. Forward tailnet ports to the local dev servers
+
+        tailscale serve --bg --https=443 http://localhost:8080
+        tailscale serve --bg --https=8443 http://localhost:3000
+        tailscale serve --bg --https=10000 http://localhost:8082
+
+4. Get your computer's tailnet url (e.g. `your-computer.tailXXXX.ts.net`) with
+
+        tailscale status --self --json | grep DNSName
+
+5. Create `.env.local` by duplicating and renaming `.env.local.sample`, and set `VITE_DEV_HOST` to your tailnet url (without the trailing `.`). Also set `DEV_HOST` in the `.env` of `kinopio-server` and `kinopio-helper-server`
+
+        VITE_DEV_HOST=your-computer.tailXXXX.ts.net
+
+6. On mac, raise the connection queue limit. In dev, vite serves ~1200 separate module files, and through `tailscale serve` the browser requests them in parallel over http2. The macOS default queue (`kern.ipc.somaxconn=128`) drops connections in that burst, which shows up as `502 Bad Gateway` errors and `/app` not opening. Run this, then restart `npm run dev`
+
+        sudo sysctl -w kern.ipc.somaxconn=1024
+        echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>Label</key><string>local.somaxconn</string><key>ProgramArguments</key><array><string>/usr/sbin/sysctl</string><string>-w</string><string>kern.ipc.somaxconn=1024</string></array><key>RunAtLoad</key><true/></dict></plist>' | sudo tee /Library/LaunchDaemons/local.somaxconn.plist > /dev/null
+
+| Tailnet url | Local dev server |
+| ------------- |-------------|
+| `https://your-computer.tailXXXX.ts.net` | `kinopio-client` `:8080` |
+| `https://your-computer.tailXXXX.ts.net:8443` | `kinopio-server` `:3000` |
+| `https://your-computer.tailXXXX.ts.net:10000` | `kinopio-helper-server` `:8082` |
+
+`tailscale serve status` shows the forwarded ports, and `tailscale serve reset` removes them.
 
 ## Run
 
-    npm run dev --host
-    https://kinopio.local:8080
+    npm run dev
+    https://your-computer.tailXXXX.ts.net/app
 
 ## Run Tests
 
@@ -33,7 +63,7 @@ The `kinopio-client` is the client web app that users use to read and update spa
 
 ## Run with Production API Server
 
-You can force the local app to use the prod API by editing `.env.local` so that `VITE_PROD_SERVER=true`. Create `env.local` by duplicating and renaming `.env.local.sample`.
+You can force the local app to use the prod API by editing `.env.local` so that `VITE_PROD_SERVER=true`.
 
 When the app starts up, the `🐸 kinopio-server URL` will be displayed in the browser logs.
 
@@ -109,17 +139,6 @@ Post media lives on the `kinopio-updates` linode s3 bucket, referenced with cdn 
 
 Just like the blog, help posts are statically compiled markdown files in `src/help`
 
-## HTTPS Signing
-
-> You shouldn't need to run this or update the cert until 2025, but just in case
-
-To work with code that only works on https (e.g. clipboard copy and paste), [mkcert](https://github.com/FiloSottile/mkcert) was used to create a local ssl certificate
-
-    brew install mkcert
-    mkcert -install
-    mkdir ./.cert
-	mkcert -key-file ./.cert/key.pem -cert-file ./.cert/cert.pem "kinopio.local" "localhost" "127.0.0.1"
-
 ## Pre-rendered Pages (Static-Site Generation, SSG)
 
 During the deploy/build process (`npm run build`), [`vite-ssg`](https://github.com/antfu-collective/vite-ssg) generates static HTML pages of routes defined in `vite.config.js` in `ssgOptions.includedRoutes`. Static pages (compiled from vue router into `/dist`) are served to the client directly. The client only goes through vue router for non-static routes like `/app`.
@@ -164,6 +183,7 @@ A [native](https://tauri.app) app wrapper around the website, it lives in `src-t
 | `src-tauri/tauri.conf.json` | App name, identifier, window size, dev and production URLs |
 | `src-tauri/src/lib.rs` | Creates windows and tabs, menu, opens external links in the system browser |
 | `src-tauri/src/init.js` | Script injected into the website by the desktop app, handles link clicks and key events |
+| `src-tauri/dev.js` | Used by `npm run desktop` to open the dev app at your tailnet url |
 | `src-tauri/dev-runner.sh` | Used by `npm run desktop` to name the dev app `[DEV] Kinopio` in the dock |
 | `src-tauri/notarize-dmg.js` | Runs after `npm run desktop:build` to notarize and staple the `.dmg` |
 | `src-tauri/update-files.js` | Runs after `npm run desktop:build` to collect the files for an app update |
@@ -186,6 +206,8 @@ Homebrew doesn't add Rust to your PATH, so add this to `~/.bash_profile` or `~/.
 Make sure `npm run dev` is already running, then in another terminal
 
     npm run desktop
+
+The dev app opens your tailnet url from `VITE_DEV_HOST` in `.env.local` (see [Setup Tailscale](#setup-tailscale)).
 
 Changes to `src-tauri` rebuild and relaunch the app automatically.
 

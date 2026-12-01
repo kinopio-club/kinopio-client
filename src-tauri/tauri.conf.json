@@ -5,7 +5,7 @@
   "identifier": "club.kinopio.desktop",
   "build": {
     "frontendDist": "https://kinopio.club",
-    "devUrl": "https://kinopio.local:8080"
+    "devUrl": "http://localhost:8080"
   },
   "app": {
     "windows": [

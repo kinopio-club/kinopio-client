@@ -76,28 +76,28 @@ export default {
   kinopioDomain () {
     let domain = 'https://kinopio.club'
     if (this.isDevelopment()) {
-      domain = 'https://kinopio.local:8080'
+      domain = `https://${env.VITE_DEV_HOST}`
     }
     return domain
   },
   apiHost (shouldUseProduction) {
     let host = 'https://api.kinopio.club'
     if (this.isDevelopment() && !shouldUseProduction) {
-      host = 'https://kinopio.local:3000'
+      host = `https://${env.VITE_DEV_HOST}:8443`
     }
     return host
   },
   websocketHost () {
     let host = 'wss://api.kinopio.club'
     if (this.isDevelopment()) {
-      host = 'wss://kinopio.local:3000'
+      host = `wss://${env.VITE_DEV_HOST}:8443`
     }
     return host
   },
   helperServerHost () {
     let host = 'https://helper.kinopio.club'
     if (this.isDevelopment()) {
-      host = 'https://kinopio.local:8082'
+      host = `https://${env.VITE_DEV_HOST}:10000`
     }
     return host
   },

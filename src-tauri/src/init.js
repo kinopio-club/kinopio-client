@@ -59,7 +59,9 @@
   // this is APP_HOSTS from lib.rs. The current page's origin can't be used to recognize kinopio urls,
   // because this script also runs on other pages that are shown in the app, like stripe checkout
   const appHosts = window.kinopioDesktopAppHosts
+  const devAppHostSuffix = window.kinopioDesktopDevAppHostSuffix // in dev, your tailnet url
   const isKinopioUrl = (url) => {
+    if (devAppHostSuffix && url.hostname.endsWith(devAppHostSuffix)) { return true }
     return appHosts.includes(url.hostname)
   }
   const isAppUrl = (url) => {

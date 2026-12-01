@@ -11,7 +11,7 @@
     "build-dev": "nodemon --ignore dist --ext vue,styl,js,html --exec \"npm run build-env-development && npm run preview\"",
     "lint": "eslint src",
     "test": "vitest",
-    "desktop": "tauri dev --runner ./dev-runner.sh",
+    "desktop": "node --env-file-if-exists=.env.local src-tauri/dev.js",
     "desktop:build": "node --env-file-if-exists=.env.local node_modules/@tauri-apps/cli/tauri.js build --target universal-apple-darwin",
     "predesktop:build": "node src-tauri/compile-icon.js",
     "postdesktop:build": "node --env-file-if-exists=.env.local src-tauri/notarize-dmg.js && node src-tauri/update-files.js"
