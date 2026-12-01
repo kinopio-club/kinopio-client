@@ -51,8 +51,8 @@ I typically type things out in TextEdit or [IA Writer](https://ia.net/writer) be
 I can be more or less extra at this stage. Sometimes I write the first rough draft in a coffeeshop with my phone connected to a keyboard. Or when travelling, I’ll put my laptop on a stand wherever with a keyboard and mouse plugged in. This arrangement causes me to write with slightly more polish and editing.
 
 <figure>
-<img src="https://updates.kinopio.club/pages/blog/posts/how-i-write/5.webp" class="">
-<figcaption>At the family sewing table</figcaption>
+  <img src="https://updates.kinopio.club/pages/blog/posts/how-i-write/5.webp" class="">
+  <figcaption>At the family sewing table</figcaption>
 </figure>
 
 Nowadays though, not knowing when I’ll have newborn baby crying/diapers emergencies to handle, I’m typing this at my normal desk, but I quit every app, and rotate my monitor.

@@ -39,10 +39,11 @@ Because Kinopio is funded by the community, rather than VCs, I don't need to cha
 Photography enthusiasts prefer cameras with big sensors, easy to hold ergonomics, and physical controls for shutter speed and aperture. But way more people don't care and prefer taking photos with their phone. 
 
 <img src="https://kinopio-updates.us-east-1.linodeobjects.com/pages/blog/posts/are-you-sure/leica-m11.webp" class="">
-<figcaption>
-Leica M11-P, a dream camera for some, that costs as much as a used car and deliberately doesn't have autofocus.
-</figcaption>
-
+<figure>
+  <figcaption>
+  Leica M11-P, a dream camera for some, that costs as much as a used car and deliberately doesn't have autofocus.
+  </figcaption>
+</figure>
 
 Even the most casual user of Kinopio is someone who dared to venture outside the walled garden. They deserve tools that aspire to become an extension on themselves. 
 
