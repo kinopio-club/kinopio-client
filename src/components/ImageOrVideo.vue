@@ -249,14 +249,21 @@ const updateIsPlaying = () => {
     pause()
   }
 }
+// swapping between the gif and its paused canvas keeps the one that's drawn until the other is ready, so the card doesn't blank for a frame
+let gifSwapId = 0
 const pauseGif = () => {
   // adapted from https://stackoverflow.com/a/24707088
   // create canvas element from first frame of video
   if (globalStore.disableViewportOptimizations) { return }
   if (!imageIsGif.value) { return }
-  if (canvasElement()) { return } // already paused
   const image = imageElement.value
   if (!image) { return }
+  const swapId = ++gifSwapId // cancels a pending play
+  // already paused, or playing but still waiting to remove the canvas
+  if (canvasElement()) {
+    image.style.opacity = 0
+    return
+  }
   const width = image.width
   const height = image.height
   if (!width || !height) { return } // not laid out yet
@@ -279,9 +286,18 @@ const pauseGif = () => {
   context.clearRect(0, 0, width, height)
   context.drawImage(image, 0, 0, width, height)
   canvas.style.position = 'absolute'
+  // the copied .image class has content-visibility auto, which safari can skip drawing for a frame after the canvas is inserted
+  canvas.style.contentVisibility = 'visible'
+  canvas.classList.remove('is-animated-gif')
   canvas.classList.add('pause')
   image.parentNode.insertBefore(canvas, image)
-  image.style.opacity = 0
+  // hide the gif under the canvas once the canvas has been drawn
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (swapId !== gifSwapId) { return }
+      image.style.opacity = 0
+    })
+  })
 }
 const canvasElement = () => {
   const canvasElement = imageElement.value?.previousElementSibling
@@ -289,14 +305,21 @@ const canvasElement = () => {
   if (!isCanvas) { return }
   return canvasElement
 }
-const playGif = () => {
+const playGif = async () => {
   // remove pause canvas
   if (globalStore.disableViewportOptimizations) { return }
   if (!imageIsGif.value) { return }
   const canvas = canvasElement()
   if (!canvas) { return }
+  const image = imageElement.value
+  const swapId = ++gifSwapId // cancels a pending pause
+  image.style.opacity = 1
+  // the canvas stays over the gif until the gif is decoded, otherwise safari can draw nothing for a moment
+  try {
+    await image.decode()
+  } catch (error) {}
+  if (swapId !== gifSwapId) { return }
   canvas.remove()
-  imageElement.value.style.opacity = 1
 }
 const updateCanvasSelectedClass = () => {
   if (!globalStore.currentUserIsPaintSelecting) { return }
