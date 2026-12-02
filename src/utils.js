@@ -553,6 +553,12 @@ export default {
   isLinux () {
     return navigator.platform.includes('Linux')
   },
+  isSpaceBackgroundEvent (event) {
+    const target = event.target
+    if (!(target instanceof Element)) { return }
+    if (target.closest('dialog')) { return }
+    return target.matches('.app, body, html')
+  },
   isMultiTouch (event) {
     if (event.touches) {
       return event.touches.length > 1
