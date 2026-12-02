@@ -2062,7 +2062,7 @@ const toggleVideoIsPaused = () => {
             @touchstart.stop
             @mouseup.stop.prevent
             @click.stop="toggleVideoIsPaused"
-            @touchend.stop="toggleVideoIsPaused"
+            @touchend.stop.prevent="toggleVideoIsPaused"
             @mouseenter="handleMouseEnterPlayButton"
             @mouseleave="handleMouseLeavePlayButton"
             :style="{ backgroundColor: currentBackgroundColor }"

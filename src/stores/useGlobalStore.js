@@ -398,6 +398,14 @@ export const useGlobalStore = defineStore('global', {
         this.currentUserIsDraggingMultipleSelectedActionsDialog
       )
     },
+    getIsDraggingItem () {
+      return (
+        this.currentUserIsDraggingCard ||
+        this.currentUserIsDraggingBox ||
+        this.currentUserIsDraggingList ||
+        this.currentUserIsDraggingLine
+      )
+    },
     getIsInteractingWithConnection () {
       return this.currentUserIsDraggingConnectionIdPath || this.currentUserIsDraggingConnectionIdLabel
     },
@@ -630,6 +638,7 @@ export const useGlobalStore = defineStore('global', {
     triggerExploreIsVisible () {},
     triggerDrawConnectionFrame (event) {},
     triggerCancelLocking () {},
+    triggerEndDraggingItems (event) {},
     triggerUpdateOtherCard (cardId) {},
     triggerCloseChildDialogs () {},
     triggerOfflineIsVisible () {},

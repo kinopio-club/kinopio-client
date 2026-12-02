@@ -187,6 +187,12 @@ const touchStart = (event) => {
     return
   }
   globalStore.shouldAddCard = false
+  // another finger touching ends a touch drag, and isn't a multi-touch undo or redo
+  if (globalStore.getIsDraggingItem) {
+    multiTouchAction = null
+    globalStore.triggerEndDraggingItems(event)
+    return
+  }
   const touches = event.touches.length
   // undo/redo
   if (touches === 2) {

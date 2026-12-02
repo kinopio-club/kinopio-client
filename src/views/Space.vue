@@ -196,6 +196,9 @@ onMounted(async () => {
         addLine(event)
       } else if (name === 'triggerUserIsLoaded') {
         updateSystemTheme()
+      } else if (name === 'triggerEndDraggingItems') {
+        const event = args[0]
+        stopInteractions(event)
       }
     }
   )
