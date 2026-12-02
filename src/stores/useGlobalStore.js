@@ -86,6 +86,7 @@ export const useGlobalStore = defineStore('global', {
     currentUserIsDrawingConnection: false,
     currentUserIsPaintSelecting: false,
     currentUserIsPaintSelectingLocked: false,
+    currentUserIsConnectingLocked: false,
     currentUserIsDraggingCard: false,
     currentUserIsDraggingDuplicateItem: false,
     currentUserIsHoveringOverConnectionId: '',
@@ -856,6 +857,8 @@ export const useGlobalStore = defineStore('global', {
       this.currentUserIsDrawingConnection = value
       if (value) {
         postMessage.sendHaptics({ name: 'mediumImpact' })
+      } else {
+        this.currentUserIsConnectingLocked = false
       }
     },
     updateRemoteCurrentConnection (updates) {

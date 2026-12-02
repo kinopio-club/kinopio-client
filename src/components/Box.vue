@@ -507,6 +507,7 @@ const cancelLockingAnimationFrame = () => {
   shouldCancelLocking = false
 }
 const startLocking = (event) => {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   console.info('startLocking', event)
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
@@ -591,6 +592,7 @@ const touchIsNearTouchPosition = (event) => {
 }
 const endBoxInfoInteractionTouch = (event) => {
   cancelLocking()
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   if (touchIsNearTouchPosition(event)) {
     endBoxInfoInteraction(event)
   }

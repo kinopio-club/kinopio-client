@@ -1333,6 +1333,7 @@ const cancelLockingAnimationFrame = () => {
   shouldCancelLocking = false
 }
 const startLocking = (event) => {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   if (isLocked.value) { return }
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
@@ -1528,6 +1529,7 @@ const showCardDetails = (event) => {
 }
 const showCardDetailsTouch = (event) => {
   cancelLocking()
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   if (touchIsNearTouchPosition(event)) {
     showCardDetails(event)
   }

@@ -454,7 +454,7 @@ const handleScrollEvents = (event) => {
 }
 // on native right-click context menu
 const handleContextMenuEvents = (event) => {
-  if (disableContextMenu || globalStore.currentUserIsPaintSelectingLocked) {
+  if (disableContextMenu || globalStore.currentUserIsPaintSelectingLocked || globalStore.currentUserIsConnectingLocked) {
     disableContextMenu = false
     event.preventDefault()
   }
