@@ -287,6 +287,9 @@ const updateViewportSizes = () => {
   updateSidebarWidth()
 }
 
+const isTouchDevice = computed(() => globalStore.getIsTouchDevice)
+const spaceZoomPercent = computed(() => globalStore.spaceZoomPercent)
+
 // user
 
 const currentUser = computed(() => userStore.getUserAllState)
@@ -1177,7 +1180,7 @@ const broadcastUserLabelCursor = (event) => {
   updates.zoom = spaceZoomDecimal.value
   broadcastStore.update({ updates, action: 'triggerUpdateRemoteUserCursor' })
 }
-const isTouchDevice = () => {
+const updateIsTouchDevice = () => {
   globalStore.isTouchDevice = true
 }
 
@@ -1238,7 +1241,7 @@ const shouldPrevent = computed(() => {
 <template lang="pug">
 .app(
   @pointermove="broadcastUserLabelCursor"
-  @touchstart="isTouchDevice"
+  @touchstart="updateIsTouchDevice"
   :style="{ width: appPageWidth + 'px', height: appPageHeight + 'px', cursor: pageCursor }"
   :class="{ 'no-background': !isSpacePage, 'is-dark-theme': isThemeDark }"
   :data-current-user-id="currentUserId"
@@ -1308,6 +1311,7 @@ const shouldPrevent = computed(() => {
   Preload
   .badge.label-badge.development-badge(v-if="isDevelpmentBadgeVisible")
     span DEV
+    span(v-if="isTouchDevice") &nbsp;{{spaceZoomPercent}}%
 </template>
 
 <style lang="stylus">
