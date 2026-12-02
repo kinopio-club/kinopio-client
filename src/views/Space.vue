@@ -1039,7 +1039,6 @@ const updateConnectionDirectionsIsPaused = () => {
   spaceStore.checkIfShouldPauseConnectionDirections()
 }
 const handleTouchEnd = (event) => {
-  globalStore.isPinchZooming = false
   globalStore.isTouchScrolling = false
   stopInteractions(event)
 }
