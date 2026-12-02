@@ -64,6 +64,7 @@ const uploadStore = useUploadStore()
 const themeStore = useThemeStore()
 
 const cardElement = ref(null)
+const observerTarget = ref(null)
 
 let isMultiTouch
 let initialTouchEvent = {}
@@ -1632,7 +1633,18 @@ const userDetailsIsUser = computed(() => {
 
 // is visible in viewport, perf, should render
 
-useViewportObserver('cards', cardElement, (isIntersecting) => {
+// the observer watches a target sized from the card's saved dimensions, not the card itself,
+// because a rendered card can be a different size than its hidden placeholder (comment cards ignore resizeWidth, media cards are 0 tall while loading).
+// Near the root margin edge that difference flips the card between visible and hidden every frame
+const observerTargetStyle = computed(() => {
+  const width = props.card.width || props.card.resizeWidth
+  const height = props.card.height
+  return {
+    width: width ? `${width}px` : undefined,
+    height: height ? `${height}px` : undefined
+  }
+})
+useViewportObserver('cards', observerTarget, (isIntersecting) => {
   state.isVisibleInViewport = isIntersecting
   if (isIntersecting) {
     checkIfShouldUpdateDimensions()
@@ -1938,6 +1950,7 @@ const toggleVideoIsPaused = () => {
   :class="cardWrapClasses"
   @transitionend="cardWrapTransitionEnd"
 )
+  .card-observer-target(ref="observerTarget" :style="observerTargetStyle" aria-hidden="true")
   .focusing-frame(v-if="isFocusing" :style="{backgroundColor: currentUserColor}" @animationend="clearFocus")
   .card(
     v-show="shouldRender"
@@ -2175,6 +2188,15 @@ const toggleVideoIsPaused = () => {
 </template>
 
 <style lang="stylus">
+.card-observer-target
+  position absolute
+  top 0
+  left 0
+  pointer-events none
+  visibility hidden
+  min-width 5px
+  min-height 5px
+
 .card-wrap
   --card-width 200px // consts.normalCardWrapWidth
   pointer-events all

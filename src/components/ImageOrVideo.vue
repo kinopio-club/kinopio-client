@@ -11,6 +11,7 @@ import consts from '@/consts.js'
 const globalStore = useGlobalStore()
 
 const videoElement = ref(null)
+const videoFrameElement = ref(null)
 const imageElement = ref(null)
 
 let pausedCanvas
@@ -28,7 +29,7 @@ useStoreAction(globalStore, {
     const { fileName } = updates
     if (!props.video.includes(fileName)) { return }
     await nextTick()
-    videoElement.value.load()
+    videoElement.value?.load()
   }
 })
 onBeforeUnmount(() => {
@@ -60,7 +61,8 @@ const state = reactive({
   imageProxySrcSet: null,
   pendingImageIsDownscaled: false,
   imageIsDownscaled: false,
-  measuredImageUrl: null
+  measuredImageUrl: null,
+  videoFrameIsCaptured: false
 })
 
 const isTouching = computed(() => globalStore.isPinchZooming || globalStore.isTouchScrolling)
@@ -152,15 +154,52 @@ const play = () => {
 const pauseVideo = () => {
   if (!props.video) { return }
   const element = videoElement.value
-  element.pause()
+  element?.pause()
 }
 const playVideo = () => {
   if (!props.video) { return }
   if (props.videoIsPaused) { return }
   if (isZoomedOut.value) { return }
   const element = videoElement.value
-  element.play()
+  element?.play()
 }
+
+// video frame
+// below the default zoom, a video is replaced by a still frame on a canvas.
+// ios always gives a video its own compositing layer, which makes the zoomed space a full resolution layer that grows as the space zooms out, crashing ios safari
+const shouldShowVideoFrame = computed(() => {
+  if (!props.video) { return }
+  if (props.pendingUploadDataUrl) { return }
+  if (globalStore.disableViewportOptimizations) { return }
+  return globalStore.getSpaceZoomDecimal < 1
+})
+const videoIsVisible = computed(() => {
+  if (!props.video) { return }
+  return !(shouldShowVideoFrame.value && state.videoFrameIsCaptured)
+})
+const captureVideoFrame = () => {
+  if (!shouldShowVideoFrame.value) { return }
+  const video = videoElement.value
+  const canvas = videoFrameElement.value
+  if (!video || !canvas) { return }
+  // needs a decoded frame, see handleVideoLoadedData
+  if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return }
+  canvas.width = video.videoWidth
+  canvas.height = video.videoHeight
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+  state.videoFrameIsCaptured = true
+}
+const handleVideoLoadedData = () => {
+  captureVideoFrame()
+}
+watch(() => shouldShowVideoFrame.value, async (value) => {
+  if (value) {
+    await nextTick()
+    captureVideoFrame()
+  } else {
+    state.videoFrameIsCaptured = false
+  }
+}, { immediate: true })
 
 // pause videos when zoomed out, to limit how many are decoding at once
 const isZoomedOut = computed(() => globalStore.getMediaZoomLevel < 1)
@@ -346,7 +385,8 @@ const handleError = (event) => {
 
 <template lang="pug">
 //- Video
-video(v-if="Boolean(props.video)" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging}" @canplay="handleSuccess" ref="videoElement" @load="handleSuccess")
+canvas.video-frame(v-if="shouldShowVideoFrame" v-show="state.videoFrameIsCaptured" ref="videoFrameElement" :class="{selected: isSelectedOrDragging}")
+video(v-if="videoIsVisible" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging}" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
   source(:src="videoUrl")
 //- Image
 img.image(
@@ -365,7 +405,8 @@ img.image(
 <style lang="stylus">
 .media-card
   .image,
-  video
+  video,
+  .video-frame
     border-radius var(--entity-radius)
     display block
     -webkit-touch-callout none // prevents safari mobile press-and-hold from interrupting
@@ -375,4 +416,7 @@ img.image(
   // seperate compositing layer, so each gif frame redraws only the gif instead of repainting the page sized space layer
   .image.is-animated-gif
     will-change transform
+  .video-frame
+    max-width 100%
+    height auto
 </style>

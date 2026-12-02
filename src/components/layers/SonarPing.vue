@@ -18,13 +18,13 @@ const spaceStore = useSpaceStore()
 // adapted from https://codepen.io/pillowmermaid/details/xrwVPQ
 let canvas, context
 let ripples = [] // { x, y, color, radius, shadowRadius, speed, decay, lineWidth, shouldDestroy, opacity }
+let rippleFrameId
 let unsubscribes
 
 onMounted(() => {
   updateScroll()
   canvas = document.getElementById('sonar')
   context = canvas.getContext('2d')
-  window.requestAnimationFrame(rippleFrame)
   window.addEventListener('scroll', updateScroll)
   window.addEventListener('resize', updateScroll)
 
@@ -41,6 +41,7 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
+  window.cancelAnimationFrame(rippleFrameId)
   window.removeEventListener('scroll', updateScroll)
   window.removeEventListener('resize', updateScroll)
   unsubscribes()
@@ -116,6 +117,7 @@ const createRipples = (ping) => {
     }
     ripples.push(ripple)
   }
+  startRippleFrames()
 }
 const updateRippleOrigin = ({ x, y }) => {
   const zoom = spaceZoomDecimal.value
@@ -181,12 +183,20 @@ const updateRipples = () => {
   })
   destroyRipples()
 }
+// only runs while there are ripples, an idle animation frame loop keeps the page from ever going idle
+const startRippleFrames = () => {
+  if (rippleFrameId) { return }
+  rippleFrameId = window.requestAnimationFrame(rippleFrame)
+}
 const rippleFrame = () => {
+  drawRipples()
+  updateRipples()
   if (ripples.length) {
-    drawRipples()
-    updateRipples()
+    rippleFrameId = window.requestAnimationFrame(rippleFrame)
+  } else {
+    rippleFrameId = null
+    context.clearRect(0, 0, viewportWidth.value, viewportHeight.value)
   }
-  requestAnimationFrame(rippleFrame)
 }
 const destroyRipples = () => {
   ripples = ripples.filter(ripple => !ripple.shouldDestroy)
