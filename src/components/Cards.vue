@@ -25,7 +25,7 @@ const lockedCards = computed(() => cardStore.getAllCards.filter(card => card.isL
 </script>
 
 <template lang="pug">
-.cards
+.cards(:class="{ 'is-resizing': globalStore.currentUserIsResizingCard, 'is-tilting': globalStore.currentUserIsTiltingCard }")
   template(v-for="card in cards" :key="card.id")
     Card(:card="card")
     ItemSnapGuide(:card="card")

@@ -34,6 +34,9 @@ export const useBoxStore = defineStore('boxes', {
       const boxes = this.allIds.map(id => this.byId[id])
       return boxes.filter(box => box.isLocked)
     },
+    getBoxesIsChecked () {
+      return this.getAllBoxes.filter(box => utils.nameIsChecked(box.name))
+    },
     getBoxesIsNotLocked () {
       const boxes = this.allIds.map(id => this.byId[id])
       return boxes.filter(box => !box.isLocked)

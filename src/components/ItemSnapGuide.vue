@@ -21,9 +21,6 @@ const spaceStore = useSpaceStore()
 
 let waitingAnimationTimer, shouldCancelWaiting, waitingStartTime
 
-onMounted(() => {
-  updateRect()
-})
 useStoreAction(globalStore, {
   clearDraggingItems: () => cancelWaitingAnimationFrame()
 })
@@ -99,6 +96,12 @@ const snapGuideSide = computed(() => {
     return null
   }
 })
+// measured when the guide is shown, not on mount, because every card and box has a snap guide
+// and measuring queries the whole document and clones the item (perf)
+watch(() => snapGuideSide.value, (value) => {
+  if (!value) { return }
+  updateRect()
+}, { flush: 'pre' })
 const updateRect = () => {
   if (props.card) {
     state.rect = utils.cardElementDimensions(props.card)

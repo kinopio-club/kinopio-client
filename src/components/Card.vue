@@ -407,7 +407,11 @@ const cardWrapStyle = computed(() => {
     zIndex: z,
     pointerEvents
   }
-  if (!globalStore.currentUserIsDraggingCard) {
+  // only a card stuck to the cursor reads the dragging state, else starting or ending a drag re-renders every card (perf)
+  const isStuck = stickyState.stickyTranslateX || stickyState.stickyTranslateY || stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd
+  if (!isStuck) {
+    styles.transform = 'translate(0, 0)'
+  } else if (!globalStore.currentUserIsDraggingCard) {
     styles.transform = `translate(${stickyState.stickyTranslateX}, ${stickyState.stickyTranslateY})`
     if (stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd) {
       styles.transition = 'transform 0.1s ease-out' // matches stickyTransitionDuration
@@ -489,9 +493,8 @@ const addSizeClasses = (classes) => {
   return classes
 }
 const cardWrapClasses = computed(() => {
+  // is-resizing and is-tilting are classes on the parent .cards, else starting or ending a resize re-renders every card (perf)
   let classes = {
-    'is-resizing': globalStore.currentUserIsResizingCard,
-    'is-tilting': globalStore.currentUserIsTiltingCard,
     'is-hidden-by-opacity': isHiddenByCommentFilter.value,
     jiggle: shouldJiggle.value
   }
@@ -517,22 +520,25 @@ const cardClasses = computed(() => {
   classes = addSizeClasses(classes)
   return classes
 })
+// always a boolean, because cardWrapClasses returns a new object when this changes from false to undefined,
+// which re-rendered every card when selecting, deselecting, box selecting, or snap aligning (perf)
 const shouldJiggle = computed(() => {
-  if (globalStore.shouldSnapAlign) { return }
+  if (globalStore.shouldSnapAlign) { return false }
   const max = 500
   const cardIsTooBig = width.value > max || props.card.height > max
-  if (cardIsTooBig) { return }
+  if (cardIsTooBig) { return false }
   const isMultipleItemsSelected = globalStore.getIsMultipleItemsSelected
   const isShiftKeyDown = globalStore.currentUserIsBoxSelecting
-  if (isMultipleItemsSelected || isShiftKeyDown) { return }
-  return isConnectingTo.value || isConnectingFrom.value || state.isRemoteConnecting || currentCardIsBeingDragged.value || isRemoteCardDragging.value
+  if (isMultipleItemsSelected || isShiftKeyDown) { return false }
+  return Boolean(isConnectingTo.value || isConnectingFrom.value || state.isRemoteConnecting || currentCardIsBeingDragged.value || isRemoteCardDragging.value)
 })
 const updateStylesWithWidth = (styles) => {
   const cardHasExtendedContent = cardUrlPreviewIsVisible.value || otherCardIsVisible.value || isVisualCard.value || isAudioCard.value
   const cardHasUrlsOrMedia = cardHasMedia.value || Boolean(state.urls.length)
   let cardMaxWidth = resizeWidth.value || props.card.maxWidth || userStore.cardSettingsCardWrapWidth || consts.normalCardWrapWidth
   let cardWidth = resizeWidth.value
-  if (globalStore.shouldSnapAlign && currentCardIsBeingResized.value && cardWidth) {
+  // shouldSnapAlign is read last, so only the card being resized depends on it, else toggling it re-renders every card (perf)
+  if (currentCardIsBeingResized.value && cardWidth && globalStore.shouldSnapAlign) {
     cardMaxWidth = utils.roundToNearest(cardMaxWidth)
     cardWidth = utils.roundToNearest(cardWidth)
   }
@@ -1862,32 +1868,37 @@ const closeAllDialogs = () => {
 
 // containing box
 
-const containingBoxes = computed(() => {
+const cardIsInBox = (box) => {
+  const boxRect = {
+    x: box.x,
+    y: box.y,
+    width: box.resizeWidth,
+    height: box.resizeHeight
+  }
+  return (
+    props.card.x >= boxRect.x &&
+    props.card.y >= boxRect.y &&
+    (props.card.x + props.card.width) <= (boxRect.x + boxRect.width) &&
+    (props.card.y + props.card.height) <= (boxRect.y + boxRect.height)
+  )
+}
+const shouldCheckContainingBoxes = () => {
   if (isSelectedOrDragging.value) { return }
   if (currentCardIsBeingDragged.value) { return }
   if (globalStore.boxDetailsIsVisibleForBoxId) { return }
-  // check boxes
-  let boxes = boxStore.getAllBoxes
-  boxes = boxes.filter(box => {
-    const boxRect = {
-      x: box.x,
-      y: box.y,
-      width: box.resizeWidth,
-      height: box.resizeHeight
-    }
-    return (
-      props.card.x >= boxRect.x &&
-      props.card.y >= boxRect.y &&
-      (props.card.x + props.card.width) <= (boxRect.x + boxRect.width) &&
-      (props.card.y + props.card.height) <= (boxRect.y + boxRect.height)
-    )
-  })
-  return boxes
+  return true
+}
+const containingBoxes = computed(() => {
+  if (!shouldCheckContainingBoxes()) { return }
+  return boxStore.getAllBoxes.filter(cardIsInBox)
 })
+// only checks the checked boxes (usually none), instead of every box's position,
+// which made every card depend on every box, and recompute while any box moved (perf)
 const isInCheckedBox = computed(() => {
-  if (!containingBoxes.value) { return }
-  const checkedBox = containingBoxes.value.find(box => utils.nameIsChecked(box.name))
-  return Boolean(checkedBox)
+  const checkedBoxes = boxStore.getBoxesIsChecked
+  if (!checkedBoxes.length) { return false }
+  if (!shouldCheckContainingBoxes()) { return false }
+  return Boolean(checkedBoxes.find(cardIsInBox))
 })
 
 // card focus
@@ -2207,8 +2218,8 @@ const toggleVideoIsPaused = () => {
   max-width var(--card-width)
   -webkit-touch-callout none
   transition opacity 0.2s // same as consts.itemSnapGuideWaitingDuration ms
-  &.is-resizing,
-  &.is-tilting
+  .cards.is-resizing &,
+  .cards.is-tilting &
     *
       outline none
   .card
