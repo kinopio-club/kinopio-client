@@ -295,9 +295,12 @@ const pauseGif = () => {
     image.style.opacity = 0
     return
   }
-  const width = image.width
-  const height = image.height
+  // laid out size. image.width is the gif's full size while its card is hidden offscreen, which made the paused canvas too big when the card came back into view.
+  // hidden or not loaded gifs are paused when their card is shown, see isVisibleInViewport
+  const width = image.clientWidth
+  const height = image.clientHeight
   if (!width || !height) { return } // not laid out yet
+  if (!image.complete || !image.naturalWidth) { return } // nothing to draw yet
   const canvas = pausedCanvas || document.createElement('canvas')
   pausedCanvas = canvas
   let attr
@@ -394,9 +397,14 @@ const updateImageUrlForZoom = () => {
     updateImageUrl(props.image)
   })
 }
-watch(() => props.isVisibleInViewport, (value) => {
+watch(() => props.isVisibleInViewport, async (value) => {
   if (!value) { return }
   updateImageUrlForZoom()
+  // a gif that was hidden when touch moving started is paused once it's laid out
+  if (!isTouching.value) { return }
+  await nextTick()
+  if (!isTouching.value) { return }
+  pauseGif()
 })
 // a downscaled image would lay out smaller than at full zoom, so keep it at the card's saved width
 const imageStyles = computed(() => {
