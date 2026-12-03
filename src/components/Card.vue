@@ -2279,9 +2279,9 @@ const toggleVideoIsPaused = () => {
             border-top-left-radius var(--entity-radius)
             border-top-right-radius var(--entity-radius)
             transform translateX(-4px)
-      // doesn't scroll when zoomed far out, because a scrolling box is a compositing layer, and any layer inside the zoomed space
+      // doesn't scroll while touch scrolling or pinch zooming zoomed out, because a scrolling box is a compositing layer, and any layer inside the zoomed space
       // makes ios safari rasterize the whole space at full resolution (~400MB at 30%), which crashes it while swiping
-      #space.is-zoomed-far-out &
+      #space.is-zoomed-out.is-touching &
         overflow-y hidden
         .card-buttons-wrap
           position relative

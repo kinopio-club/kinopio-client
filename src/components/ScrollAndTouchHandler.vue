@@ -179,7 +179,8 @@ const touchStart = (event) => {
   if (momentumTimer) {
     globalStore.shouldAddCard = false
   }
-  cancelMomentum()
+  // still moving until the touch ends, so a quick swipe after a swipe doesn't flip isMomentumScrolling off and on
+  cancelMomentum({ isStillMoving: true })
   updateTouchGesture(event)
   shouldCancelUndo = false
   if (!utils.isMultiTouch(event)) {
@@ -273,6 +274,7 @@ const touchEnd = (event) => {
 const touchCancel = (event) => {
   endPinchZoom()
   globalStore.isTouchScrolling = false
+  globalStore.isMomentumScrolling = false
   multiTouchAction = null
   updateTouchGesture(event)
 }
@@ -378,11 +380,15 @@ const endPinchZoom = () => {
 
 // momentum, after panning
 
+// runs before Space's touchend sets isTouchScrolling to false (this is its child, so its listener is added first),
+// so getIsTouchMoving stays true from panning into momentum
 const checkIfShouldStartMomentum = (event) => {
   if (event.touches.length) { return }
-  if (!touchGesture || !panVelocity) { return }
-  const idleTime = event.timeStamp - touchGesture.timeStamp
-  if (idleTime > momentumMaxIdleTime) { return }
+  const idleTime = touchGesture && event.timeStamp - touchGesture.timeStamp
+  if (!touchGesture || !panVelocity || idleTime > momentumMaxIdleTime) {
+    globalStore.isMomentumScrolling = false
+    return
+  }
   startMomentum(panVelocity)
 }
 const startMomentum = (velocity) => {
@@ -403,11 +409,14 @@ const startMomentum = (velocity) => {
     momentumTimer = window.requestAnimationFrame(momentumFrame)
   }
   momentumTimer = window.requestAnimationFrame(momentumFrame)
+  globalStore.isMomentumScrolling = true
 }
-const cancelMomentum = () => {
+const cancelMomentum = ({ isStillMoving } = {}) => {
   window.cancelAnimationFrame(momentumTimer)
   momentumTimer = null
   prevMomentumTime = null
+  if (isStillMoving) { return }
+  globalStore.isMomentumScrolling = false
 }
 </script>
 

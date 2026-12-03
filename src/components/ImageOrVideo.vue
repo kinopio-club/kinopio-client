@@ -65,7 +65,7 @@ const state = reactive({
   videoFrameIsCaptured: false
 })
 
-const isTouching = computed(() => globalStore.isPinchZooming || globalStore.isTouchScrolling)
+const isTouching = computed(() => globalStore.getIsTouchMoving)
 
 watch(() => props.image, (url) => {
   if (!url && !props.pendingUploadDataUrl) {
@@ -159,22 +159,18 @@ const pauseVideo = () => {
 const playVideo = () => {
   if (!props.video) { return }
   if (props.videoIsPaused) { return }
-  if (isZoomedOut.value) { return }
   const element = videoElement.value
   element?.play()
 }
 
-// pause videos and gifs when zoomed out (at 50% and below), to limit how many are decoding at once
-const isZoomedOut = computed(() => globalStore.getMediaZoomLevel < 1)
-
 // video frame
-// when zoomed out, a video is replaced by a still frame on a canvas, at the same zoom that gifs are paused.
-// ios always gives a video its own compositing layer, which makes the zoomed space a full resolution layer that grows as the space zooms out, crashing ios safari
+// while the space is moving from touch, a video is hidden behind a still frame on a canvas, like a paused gif.
+// ios always gives a video its own compositing layer, which makes the zoomed space a full resolution layer that grows as the space zooms out, crashing ios safari while swiping
 const shouldShowVideoFrame = computed(() => {
   if (!props.video) { return }
   if (props.pendingUploadDataUrl) { return }
   if (globalStore.disableViewportOptimizations) { return }
-  return isZoomedOut.value
+  return isTouching.value
 })
 const videoIsVisible = computed(() => {
   if (!props.video) { return }
@@ -204,7 +200,7 @@ watch(() => shouldShowVideoFrame.value, async (value) => {
   }
 }, { immediate: true })
 
-const shouldAutoplayVideo = computed(() => !props.videoIsPaused && !isZoomedOut.value)
+const shouldAutoplayVideo = computed(() => !props.videoIsPaused)
 const videoPreload = computed(() => {
   if (shouldAutoplayVideo.value) {
     return 'auto'
@@ -217,15 +213,6 @@ const videoUrl = computed(() => {
   if (props.video.includes('#')) { return props.video }
   return `${props.video}#t=0.001`
 })
-watch(() => isZoomedOut.value, (value) => {
-  if (isTouching.value) { return }
-  if (value) {
-    pauseVideo()
-  } else {
-    playVideo()
-  }
-})
-
 // gif
 
 watch(() => isTouching.value, (value) => {
@@ -238,7 +225,6 @@ watch(() => isTouching.value, (value) => {
 const imageIsGif = computed(() => {
   const url = state.imageUrl
   if (!url) { return }
-  if (state.imageIsDownscaled) { return } // a still frame when zoomed out
   return url.includes('.gif')
 })
 const updateIsPlaying = () => {
@@ -344,8 +330,7 @@ const imgproxyUrl = (imageUrl, width, height, zoomLevel = globalStore.getMediaZo
     return props.pendingUploadDataUrl
   }
   const maxDimensions = Math.max(width || 0, height || 0) * zoomLevel
-  const shouldPauseGif = zoomLevel < 1
-  return utils.imgproxyBreakpointUrl(imageUrl, maxDimensions, shouldPauseGif)
+  return utils.imgproxyBreakpointUrl(imageUrl, maxDimensions)
 }
 const updateImageUrl = (imageUrl) => {
   const url = imgproxyUrl(imageUrl, props.width, props.height)
@@ -410,7 +395,8 @@ const handleError = (event) => {
 <template lang="pug">
 //- Video
 canvas.video-frame(v-if="shouldShowVideoFrame" v-show="state.videoFrameIsCaptured" ref="videoFrameElement" :class="{selected: isSelectedOrDragging}")
-video(v-if="videoIsVisible" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging}" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
+//- hidden instead of unmounted behind the still frame, so it keeps its place and isn't reloaded on every swipe. a hidden video isn't a compositing layer
+video(v-if="props.video" v-show="videoIsVisible" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging}" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
   source(:src="videoUrl")
 //- Image
 img.image(

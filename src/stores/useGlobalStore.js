@@ -62,6 +62,7 @@ export const useGlobalStore = defineStore('global', {
     spaceZoomOffset: { x: 0, y: 0 }, // above and left outside space
     isPinchZooming: false,
     isTouchScrolling: false,
+    isMomentumScrolling: false, // after a touch pan, until the momentum stops
 
     // community spaces
     exploreSpaces: [],
@@ -382,6 +383,10 @@ export const useGlobalStore = defineStore('global', {
     },
     getIsTouchDevice () {
       return this.isTouchDevice || utils.isMobile() || consts.isSecureAppContext
+    },
+    // the space is moving from touch: panning, pinch zooming, or momentum after panning
+    getIsTouchMoving () {
+      return this.isTouchScrolling || this.isPinchZooming || this.isMomentumScrolling
     },
     getZoomTransform () {
       const zoom = this.getSpaceZoomDecimal

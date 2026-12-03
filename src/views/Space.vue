@@ -336,6 +336,7 @@ const pageCursor = computed(() => {
   return undefined
 })
 const spaceZoomDecimal = computed(() => globalStore.getSpaceZoomDecimal)
+const isTouching = computed(() => globalStore.getIsTouchMoving)
 const pageHeight = computed(() => globalStore.pageHeight)
 const pageWidth = computed(() => globalStore.pageWidth)
 const styles = computed(() => {
@@ -1256,7 +1257,7 @@ const shouldPrevent = computed(() => {
     UserLabelCursor(:user="user")
   //- space
   main#space.space(
-    :class="{'is-interacting': isInteracting, 'is-not-interacting': isPaintSelecting || isPanningReady, 'is-zoomed-out': spaceZoomDecimal < 1, 'is-zoomed-far-out': spaceZoomDecimal < 0.75}"
+    :class="{'is-interacting': isInteracting, 'is-not-interacting': isPaintSelecting || isPanningReady, 'is-zoomed-out': spaceZoomDecimal < 1, 'is-touching': isTouching}"
     @mousedown.left="initInteractions"
     @touchstart="initInteractions"
     :style="styles"
