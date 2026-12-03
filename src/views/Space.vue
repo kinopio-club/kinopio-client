@@ -1316,6 +1316,8 @@ const shouldPrevent = computed(() => {
   .badge.label-badge.development-badge(v-if="isDevelpmentBadgeVisible")
     span DEV
     span(v-if="isTouchDevice") &nbsp;{{spaceZoomPercent}}%
+  .badge.label-badge.development-badge(v-else-if="isTouchDevice")
+    span {{spaceZoomPercent}}%
 </template>
 
 <style lang="stylus">
