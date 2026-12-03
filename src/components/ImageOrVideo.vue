@@ -164,14 +164,17 @@ const playVideo = () => {
   element?.play()
 }
 
+// pause videos and gifs when zoomed out (at 50% and below), to limit how many are decoding at once
+const isZoomedOut = computed(() => globalStore.getMediaZoomLevel < 1)
+
 // video frame
-// below the default zoom, a video is replaced by a still frame on a canvas.
+// when zoomed out, a video is replaced by a still frame on a canvas, at the same zoom that gifs are paused.
 // ios always gives a video its own compositing layer, which makes the zoomed space a full resolution layer that grows as the space zooms out, crashing ios safari
 const shouldShowVideoFrame = computed(() => {
   if (!props.video) { return }
   if (props.pendingUploadDataUrl) { return }
   if (globalStore.disableViewportOptimizations) { return }
-  return globalStore.getSpaceZoomDecimal < 1
+  return isZoomedOut.value
 })
 const videoIsVisible = computed(() => {
   if (!props.video) { return }
@@ -201,8 +204,6 @@ watch(() => shouldShowVideoFrame.value, async (value) => {
   }
 }, { immediate: true })
 
-// pause videos when zoomed out, to limit how many are decoding at once
-const isZoomedOut = computed(() => globalStore.getMediaZoomLevel < 1)
 const shouldAutoplayVideo = computed(() => !props.videoIsPaused && !isZoomedOut.value)
 const videoPreload = computed(() => {
   if (shouldAutoplayVideo.value) {
