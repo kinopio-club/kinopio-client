@@ -62,7 +62,9 @@ const state = reactive({
   pendingImageIsDownscaled: false,
   imageIsDownscaled: false,
   measuredImageUrl: null,
-  videoFrameIsCaptured: false
+  videoFrameIsMounted: false,
+  videoIsHidden: false,
+  videoFrameOverlaySize: null
 })
 
 const isTouching = computed(() => globalStore.getIsTouchMoving)
@@ -172,33 +174,75 @@ const shouldShowVideoFrame = computed(() => {
   if (globalStore.disableViewportOptimizations) { return }
   return isTouching.value
 })
-const videoIsVisible = computed(() => {
-  if (!props.video) { return }
-  return !(shouldShowVideoFrame.value && state.videoFrameIsCaptured)
+// swapping between the video and its still frame keeps the one that's drawn until the other is ready, so the card doesn't blank for a frame.
+// while both are shown, the frame is positioned over the video
+let videoSwapId = 0
+// exact size, clientWidth and clientHeight are rounded
+const elementSize = (element) => {
+  const style = getComputedStyle(element)
+  return { width: style.width, height: style.height }
+}
+const nextFrames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+const videoHasDrawn = (video) => new Promise(resolve => {
+  let isDone = false
+  const done = () => {
+    if (isDone) { return }
+    isDone = true
+    clearTimeout(timer)
+    requestAnimationFrame(resolve)
+  }
+  // a paused video may not draw a new frame
+  const timer = setTimeout(done, 300)
+  video.requestVideoFrameCallback?.(done)
 })
-const captureVideoFrame = () => {
-  if (!shouldShowVideoFrame.value) { return }
+const showVideoFrame = async () => {
+  const swapId = ++videoSwapId // cancels a pending hide
   const video = videoElement.value
-  const canvas = videoFrameElement.value
-  if (!video || !canvas) { return }
+  if (!video) { return }
+  if (state.videoIsHidden) { return }
   // needs a decoded frame, see handleVideoLoadedData
   if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return }
+  state.videoFrameOverlaySize = elementSize(video)
+  state.videoFrameIsMounted = true
+  await nextTick()
+  const canvas = videoFrameElement.value
+  if (swapId !== videoSwapId || !canvas) { return }
   canvas.width = video.videoWidth
   canvas.height = video.videoHeight
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
-  state.videoFrameIsCaptured = true
+  // hide the video under the frame once the frame has been drawn
+  await nextFrames()
+  if (swapId !== videoSwapId) { return }
+  state.videoIsHidden = true
+  state.videoFrameOverlaySize = null
+}
+const hideVideoFrame = async () => {
+  const swapId = ++videoSwapId // cancels a pending show
+  if (!state.videoFrameIsMounted) { return }
+  const video = videoElement.value
+  const canvas = videoFrameElement.value
+  // the frame stays over the video until the video has drawn, otherwise safari can draw nothing for a moment
+  if (state.videoIsHidden && video && canvas) {
+    state.videoFrameOverlaySize = elementSize(canvas)
+    state.videoIsHidden = false
+    await videoHasDrawn(video)
+  }
+  if (swapId !== videoSwapId) { return }
+  state.videoFrameIsMounted = false
+  state.videoIsHidden = false
+  state.videoFrameOverlaySize = null
 }
 const handleVideoLoadedData = () => {
-  captureVideoFrame()
+  if (!shouldShowVideoFrame.value) { return }
+  showVideoFrame()
 }
-watch(() => shouldShowVideoFrame.value, async (value) => {
+watch(() => shouldShowVideoFrame.value, (value) => {
   if (value) {
-    await nextTick()
-    captureVideoFrame()
+    showVideoFrame()
   } else {
-    state.videoFrameIsCaptured = false
+    hideVideoFrame()
   }
-}, { immediate: true })
+})
 
 const shouldAutoplayVideo = computed(() => !props.videoIsPaused)
 const videoPreload = computed(() => {
@@ -394,9 +438,9 @@ const handleError = (event) => {
 
 <template lang="pug">
 //- Video
-canvas.video-frame(v-if="shouldShowVideoFrame" v-show="state.videoFrameIsCaptured" ref="videoFrameElement" :class="{selected: isSelectedOrDragging}")
+canvas.video-frame(v-if="state.videoFrameIsMounted" ref="videoFrameElement" :class="{selected: isSelectedOrDragging, 'is-over-video': !state.videoIsHidden}" :style="state.videoFrameOverlaySize")
 //- hidden instead of unmounted behind the still frame, so it keeps its place and isn't reloaded on every swipe. a hidden video isn't a compositing layer
-video(v-if="props.video" v-show="videoIsVisible" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging}" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
+video(v-if="props.video" v-show="!state.videoIsHidden" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging}" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
   source(:src="videoUrl")
 //- Image
 img.image(
@@ -430,4 +474,9 @@ img.image(
   .video-frame
     max-width 100%
     height auto
+    // safari can skip drawing a newly inserted element with content-visibility auto for a frame
+    content-visibility visible
+    // over the video, at its place, while swapping between them
+    &.is-over-video
+      position absolute
 </style>
