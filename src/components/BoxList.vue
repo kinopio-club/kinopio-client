@@ -40,7 +40,7 @@ const boxName = (box) => {
 .box-list(v-if="props.boxes.length")
   template(v-for="box in props.boxes" :key="box.id")
     .badge.button-badge(:style="{background: box.color}" :class="boxColorClasses(box)" @click="select(box)")
-      ItemCheckboxButton(:visible="boxIsTodo(box)" :box="box" :canEditItem="canEditBox(box)" :parentIsList="true")
+      ItemCheckboxButton(v-if="boxIsTodo(box)" :box="box" :canEditItem="canEditBox(box)" :parentIsList="true")
       span {{boxName(box)}}
 </template>
 

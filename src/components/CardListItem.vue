@@ -127,7 +127,7 @@ li.card-list-item(@click.stop="selectCard(card)" :data-card-id="card.id" :class=
   //- user
   UserLabelInline(v-if="card.user.id && userIsNotCurrentUser(card.user.id)" :user="card.user")
   //- [·]
-  ItemCheckboxButton(:visible="cardIsTodo(card)" :card="card" :canEditItem="canEditCard(card)" :parentIsList="true")
+  ItemCheckboxButton(v-if="cardIsTodo(card)" :card="card" :canEditItem="canEditCard(card)" :parentIsList="true")
   //- card info
   span.card-info(:class="{ badge: card.backgroundColor || nameIsColor(card), 'is-dark': colorIsDark(card) }" :style="cardInfoStyles(card)")
     //- name

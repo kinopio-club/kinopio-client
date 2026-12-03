@@ -2036,7 +2036,7 @@ const toggleVideoIsPaused = () => {
         :isVisibleInViewport="shouldRender"
       )
 
-    TiltResizeTruncate(v-if="tiltResizeIsVisible" :card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
+    TiltResizeTruncate(v-if="tiltResizeIsVisible" :card="card" :isInList="isInList")
 
     //- Content
     //- names, votes and previews are only mounted while the card is rendered (perf, each card's components cost js heap even while hidden).
@@ -2045,7 +2045,7 @@ const toggleVideoIsPaused = () => {
       //- Comment
       .card-comment(v-if="isComment && shouldRender")
         //- [·]
-        ItemCheckboxButton(v-if="hasCheckbox" :visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+        ItemCheckboxButton(v-if="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
         //- Name
         .badge.comment-badge(:class="{'is-light-in-dark-theme': isLightInDarkTheme, 'is-dark-in-light-theme': isDarkInLightTheme}")
           img.icon.view(src="@/assets/comment.svg")
@@ -2087,7 +2087,7 @@ const toggleVideoIsPaused = () => {
           //- checkbox and name, a badge on media cards
           .name-badge(:class="{'is-badge': nameIsBadge}" :style="nameBadgeStyles")
             //- [·]
-            ItemCheckboxButton(v-if="hasCheckbox" :visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+            ItemCheckboxButton(v-if="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
             //- Name
             p.name.name-segments(v-if="isNormalizedNameOrHiddenUrl" :style="nameSegmentsStyles" :class="{'is-checked': isChecked, 'has-checkbox': hasCheckbox}")
               template(v-for="segment in nameSegments")

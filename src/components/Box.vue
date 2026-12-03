@@ -691,7 +691,7 @@ const clearFocus = () => {
     )
       .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
       //- [·]
-      ItemCheckboxButton(:visible="hasCheckbox" :box="box" :canEditItem="canEditBox" @toggleItemChecked="cancelLocking")
+      ItemCheckboxButton(v-if="hasCheckbox" :box="box" :canEditItem="canEditBox" @toggleItemChecked="cancelLocking")
       //- name
       .name-wrap
         NameSegment(

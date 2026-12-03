@@ -16,8 +16,8 @@ const userStore = useUserStore()
 const spaceStore = useSpaceStore()
 const broadcastStore = useBroadcastStore()
 
+// only mounted by Card while it should show, see tiltResizeIsVisible
 const props = defineProps({
-  visible: Boolean,
   card: Object,
   isInList: Boolean
 })
@@ -85,7 +85,7 @@ const tiltIsVisible = computed(() => {
   if (utils.isMobile()) { return }
   const minCardWidth = consts.defaultCardWidth
   const cardIsWideEnough = props.card.width >= minCardWidth
-  return props.visible && cardIsWideEnough && !props.isInList
+  return cardIsWideEnough && !props.isInList
 })
 const isTilting = computed(() => {
   const cardIds = globalStore.currentUserIsTiltingCardIds
@@ -98,9 +98,9 @@ const isTilting = computed(() => {
 const isComment = computed(() => cardStore.getIsCommentCard(props.card))
 const resizeTruncateIsVisible = computed(() => {
   const shouldHide = !props.card.truncateHeight && utils.cardHeightIsSingleLine(props.card)
-  return props.visible && !isComment.value && !shouldHide
+  return !isComment.value && !shouldHide
 })
-const resizeWidthIsVisible = computed(() => props.visible && !isComment.value && !props.isInList)
+const resizeWidthIsVisible = computed(() => !isComment.value && !props.isInList)
 const isResizing = computed(() => {
   const cardIds = globalStore.currentUserIsResizingCardIds
   if (!cardIds.length) { return }

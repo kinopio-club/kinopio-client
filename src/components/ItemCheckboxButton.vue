@@ -20,7 +20,6 @@ const broadcastStore = useBroadcastStore()
 
 const emit = defineEmits(['toggleItemChecked'])
 const props = defineProps({
-  visible: Boolean,
   canEditItem: Boolean,
   parentIsList: Boolean,
   card: Object,
@@ -96,7 +95,6 @@ const handleMouseLeaveCheckbox = () => {
 
 <template lang="pug">
 .item-checkbox-button(
-  v-if="props.visible"
   @mouseup.left="toggleItemChecked"
   @touchend.prevent="toggleItemChecked"
   @mouseenter="handleMouseEnterCheckbox"
