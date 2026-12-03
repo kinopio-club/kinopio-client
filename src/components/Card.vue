@@ -2004,7 +2004,8 @@ const toggleVideoIsPaused = () => {
       img(src="@/assets/anon-avatar.svg")
 
     .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
-    Frames(:item="card")
+    //- these child components are only mounted when they show something, because every card has them (memory)
+    Frames(v-if="card.frameId" :item="card")
 
     //- Connector, positioned over .card-content-wrap margins
     .connector-position-wrap(v-if="!isLocked" :class="connectorPositionClass")
@@ -2035,14 +2036,16 @@ const toggleVideoIsPaused = () => {
         :isVisibleInViewport="shouldRender"
       )
 
-    TiltResizeTruncate(:card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
+    TiltResizeTruncate(v-if="tiltResizeIsVisible" :card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
 
     //- Content
+    //- names, votes and previews are only mounted while the card is rendered (perf, each card's components cost js heap even while hidden).
+    //- media, audio and the connector stay mounted to keep their state, and the card's saved width and height don't depend on them
     span.card-content-wrap(:style="cardContentWrapStyles" :class="cardContentWrapClasses")
       //- Comment
-      .card-comment(v-if="isComment")
+      .card-comment(v-if="isComment && shouldRender")
         //- [·]
-        ItemCheckboxButton(:visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+        ItemCheckboxButton(v-if="hasCheckbox" :visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
         //- Name
         .badge.comment-badge(:class="{'is-light-in-dark-theme': isLightInDarkTheme, 'is-dark-in-light-theme': isDarkInLightTheme}")
           img.icon.view(src="@/assets/comment.svg")
@@ -2057,7 +2060,7 @@ const toggleVideoIsPaused = () => {
         //- Audio
         .audio-wrap(v-if="Boolean(state.formats.audio)" :class="audioWrapConnectorClass")
           Audio(:visible="Boolean(state.formats.audio)" :url="state.formats.audio" @isPlaying="updateIsPlayingAudio" :selectedColor="selectedColor" :normalizedName="normalizedName")
-        .name-wrap(v-if="nameWrapIsVisible" :class="{'has-badge': nameIsBadge}")
+        .name-wrap(v-if="nameWrapIsVisible && shouldRender" :class="{'has-badge': nameIsBadge}")
           //- floats on the first name line, under the connector
           span.connector-spacer(v-if="connectorSpacerIsAtNameStart")
           //- offset down to the name's last lines, see useCardConnectorSpacer.js
@@ -2084,7 +2087,7 @@ const toggleVideoIsPaused = () => {
           //- checkbox and name, a badge on media cards
           .name-badge(:class="{'is-badge': nameIsBadge}" :style="nameBadgeStyles")
             //- [·]
-            ItemCheckboxButton(:visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+            ItemCheckboxButton(v-if="hasCheckbox" :visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
             //- Name
             p.name.name-segments(v-if="isNormalizedNameOrHiddenUrl" :style="nameSegmentsStyles" :class="{'is-checked': isChecked, 'has-checkbox': hasCheckbox}")
               template(v-for="segment in nameSegments")
@@ -2095,7 +2098,7 @@ const toggleVideoIsPaused = () => {
               span.name-end-marker
               span.connector-spacer
         //- Vote Counter
-        .card-vote-wrap(v-if="props.card.counterIsVisible")
+        .card-vote-wrap(v-if="props.card.counterIsVisible && shouldRender")
           CardVote(:card="card")
 
       //- Top Right buttons
@@ -2112,7 +2115,7 @@ const toggleVideoIsPaused = () => {
         .lock-button-wrap.inline-button-wrap(v-if="isLocked" @mouseup.left="unlockCard" @touchend="unlockCard" :data-card-id="card.id")
           button.inline-button(tabindex="-1" :style="{background: currentBackgroundColor}")
             img.icon.lock-icon(src="@/assets/lock.svg")
-    .url-preview-wrap(v-if="previewIsVisible" :class="{'is-image-card': isImageCard}")
+    .url-preview-wrap(v-if="previewIsVisible && shouldRender" :class="{'is-image-card': isImageCard}")
       template(v-if="groupInviteUrl")
         GroupInvitePreview(
           :card="card"
@@ -2276,6 +2279,12 @@ const toggleVideoIsPaused = () => {
             border-top-left-radius var(--entity-radius)
             border-top-right-radius var(--entity-radius)
             transform translateX(-4px)
+      // doesn't scroll when zoomed far out, because a scrolling box is a compositing layer, and any layer inside the zoomed space
+      // makes ios safari rasterize the whole space at full resolution (~400MB at 30%), which crashes it while swiping
+      #space.is-zoomed-far-out &
+        overflow-y hidden
+        .card-buttons-wrap
+          position relative
 
     &.is-comment
       opacity 0.5

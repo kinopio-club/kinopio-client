@@ -1256,7 +1256,7 @@ const shouldPrevent = computed(() => {
     UserLabelCursor(:user="user")
   //- space
   main#space.space(
-    :class="{'is-interacting': isInteracting, 'is-not-interacting': isPaintSelecting || isPanningReady}"
+    :class="{'is-interacting': isInteracting, 'is-not-interacting': isPaintSelecting || isPanningReady, 'is-zoomed-out': spaceZoomDecimal < 1, 'is-zoomed-far-out': spaceZoomDecimal < 0.75}"
     @mousedown.left="initInteractions"
     @touchstart="initInteractions"
     :style="styles"

@@ -436,8 +436,9 @@ img.image(
     content-visibility auto
     &.selected
       mix-blend-mode color-burn
-  // seperate compositing layer, so each gif frame redraws only the gif instead of repainting the page sized space layer
-  .image.is-animated-gif
+  // seperate compositing layer, so each gif frame redraws only the gif instead of repainting the space layer.
+  // not when zoomed out, because any layer inside the zoomed space makes ios safari rasterize the whole space at full resolution (~400MB at 30%), which crashes it
+  #space:not(.is-zoomed-out) & .image.is-animated-gif
     will-change transform
   .video-frame
     max-width 100%
