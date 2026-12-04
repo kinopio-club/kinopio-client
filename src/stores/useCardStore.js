@@ -833,6 +833,7 @@ export const useCardStore = defineStore('cards', {
      */
     moveCards ({ endCursor, prevCursor, delta, cards }) {
       const globalStore = useGlobalStore()
+      const spaceStore = useSpaceStore()
       const boxStore = useBoxStore()
       const listStore = useListStore()
       const zoom = globalStore.getSpaceCounterZoomDecimal
@@ -866,7 +867,9 @@ export const useCardStore = defineStore('cards', {
       globalStore.cardsWereDragged = true
       cards = cards.map(card => this.getCard(card.id))
       if (endCursor) {
-        boxStore.updateBoxSnapGuides({ items: cards, isChildren: true, cursor: endCursor })
+        if (spaceStore.cardShouldSnap) {
+          boxStore.updateBoxSnapGuides({ items: cards, isChildren: true, cursor: endCursor })
+        }
         this.updateCardSnapGuides({ items: cards, cursor: endCursor })
       }
       globalStore.updateItemSnapAlignGuides()
@@ -1720,7 +1723,7 @@ export const useCardStore = defineStore('cards', {
       if (globalStore.multipleListsSelectedIds.length) { return }
       const targetCards = this.getCardsSelectableInViewport()
       const isSnappingToList = Boolean(listStore.listSnapGuides.listId) || globalStore.shouldSnapBackToList
-      const shouldSnapToCard = userStore.getUserIsSpaceMember && !isSnappingToList && spaceStore.shouldSnapToCard // always snap to list card
+      const cardShouldSnap = userStore.getUserIsSpaceMember && !isSnappingToList && spaceStore.cardShouldSnap // always snap to list card
       /** @type {SnapGuide[]} */
       let snapGuides = []
       // find
@@ -1728,7 +1731,7 @@ export const useCardStore = defineStore('cards', {
       if (!card) { return }
       targetCards.forEach(target => {
         if (target.id === card.id) { return }
-        if (!target.listId && !shouldSnapToCard) { return }
+        if (!target.listId && !cardShouldSnap) { return }
         const isTargetSelected = globalStore.multipleCardsSelectedIds.includes(target.id)
         if (isTargetSelected) { return }
         // assign card sides

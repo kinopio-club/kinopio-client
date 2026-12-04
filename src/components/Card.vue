@@ -64,6 +64,7 @@ const uploadStore = useUploadStore()
 const themeStore = useThemeStore()
 
 const cardElement = ref(null)
+const observerTarget = ref(null)
 
 let isMultiTouch
 let initialTouchEvent = {}
@@ -142,6 +143,7 @@ const state = reactive({
   pathIsUpdated: false,
   isVisibleInViewport: false,
   shouldRenderParent: false,
+  otherSpacePreviewIsMounted: false,
   safeColors: {},
   urls: [],
   isSnappingToList: false
@@ -406,7 +408,11 @@ const cardWrapStyle = computed(() => {
     zIndex: z,
     pointerEvents
   }
-  if (!globalStore.currentUserIsDraggingCard) {
+  // only a card stuck to the cursor reads the dragging state, else starting or ending a drag re-renders every card (perf)
+  const isStuck = stickyState.stickyTranslateX || stickyState.stickyTranslateY || stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd
+  if (!isStuck) {
+    styles.transform = 'translate(0, 0)'
+  } else if (!globalStore.currentUserIsDraggingCard) {
     styles.transform = `translate(${stickyState.stickyTranslateX}, ${stickyState.stickyTranslateY})`
     if (stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd) {
       styles.transition = 'transform 0.1s ease-out' // matches stickyTransitionDuration
@@ -488,9 +494,8 @@ const addSizeClasses = (classes) => {
   return classes
 }
 const cardWrapClasses = computed(() => {
+  // is-resizing and is-tilting are classes on the parent .cards, else starting or ending a resize re-renders every card (perf)
   let classes = {
-    'is-resizing': globalStore.currentUserIsResizingCard,
-    'is-tilting': globalStore.currentUserIsTiltingCard,
     'is-hidden-by-opacity': isHiddenByCommentFilter.value,
     jiggle: shouldJiggle.value
   }
@@ -516,22 +521,26 @@ const cardClasses = computed(() => {
   classes = addSizeClasses(classes)
   return classes
 })
+// always a boolean, because cardWrapClasses returns a new object when this changes from false to undefined,
+// which re-rendered every card when selecting, deselecting, box selecting, or snap aligning (perf)
 const shouldJiggle = computed(() => {
-  if (globalStore.shouldSnapAlign) { return }
+  if (globalStore.shouldSnapAlign) { return false }
+  if (userStore.shouldPreventJiggle) { return false }
   const max = 500
   const cardIsTooBig = width.value > max || props.card.height > max
-  if (cardIsTooBig) { return }
+  if (cardIsTooBig) { return false }
   const isMultipleItemsSelected = globalStore.getIsMultipleItemsSelected
   const isShiftKeyDown = globalStore.currentUserIsBoxSelecting
-  if (isMultipleItemsSelected || isShiftKeyDown) { return }
-  return isConnectingTo.value || isConnectingFrom.value || state.isRemoteConnecting || currentCardIsBeingDragged.value || isRemoteCardDragging.value
+  if (isMultipleItemsSelected || isShiftKeyDown) { return false }
+  return Boolean(isConnectingTo.value || isConnectingFrom.value || state.isRemoteConnecting || currentCardIsBeingDragged.value || isRemoteCardDragging.value)
 })
 const updateStylesWithWidth = (styles) => {
   const cardHasExtendedContent = cardUrlPreviewIsVisible.value || otherCardIsVisible.value || isVisualCard.value || isAudioCard.value
   const cardHasUrlsOrMedia = cardHasMedia.value || Boolean(state.urls.length)
   let cardMaxWidth = resizeWidth.value || props.card.maxWidth || userStore.cardSettingsCardWrapWidth || consts.normalCardWrapWidth
   let cardWidth = resizeWidth.value
-  if (globalStore.shouldSnapAlign && currentCardIsBeingResized.value && cardWidth) {
+  // shouldSnapAlign is read last, so only the card being resized depends on it, else toggling it re-renders every card (perf)
+  if (currentCardIsBeingResized.value && cardWidth && globalStore.shouldSnapAlign) {
     cardMaxWidth = utils.roundToNearest(cardMaxWidth)
     cardWidth = utils.roundToNearest(cardWidth)
   }
@@ -613,7 +622,7 @@ const tiltResizeIsVisible = computed(() => {
   if (cardPendingUpload.value || remoteCardPendingUpload.value) { return }
   // on mobile, resize handlers get in the way of touching when zoomed out
   if (globalStore.isTouchDevice || utils.isMobile()) {
-    if (globalStore.spaceZoomPercent < 50) { return }
+    if (globalStore.spaceZoomPercent < 100) { return }
   }
   return true
 })
@@ -1333,6 +1342,7 @@ const cancelLockingAnimationFrame = () => {
   shouldCancelLocking = false
 }
 const startLocking = (event) => {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   if (isLocked.value) { return }
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
@@ -1528,6 +1538,7 @@ const showCardDetails = (event) => {
 }
 const showCardDetailsTouch = (event) => {
   cancelLocking()
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   if (touchIsNearTouchPosition(event)) {
     showCardDetails(event)
   }
@@ -1630,7 +1641,18 @@ const userDetailsIsUser = computed(() => {
 
 // is visible in viewport, perf, should render
 
-useViewportObserver('cards', cardElement, (isIntersecting) => {
+// the observer watches a target sized from the card's saved dimensions, not the card itself,
+// because a rendered card can be a different size than its hidden placeholder (comment cards ignore resizeWidth, media cards are 0 tall while loading).
+// Near the root margin edge that difference flips the card between visible and hidden every frame
+const observerTargetStyle = computed(() => {
+  const width = props.card.width || props.card.resizeWidth
+  const height = props.card.height
+  return {
+    width: width ? `${width}px` : undefined,
+    height: height ? `${height}px` : undefined
+  }
+})
+useViewportObserver('cards', observerTarget, (isIntersecting) => {
   state.isVisibleInViewport = isIntersecting
   if (isIntersecting) {
     checkIfShouldUpdateDimensions()
@@ -1652,6 +1674,13 @@ const shouldRender = computed(() => {
   }
   return state.isVisibleInViewport
 })
+// once visible, space preview stays mounted
+watch([shouldRender, otherSpaceIsVisible], ([isRendered, isOtherSpace]) => {
+  if (isRendered && isOtherSpace) {
+    state.otherSpacePreviewIsMounted = true
+  }
+}, { immediate: true })
+const shouldRenderPreview = computed(() => shouldRender.value || state.otherSpacePreviewIsMounted)
 
 // watchers run immediately so references need to be above
 const {
@@ -1848,32 +1877,37 @@ const closeAllDialogs = () => {
 
 // containing box
 
-const containingBoxes = computed(() => {
+const cardIsInBox = (box) => {
+  const boxRect = {
+    x: box.x,
+    y: box.y,
+    width: box.resizeWidth,
+    height: box.resizeHeight
+  }
+  return (
+    props.card.x >= boxRect.x &&
+    props.card.y >= boxRect.y &&
+    (props.card.x + props.card.width) <= (boxRect.x + boxRect.width) &&
+    (props.card.y + props.card.height) <= (boxRect.y + boxRect.height)
+  )
+}
+const shouldCheckContainingBoxes = () => {
   if (isSelectedOrDragging.value) { return }
   if (currentCardIsBeingDragged.value) { return }
   if (globalStore.boxDetailsIsVisibleForBoxId) { return }
-  // check boxes
-  let boxes = boxStore.getAllBoxes
-  boxes = boxes.filter(box => {
-    const boxRect = {
-      x: box.x,
-      y: box.y,
-      width: box.resizeWidth,
-      height: box.resizeHeight
-    }
-    return (
-      props.card.x >= boxRect.x &&
-      props.card.y >= boxRect.y &&
-      (props.card.x + props.card.width) <= (boxRect.x + boxRect.width) &&
-      (props.card.y + props.card.height) <= (boxRect.y + boxRect.height)
-    )
-  })
-  return boxes
+  return true
+}
+const containingBoxes = computed(() => {
+  if (!shouldCheckContainingBoxes()) { return }
+  return boxStore.getAllBoxes.filter(cardIsInBox)
 })
+// only checks the checked boxes (usually none), instead of every box's position,
+// which made every card depend on every box, and recompute while any box moved (perf)
 const isInCheckedBox = computed(() => {
-  if (!containingBoxes.value) { return }
-  const checkedBox = containingBoxes.value.find(box => utils.nameIsChecked(box.name))
-  return Boolean(checkedBox)
+  const checkedBoxes = boxStore.getBoxesIsChecked
+  if (!checkedBoxes.length) { return false }
+  if (!shouldCheckContainingBoxes()) { return false }
+  return Boolean(checkedBoxes.find(cardIsInBox))
 })
 
 // card focus
@@ -1936,6 +1970,7 @@ const toggleVideoIsPaused = () => {
   :class="cardWrapClasses"
   @transitionend="cardWrapTransitionEnd"
 )
+  .card-observer-target(ref="observerTarget" :style="observerTargetStyle" aria-hidden="true")
   .focusing-frame(v-if="isFocusing" :style="{backgroundColor: currentUserColor}" @animationend="clearFocus")
   .card(
     v-show="shouldRender"
@@ -1978,7 +2013,8 @@ const toggleVideoIsPaused = () => {
       img(src="@/assets/anon-avatar.svg")
 
     .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
-    Frames(:item="card")
+    //- these child components are only mounted when they show something, because every card has them (memory)
+    Frames(v-if="card.frameId" :item="card")
 
     //- Connector, positioned over .card-content-wrap margins
     .connector-position-wrap(v-if="!isLocked" :class="connectorPositionClass")
@@ -2009,14 +2045,16 @@ const toggleVideoIsPaused = () => {
         :isVisibleInViewport="shouldRender"
       )
 
-    TiltResizeTruncate(:card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
+    TiltResizeTruncate(v-if="tiltResizeIsVisible" :card="card" :isInList="isInList")
 
     //- Content
+    //- names, votes and previews are only mounted while the card is rendered (perf, each card's components cost js heap even while hidden).
+    //- media, audio and the connector stay mounted to keep their state, and the card's saved width and height don't depend on them
     span.card-content-wrap(:style="cardContentWrapStyles" :class="cardContentWrapClasses")
       //- Comment
-      .card-comment(v-if="isComment")
+      .card-comment(v-if="isComment && shouldRender")
         //- [·]
-        ItemCheckboxButton(:visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+        ItemCheckboxButton(v-if="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
         //- Name
         .badge.comment-badge(:class="{'is-light-in-dark-theme': isLightInDarkTheme, 'is-dark-in-light-theme': isDarkInLightTheme}")
           img.icon.view(src="@/assets/comment.svg")
@@ -2031,7 +2069,7 @@ const toggleVideoIsPaused = () => {
         //- Audio
         .audio-wrap(v-if="Boolean(state.formats.audio)" :class="audioWrapConnectorClass")
           Audio(:visible="Boolean(state.formats.audio)" :url="state.formats.audio" @isPlaying="updateIsPlayingAudio" :selectedColor="selectedColor" :normalizedName="normalizedName")
-        .name-wrap(v-if="nameWrapIsVisible" :class="{'has-badge': nameIsBadge}")
+        .name-wrap(v-if="nameWrapIsVisible && shouldRender" :class="{'has-badge': nameIsBadge}")
           //- floats on the first name line, under the connector
           span.connector-spacer(v-if="connectorSpacerIsAtNameStart")
           //- offset down to the name's last lines, see useCardConnectorSpacer.js
@@ -2047,7 +2085,7 @@ const toggleVideoIsPaused = () => {
             @touchstart.stop
             @mouseup.stop.prevent
             @click.stop="toggleVideoIsPaused"
-            @touchend.stop="toggleVideoIsPaused"
+            @touchend.stop.prevent="toggleVideoIsPaused"
             @mouseenter="handleMouseEnterPlayButton"
             @mouseleave="handleMouseLeavePlayButton"
             :style="{ backgroundColor: currentBackgroundColor }"
@@ -2058,7 +2096,7 @@ const toggleVideoIsPaused = () => {
           //- checkbox and name, a badge on media cards
           .name-badge(:class="{'is-badge': nameIsBadge}" :style="nameBadgeStyles")
             //- [·]
-            ItemCheckboxButton(:visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+            ItemCheckboxButton(v-if="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
             //- Name
             p.name.name-segments(v-if="isNormalizedNameOrHiddenUrl" :style="nameSegmentsStyles" :class="{'is-checked': isChecked, 'has-checkbox': hasCheckbox}")
               template(v-for="segment in nameSegments")
@@ -2069,7 +2107,7 @@ const toggleVideoIsPaused = () => {
               span.name-end-marker
               span.connector-spacer
         //- Vote Counter
-        .card-vote-wrap(v-if="props.card.counterIsVisible")
+        .card-vote-wrap(v-if="props.card.counterIsVisible && shouldRender")
           CardVote(:card="card")
 
       //- Top Right buttons
@@ -2086,7 +2124,7 @@ const toggleVideoIsPaused = () => {
         .lock-button-wrap.inline-button-wrap(v-if="isLocked" @mouseup.left="unlockCard" @touchend="unlockCard" :data-card-id="card.id")
           button.inline-button(tabindex="-1" :style="{background: currentBackgroundColor}")
             img.icon.lock-icon(src="@/assets/lock.svg")
-    .url-preview-wrap(v-if="previewIsVisible" :class="{'is-image-card': isImageCard}")
+    .url-preview-wrap(v-if="previewIsVisible && shouldRenderPreview" :class="{'is-image-card': isImageCard}")
       template(v-if="groupInviteUrl")
         GroupInvitePreview(
           :card="card"
@@ -2173,6 +2211,15 @@ const toggleVideoIsPaused = () => {
 </template>
 
 <style lang="stylus">
+.card-observer-target
+  position absolute
+  top 0
+  left 0
+  pointer-events none
+  visibility hidden
+  min-width 5px
+  min-height 5px
+
 .card-wrap
   --card-width 200px // consts.normalCardWrapWidth
   pointer-events all
@@ -2183,8 +2230,8 @@ const toggleVideoIsPaused = () => {
   max-width var(--card-width)
   -webkit-touch-callout none
   transition opacity 0.2s // same as consts.itemSnapGuideWaitingDuration ms
-  &.is-resizing,
-  &.is-tilting
+  .cards.is-resizing &,
+  .cards.is-tilting &
     *
       outline none
   .card
@@ -2241,6 +2288,12 @@ const toggleVideoIsPaused = () => {
             border-top-left-radius var(--entity-radius)
             border-top-right-radius var(--entity-radius)
             transform translateX(-4px)
+      // doesn't scroll while touch scrolling or pinch zooming zoomed out, because a scrolling box is a compositing layer, and any layer inside the zoomed space
+      // makes ios safari rasterize the whole space at full resolution (~400MB at 30%), which crashes it while swiping
+      #space.is-zoomed-out.is-touching &
+        overflow-y hidden
+        .card-buttons-wrap
+          position relative
 
     &.is-comment
       opacity 0.5

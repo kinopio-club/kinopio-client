@@ -113,7 +113,7 @@ const allowedBroadcastUpdateSpaceKeys = [
   'privacy',
   'showInExplore',
   'isTemplate',
-  'shouldSnapToCard',
+  'cardShouldSnap',
   'tocItemsHidden',
   'background',
   'backgroundTint',

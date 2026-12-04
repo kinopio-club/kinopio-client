@@ -373,6 +373,10 @@ const focusLine = (line) => {
       color var(--primary-on-dark-background)
   .select-all-below-button-wrap
     margin-right 6px
+    // no backdrop blur, because a blurred button is a compositing layer, and any layer inside the zoomed space
+    // makes ios safari rasterize the whole space at full resolution (~400MB at 30%), which crashes it
+    .translucent-button
+      backdrop-filter none !important
   // .jump-to-button-wrap
   //   margin-right 6px
   //   .up-arrow

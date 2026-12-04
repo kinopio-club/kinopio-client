@@ -347,6 +347,7 @@ const cancelLockingAnimationFrame = () => {
   shouldCancelLocking = false
 }
 const startLocking = (event) => {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   console.info('startLocking', event)
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
@@ -431,6 +432,7 @@ const touchIsNearTouchPosition = (event) => {
 }
 const endListInfoInteractionTouch = (event) => {
   cancelLocking()
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   if (touchIsNearTouchPosition(event)) {
     endListInfoInteraction(event)
   }
@@ -641,6 +643,10 @@ const addCard = async (event, shouldAppend) => {
 const resizeIsVisible = computed(() => {
   if (!canEditSpace.value) { return }
   if (userStore.getUserIsCommentOnly) { return }
+  // on mobile, resize handlers get in the way of touching when zoomed out
+  if (globalStore.isTouchDevice || utils.isMobile()) {
+    if (globalStore.spaceZoomPercent < 100) { return }
+  }
   return true
 })
 const startResizing = (event) => {

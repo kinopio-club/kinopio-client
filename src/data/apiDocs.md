@@ -139,6 +139,7 @@ Name | Type | Description
 <code class="users">outsideSpaceBackgroundIsStatic</code>   | `Boolean` | User preference for whether the outside space area should use dynamically cycling colors, or whether it should be static grey
 <code class="users">studentDiscountIsAvailable</code>       | `Boolean` | Whether the user is eligible for a student discount. Is not user updateable
 <code class="users">shouldShowMinimap</code>                | `Boolean` | Whether the bottom-right minimap is persistently visible
+<code class="users">shouldPreventJiggle</code>              | `Boolean` | When true, cards don't do their jiggle animation while being dragged
 
 </div>
 </section>
@@ -223,7 +224,7 @@ Name | Type | Description
 <code class="spaces">previewThumbnailImagePrivate</code>  | `String`  | Same as `previewImageThumbnail`, except images in cards are not rendered. This is used for private space unfurling.
 <code class="spaces">url</code>                 | `String`  | The url of a space is determined by its `name` and `id`. For example, `kinopio.club/:space-name-:id`
 <code class="spaces">users</code>               | `Array`   | The user who created/owns the space (a space will always have only one user)
-<code class="spaces">shouldSnapToCard</code>    | `Boolean` | Whether cards should snap together to make lists
+<code class="spaces">cardShouldSnap</code>      | `Boolean` | Whether cards should snap to cards to make lists, and to boxes to expand box size
 <code class="spaces">showInExplore</code>       | `Boolean` | Whether the space is shown in explore
 <code class="spaces">tags</code>                | `Array`   | A list of <a href="#tags" class="badge button-badge tags">Tags</a>
 <code class="spaces">groups</code>              | `Array`   | A list of groups that the space belongs to (if any). Each group includes `addedTogroupByUserId` and `users` for group user public metadata

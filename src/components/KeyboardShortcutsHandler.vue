@@ -128,12 +128,6 @@ const checkIsButtonScope = (event) => {
   const isFromButton = event.target.closest('button')
   return isFromButton
 }
-const isCanvasScope = (event) => {
-  const fromDialog = event.target.closest('dialog')
-  if (fromDialog) { return }
-  const tagName = event.target.tagName
-  return tagName === 'CANVAS'
-}
 
 // on key up
 const handleShortcutsOnKeyUp = (event) => {
@@ -409,7 +403,7 @@ const handleMouseDownEvents = (event) => {
   }
   // sonar ping in debug mode
   if (isRightClick && userDisablePan) {
-    if (!isCanvasScope(event)) { return }
+    if (!utils.isSpaceBackgroundEvent(event)) { return }
     globalStore.normalizeTriggerSonarPing(event)
   }
 }
@@ -454,7 +448,7 @@ const handleScrollEvents = (event) => {
 }
 // on native right-click context menu
 const handleContextMenuEvents = (event) => {
-  if (disableContextMenu || globalStore.currentUserIsPaintSelectingLocked) {
+  if (disableContextMenu || globalStore.currentUserIsPaintSelectingLocked || globalStore.currentUserIsConnectingLocked) {
     disableContextMenu = false
     event.preventDefault()
   }

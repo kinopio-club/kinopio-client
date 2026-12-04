@@ -275,6 +275,10 @@ const resizeIsVisible = computed(() => {
   if (isLocked.value) { return }
   if (!canEditSpace.value) { return }
   if (userStore.getUserIsCommentOnly) { return }
+  // on mobile, resize handlers get in the way of touching when zoomed out
+  if (globalStore.isTouchDevice || utils.isMobile()) {
+    if (globalStore.spaceZoomPercent < 100) { return }
+  }
   return true
 })
 const startResizing = (event, corner = 'bottom-right') => {
@@ -507,6 +511,7 @@ const cancelLockingAnimationFrame = () => {
   shouldCancelLocking = false
 }
 const startLocking = (event) => {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   console.info('startLocking', event)
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
@@ -591,6 +596,7 @@ const touchIsNearTouchPosition = (event) => {
 }
 const endBoxInfoInteractionTouch = (event) => {
   cancelLocking()
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   if (touchIsNearTouchPosition(event)) {
     endBoxInfoInteraction(event)
   }
@@ -689,7 +695,7 @@ const clearFocus = () => {
     )
       .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
       //- [·]
-      ItemCheckboxButton(:visible="hasCheckbox" :box="box" :canEditItem="canEditBox" @toggleItemChecked="cancelLocking")
+      ItemCheckboxButton(v-if="hasCheckbox" :box="box" :canEditItem="canEditBox" @toggleItemChecked="cancelLocking")
       //- name
       .name-wrap
         NameSegment(

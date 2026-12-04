@@ -6,7 +6,6 @@ import helloSpace from '@/data/hello.json'
 
 import { nanoid } from 'nanoid'
 import uniqBy from 'lodash-es/uniqBy'
-import last from 'lodash-es/last'
 import sortBy from 'lodash-es/sortBy'
 import times from 'lodash-es/times'
 import join from 'lodash-es/join'
@@ -77,23 +76,11 @@ export default {
       return `${consts.imgproxyHost}/_/f:webp/plain/${url}`
     }
   },
-  // the first frame of a gif, resized, because animated gifs are decoded at full size
-  imgproxyStillGifUrl (url, maxDimensions) {
-    if (!this.isKinopioUploadUrl(url)) {
-      return url
-    }
-    return `${consts.imgproxyHost}/_/rs:fit:${maxDimensions}:${maxDimensions}:0/f:png/plain/${encodeURIComponent(url)}`
-  },
-  imgproxyBreakpointUrl (url, maxDimensions, shouldPauseGif) {
+  imgproxyBreakpointUrl (url, maxDimensions) {
     // snapped to breakpoints so resizing and zooming don't request a new image every px
     const containerBreakpoints = [100, 200, 400, 600, 800, 1200, 3000]
     const devicePixelRatio = Math.round(window.devicePixelRatio || 1)
     const breakpoint = containerBreakpoints.find(breakpoint => maxDimensions <= breakpoint)
-    const isGif = url.includes('.gif')
-    if (shouldPauseGif && isGif) {
-      const stillBreakpoint = breakpoint || last(containerBreakpoints)
-      return this.imgproxyStillGifUrl(url, stillBreakpoint * devicePixelRatio)
-    }
     if (!breakpoint) { return this.imgproxyUrl(url) }
     return this.imgproxyUrl(url, breakpoint * devicePixelRatio)
   },
@@ -552,6 +539,12 @@ export default {
   },
   isLinux () {
     return navigator.platform.includes('Linux')
+  },
+  isSpaceBackgroundEvent (event) {
+    const target = event.target
+    if (!(target instanceof Element)) { return }
+    if (target.closest('dialog')) { return }
+    return target.matches('.app, body, html')
   },
   isMultiTouch (event) {
     if (event.touches) {

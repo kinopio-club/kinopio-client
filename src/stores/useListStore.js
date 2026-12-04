@@ -328,6 +328,7 @@ export const useListStore = defineStore('lists', {
     },
     moveLists ({ endCursor, prevCursor, delta, lists }) {
       const globalStore = useGlobalStore()
+      const spaceStore = useSpaceStore()
       const boxStore = useBoxStore()
       const zoom = globalStore.getSpaceCounterZoomDecimal
       if ((!endCursor || !prevCursor) && !delta) { return }
@@ -359,7 +360,7 @@ export const useListStore = defineStore('lists', {
       this.updateLists(lists)
       this.updateSnapAlignListsCardsDisplay(lists)
       globalStore.listsWereDragged = true
-      if (endCursor && globalStore.getInteractingWithItemType === 'list') {
+      if (endCursor && globalStore.getInteractingWithItemType === 'list' && spaceStore.cardShouldSnap) {
         const snapItems = lists.map(list => {
           const isCollapsed = this.getList(list.id)?.isCollapsed
           if (!isCollapsed) { return list }

@@ -179,7 +179,8 @@ const touchStart = (event) => {
   if (momentumTimer) {
     globalStore.shouldAddCard = false
   }
-  cancelMomentum()
+  // still moving until the touch ends, so a quick swipe after a swipe doesn't flip isMomentumScrolling off and on
+  cancelMomentum({ isStillMoving: true })
   updateTouchGesture(event)
   shouldCancelUndo = false
   if (!utils.isMultiTouch(event)) {
@@ -187,13 +188,31 @@ const touchStart = (event) => {
     return
   }
   globalStore.shouldAddCard = false
+  // another finger touching ends a touch drag, and isn't a multi-touch undo or redo
+  if (globalStore.getIsDraggingItem) {
+    multiTouchAction = null
+    globalStore.triggerEndDraggingItems(event)
+    return
+  }
   const touches = event.touches.length
   // undo/redo
   if (touches === 2) {
     multiTouchAction = 'undo'
   } else if (touches === 3) {
     multiTouchAction = 'redo'
+  } else if (touches === 5) {
+    multiTouchAction = null
+    triggerSonarPing(event)
   }
+}
+const triggerSonarPing = (event) => {
+  if (!isTouchGestureFromSpace(event)) { return }
+  const center = touchesCenter(event.touches)
+  const position = {
+    x: center.x + window.scrollX,
+    y: center.y + window.scrollY
+  }
+  globalStore.normalizeTriggerSonarPing(event, position)
 }
 
 // touch move
@@ -267,6 +286,7 @@ const touchEnd = (event) => {
 const touchCancel = (event) => {
   endPinchZoom()
   globalStore.isTouchScrolling = false
+  globalStore.isMomentumScrolling = false
   multiTouchAction = null
   updateTouchGesture(event)
 }
@@ -372,11 +392,15 @@ const endPinchZoom = () => {
 
 // momentum, after panning
 
+// runs before Space's touchend sets isTouchScrolling to false (this is its child, so its listener is added first),
+// so getIsTouchMoving stays true from panning into momentum
 const checkIfShouldStartMomentum = (event) => {
   if (event.touches.length) { return }
-  if (!touchGesture || !panVelocity) { return }
-  const idleTime = event.timeStamp - touchGesture.timeStamp
-  if (idleTime > momentumMaxIdleTime) { return }
+  const idleTime = touchGesture && event.timeStamp - touchGesture.timeStamp
+  if (!touchGesture || !panVelocity || idleTime > momentumMaxIdleTime) {
+    globalStore.isMomentumScrolling = false
+    return
+  }
   startMomentum(panVelocity)
 }
 const startMomentum = (velocity) => {
@@ -397,11 +421,14 @@ const startMomentum = (velocity) => {
     momentumTimer = window.requestAnimationFrame(momentumFrame)
   }
   momentumTimer = window.requestAnimationFrame(momentumFrame)
+  globalStore.isMomentumScrolling = true
 }
-const cancelMomentum = () => {
+const cancelMomentum = ({ isStillMoving } = {}) => {
   window.cancelAnimationFrame(momentumTimer)
   momentumTimer = null
   prevMomentumTime = null
+  if (isStillMoving) { return }
+  globalStore.isMomentumScrolling = false
 }
 </script>
 

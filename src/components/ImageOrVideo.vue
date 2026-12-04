@@ -11,6 +11,7 @@ import consts from '@/consts.js'
 const globalStore = useGlobalStore()
 
 const videoElement = ref(null)
+const videoFrameElement = ref(null)
 const imageElement = ref(null)
 
 let pausedCanvas
@@ -28,7 +29,7 @@ useStoreAction(globalStore, {
     const { fileName } = updates
     if (!props.video.includes(fileName)) { return }
     await nextTick()
-    videoElement.value.load()
+    videoElement.value?.load()
   }
 })
 onBeforeUnmount(() => {
@@ -60,10 +61,16 @@ const state = reactive({
   imageProxySrcSet: null,
   pendingImageIsDownscaled: false,
   imageIsDownscaled: false,
-  measuredImageUrl: null
+  measuredImageUrl: null,
+  videoFrameIsMounted: false,
+  videoIsHidden: false,
+  videoFrameIsOverVideo: false,
+  videoIsOverFrame: false,
+  videoFrameOverlaySize: null,
+  videoOverlayStyle: null
 })
 
-const isTouching = computed(() => globalStore.isPinchZooming || globalStore.isTouchScrolling)
+const isTouching = computed(() => globalStore.getIsTouchMoving)
 
 watch(() => props.image, (url) => {
   if (!url && !props.pendingUploadDataUrl) {
@@ -152,19 +159,113 @@ const play = () => {
 const pauseVideo = () => {
   if (!props.video) { return }
   const element = videoElement.value
-  element.pause()
+  element?.pause()
 }
 const playVideo = () => {
   if (!props.video) { return }
   if (props.videoIsPaused) { return }
-  if (isZoomedOut.value) { return }
   const element = videoElement.value
-  element.play()
+  element?.play()
 }
 
-// pause videos when zoomed out, to limit how many are decoding at once
-const isZoomedOut = computed(() => globalStore.getMediaZoomLevel < 1)
-const shouldAutoplayVideo = computed(() => !props.videoIsPaused && !isZoomedOut.value)
+// video frame
+// while the space is moving from touch, a video is hidden behind a still frame on a canvas, like a paused gif.
+// ios always gives a video its own compositing layer, which makes the zoomed space a full resolution layer that grows as the space zooms out, crashing ios safari while swiping
+const shouldShowVideoFrame = computed(() => {
+  if (!props.video) { return }
+  if (props.pendingUploadDataUrl) { return }
+  if (globalStore.disableViewportOptimizations) { return }
+  return isTouching.value
+})
+// swapping between the video and its still frame keeps the one that's drawn until the other is ready, so the card doesn't blank for a frame.
+// the one being swapped to is positioned over the other one, which stays where it is
+let videoSwapId = 0
+// exact size, clientWidth and clientHeight are rounded
+const elementSize = (element) => {
+  const style = getComputedStyle(element)
+  return { width: style.width, height: style.height }
+}
+// on ios a newly shown or moved element can take a few frames to reach the screen, so hiding the one under it after only 2 animation frames
+// drew neither for a frame when zoomed out (on an iphone at 20% and 40%: most times after 2 frames, never after 100ms)
+const isOnScreen = () => new Promise(resolve => setTimeout(() => requestAnimationFrame(resolve), 100))
+const videoHasDrawn = (video) => new Promise(resolve => {
+  let isDone = false
+  const done = () => {
+    if (isDone) { return }
+    isDone = true
+    clearTimeout(timer)
+    resolve()
+  }
+  // a paused video may not draw a new frame
+  const timer = setTimeout(done, 300)
+  video.requestVideoFrameCallback?.(done)
+})
+const showVideoFrame = async () => {
+  const swapId = ++videoSwapId // cancels a pending hide
+  const video = videoElement.value
+  if (!video) { return }
+  // the video was being shown over the frame, so the frame is still drawn under it
+  if (state.videoIsOverFrame) {
+    state.videoIsOverFrame = false
+    state.videoOverlayStyle = null
+    state.videoIsHidden = true
+    return
+  }
+  if (state.videoIsHidden) { return }
+  // needs a decoded frame, see handleVideoLoadedData
+  if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return }
+  state.videoFrameOverlaySize = elementSize(video)
+  state.videoFrameIsOverVideo = true
+  state.videoFrameIsMounted = true
+  await nextTick()
+  const canvas = videoFrameElement.value
+  if (swapId !== videoSwapId || !canvas) { return }
+  canvas.width = video.videoWidth
+  canvas.height = video.videoHeight
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+  // hide the video under the frame once the frame is on screen
+  await isOnScreen()
+  if (swapId !== videoSwapId) { return }
+  state.videoIsHidden = true
+  state.videoFrameIsOverVideo = false
+  state.videoFrameOverlaySize = null
+}
+const hideVideoFrame = async () => {
+  const swapId = ++videoSwapId // cancels a pending show
+  if (!state.videoFrameIsMounted) { return }
+  const video = videoElement.value
+  const canvas = videoFrameElement.value
+  // the video is shown over the frame, which stays drawn under it until the video is on screen
+  if (state.videoIsHidden && video && canvas) {
+    const size = elementSize(canvas)
+    // absolute positioned at where it would be in flow, after the frame, so moved up over it
+    state.videoOverlayStyle = { ...size, marginTop: `-${size.height}` }
+    state.videoIsOverFrame = true
+    state.videoIsHidden = false
+    await videoHasDrawn(video)
+    await isOnScreen()
+  }
+  if (swapId !== videoSwapId) { return }
+  state.videoFrameIsMounted = false
+  state.videoFrameIsOverVideo = false
+  state.videoFrameOverlaySize = null
+  state.videoIsOverFrame = false
+  state.videoOverlayStyle = null
+  state.videoIsHidden = false
+}
+const handleVideoLoadedData = () => {
+  if (!shouldShowVideoFrame.value) { return }
+  showVideoFrame()
+}
+watch(() => shouldShowVideoFrame.value, (value) => {
+  if (value) {
+    showVideoFrame()
+  } else {
+    hideVideoFrame()
+  }
+})
+
+const shouldAutoplayVideo = computed(() => !props.videoIsPaused)
 const videoPreload = computed(() => {
   if (shouldAutoplayVideo.value) {
     return 'auto'
@@ -177,15 +278,6 @@ const videoUrl = computed(() => {
   if (props.video.includes('#')) { return props.video }
   return `${props.video}#t=0.001`
 })
-watch(() => isZoomedOut.value, (value) => {
-  if (isTouching.value) { return }
-  if (value) {
-    pauseVideo()
-  } else {
-    playVideo()
-  }
-})
-
 // gif
 
 watch(() => isTouching.value, (value) => {
@@ -198,7 +290,6 @@ watch(() => isTouching.value, (value) => {
 const imageIsGif = computed(() => {
   const url = state.imageUrl
   if (!url) { return }
-  if (state.imageIsDownscaled) { return } // a still frame when zoomed out
   return url.includes('.gif')
 })
 const updateIsPlaying = () => {
@@ -210,17 +301,27 @@ const updateIsPlaying = () => {
     pause()
   }
 }
+// swapping between the gif and its paused canvas keeps the one that's drawn until the other is ready, so the card doesn't blank for a frame
+let gifSwapId = 0
 const pauseGif = () => {
   // adapted from https://stackoverflow.com/a/24707088
   // create canvas element from first frame of video
   if (globalStore.disableViewportOptimizations) { return }
   if (!imageIsGif.value) { return }
-  if (canvasElement()) { return } // already paused
   const image = imageElement.value
   if (!image) { return }
-  const width = image.width
-  const height = image.height
+  const swapId = ++gifSwapId // cancels a pending play
+  // already paused, or playing but still waiting to remove the canvas
+  if (canvasElement()) {
+    image.style.opacity = 0
+    return
+  }
+  // laid out size. image.width is the gif's full size while its card is hidden offscreen, which made the paused canvas too big when the card came back into view.
+  // hidden or not loaded gifs are paused when their card is shown, see isVisibleInViewport
+  const width = image.clientWidth
+  const height = image.clientHeight
   if (!width || !height) { return } // not laid out yet
+  if (!image.complete || !image.naturalWidth) { return } // nothing to draw yet
   const canvas = pausedCanvas || document.createElement('canvas')
   pausedCanvas = canvas
   let attr
@@ -240,9 +341,18 @@ const pauseGif = () => {
   context.clearRect(0, 0, width, height)
   context.drawImage(image, 0, 0, width, height)
   canvas.style.position = 'absolute'
+  // the copied .image class has content-visibility auto, which safari can skip drawing for a frame after the canvas is inserted
+  canvas.style.contentVisibility = 'visible'
+  canvas.classList.remove('is-animated-gif')
   canvas.classList.add('pause')
   image.parentNode.insertBefore(canvas, image)
-  image.style.opacity = 0
+  // hide the gif under the canvas once the canvas has been drawn
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (swapId !== gifSwapId) { return }
+      image.style.opacity = 0
+    })
+  })
 }
 const canvasElement = () => {
   const canvasElement = imageElement.value?.previousElementSibling
@@ -250,14 +360,21 @@ const canvasElement = () => {
   if (!isCanvas) { return }
   return canvasElement
 }
-const playGif = () => {
+const playGif = async () => {
   // remove pause canvas
   if (globalStore.disableViewportOptimizations) { return }
   if (!imageIsGif.value) { return }
   const canvas = canvasElement()
   if (!canvas) { return }
+  const image = imageElement.value
+  const swapId = ++gifSwapId // cancels a pending pause
+  image.style.opacity = 1
+  // the canvas stays over the gif until the gif is decoded, otherwise safari can draw nothing for a moment
+  try {
+    await image.decode()
+  } catch (error) {}
+  if (swapId !== gifSwapId) { return }
   canvas.remove()
-  imageElement.value.style.opacity = 1
 }
 const updateCanvasSelectedClass = () => {
   if (!globalStore.currentUserIsPaintSelecting) { return }
@@ -281,8 +398,7 @@ const imgproxyUrl = (imageUrl, width, height, zoomLevel = globalStore.getMediaZo
     return props.pendingUploadDataUrl
   }
   const maxDimensions = Math.max(width || 0, height || 0) * zoomLevel
-  const shouldPauseGif = zoomLevel < 1
-  return utils.imgproxyBreakpointUrl(imageUrl, maxDimensions, shouldPauseGif)
+  return utils.imgproxyBreakpointUrl(imageUrl, maxDimensions)
 }
 const updateImageUrl = (imageUrl) => {
   const url = imgproxyUrl(imageUrl, props.width, props.height)
@@ -302,9 +418,14 @@ const updateImageUrlForZoom = () => {
     updateImageUrl(props.image)
   })
 }
-watch(() => props.isVisibleInViewport, (value) => {
+watch(() => props.isVisibleInViewport, async (value) => {
   if (!value) { return }
   updateImageUrlForZoom()
+  // a gif that was hidden when touch moving started is paused once it's laid out
+  if (!isTouching.value) { return }
+  await nextTick()
+  if (!isTouching.value) { return }
+  pauseGif()
 })
 // a downscaled image would lay out smaller than at full zoom, so keep it at the card's saved width
 const imageStyles = computed(() => {
@@ -346,7 +467,9 @@ const handleError = (event) => {
 
 <template lang="pug">
 //- Video
-video(v-if="Boolean(props.video)" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging}" @canplay="handleSuccess" ref="videoElement" @load="handleSuccess")
+canvas.video-frame(v-if="state.videoFrameIsMounted" ref="videoFrameElement" :class="{selected: isSelectedOrDragging, 'is-over-video': state.videoFrameIsOverVideo}" :style="state.videoFrameOverlaySize")
+//- hidden instead of unmounted behind the still frame, so it keeps its place and isn't reloaded on every swipe. a hidden video isn't a compositing layer
+video(v-if="props.video" v-show="!state.videoIsHidden" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging, 'is-over-frame': state.videoIsOverFrame}" :style="state.videoOverlayStyle" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
   source(:src="videoUrl")
 //- Image
 img.image(
@@ -365,14 +488,27 @@ img.image(
 <style lang="stylus">
 .media-card
   .image,
-  video
+  video,
+  .video-frame
     border-radius var(--entity-radius)
     display block
     -webkit-touch-callout none // prevents safari mobile press-and-hold from interrupting
     content-visibility auto
     &.selected
       mix-blend-mode color-burn
-  // seperate compositing layer, so each gif frame redraws only the gif instead of repainting the page sized space layer
-  .image.is-animated-gif
+  // seperate compositing layer, so each gif frame redraws only the gif instead of repainting the space layer.
+  // not when zoomed out, because any layer inside the zoomed space makes ios safari rasterize the whole space at full resolution (~400MB at 30%), which crashes it
+  #space:not(.is-zoomed-out) & .image.is-animated-gif
     will-change transform
+  .video-frame
+    max-width 100%
+    height auto
+    // safari can skip drawing a newly inserted element with content-visibility auto for a frame
+    content-visibility visible
+    // over the video, at its place, while swapping to the frame
+    &.is-over-video
+      position absolute
+  // over the frame, at its place, while swapping to the video
+  video.is-over-frame
+    position absolute
 </style>

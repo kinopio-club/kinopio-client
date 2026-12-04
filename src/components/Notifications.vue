@@ -96,6 +96,7 @@ const closeAllDialogs = () => {
 // user
 
 const currentUserIsPaintSelectingLocked = computed(() => globalStore.currentUserIsPaintSelectingLocked)
+const currentUserIsConnectingLocked = computed(() => globalStore.currentUserIsConnectingLocked)
 const currentUserIsResizingCard = computed(() => globalStore.currentUserIsResizingCard)
 const currentUserIsResizingBox = computed(() => globalStore.currentUserIsResizingBox)
 const currentUserIsTiltingCard = computed(() => globalStore.currentUserIsTiltingCard)
@@ -398,6 +399,10 @@ aside.notifications(@click.left="closeAllDialogs")
   .persistent-item.info(v-if="currentUserIsPaintSelectingLocked && isTouchDevice")
     img.icon(src="@/assets/brush.svg")
     span Drag to Paint
+
+  .persistent-item.info(v-if="currentUserIsConnectingLocked && isTouchDevice")
+    img.icon(src="@/assets/connector-open.svg")
+    span Drag to Connect
 
   .persistent-item.info(v-if="currentUserIsPanningReady || currentUserIsPanning")
     img.icon(src="@/assets/hand.svg")
