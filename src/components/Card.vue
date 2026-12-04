@@ -143,6 +143,7 @@ const state = reactive({
   pathIsUpdated: false,
   isVisibleInViewport: false,
   shouldRenderParent: false,
+  otherSpacePreviewIsMounted: false,
   safeColors: {},
   urls: [],
   isSnappingToList: false
@@ -1672,6 +1673,13 @@ const shouldRender = computed(() => {
   }
   return state.isVisibleInViewport
 })
+// once visible, space preview stays mounted
+watch([shouldRender, otherSpaceIsVisible], ([isRendered, isOtherSpace]) => {
+  if (isRendered && isOtherSpace) {
+    state.otherSpacePreviewIsMounted = true
+  }
+}, { immediate: true })
+const shouldRenderPreview = computed(() => shouldRender.value || state.otherSpacePreviewIsMounted)
 
 // watchers run immediately so references need to be above
 const {
@@ -2115,7 +2123,7 @@ const toggleVideoIsPaused = () => {
         .lock-button-wrap.inline-button-wrap(v-if="isLocked" @mouseup.left="unlockCard" @touchend="unlockCard" :data-card-id="card.id")
           button.inline-button(tabindex="-1" :style="{background: currentBackgroundColor}")
             img.icon.lock-icon(src="@/assets/lock.svg")
-    .url-preview-wrap(v-if="previewIsVisible && shouldRender" :class="{'is-image-card': isImageCard}")
+    .url-preview-wrap(v-if="previewIsVisible && shouldRenderPreview" :class="{'is-image-card': isImageCard}")
       template(v-if="groupInviteUrl")
         GroupInvitePreview(
           :card="card"

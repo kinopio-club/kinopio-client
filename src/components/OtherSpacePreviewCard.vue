@@ -19,6 +19,8 @@ const themeStore = useThemeStore()
 const listStore = useListStore()
 const connectionStore = useConnectionStore()
 
+const sessionDate = utils.unixTime()
+
 onMounted(() => {
   window.addEventListener('touchend', disableIsActive)
   window.addEventListener('mouseup', disableIsActive)
@@ -89,7 +91,7 @@ const shouldShowPreviewImage = computed(() => props.card.shouldShowOtherSpacePre
 const previewImage = computed(() => {
   let url = props.otherSpace?.previewImage
   if (url) {
-    url = url + `?date=${utils.unixTime()}` // cache bust
+    url = url + `?date=${sessionDate}` // cache bust
   }
   return url
 })
