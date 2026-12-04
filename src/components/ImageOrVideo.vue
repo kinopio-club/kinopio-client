@@ -64,7 +64,10 @@ const state = reactive({
   measuredImageUrl: null,
   videoFrameIsMounted: false,
   videoIsHidden: false,
-  videoFrameOverlaySize: null
+  videoFrameIsOverVideo: false,
+  videoIsOverFrame: false,
+  videoFrameOverlaySize: null,
+  videoOverlayStyle: null
 })
 
 const isTouching = computed(() => globalStore.getIsTouchMoving)
@@ -175,21 +178,23 @@ const shouldShowVideoFrame = computed(() => {
   return isTouching.value
 })
 // swapping between the video and its still frame keeps the one that's drawn until the other is ready, so the card doesn't blank for a frame.
-// while both are shown, the frame is positioned over the video
+// the one being swapped to is positioned over the other one, which stays where it is
 let videoSwapId = 0
 // exact size, clientWidth and clientHeight are rounded
 const elementSize = (element) => {
   const style = getComputedStyle(element)
   return { width: style.width, height: style.height }
 }
-const nextFrames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+// on ios a newly shown or moved element can take a few frames to reach the screen, so hiding the one under it after only 2 animation frames
+// drew neither for a frame when zoomed out (on an iphone at 20% and 40%: most times after 2 frames, never after 100ms)
+const isOnScreen = () => new Promise(resolve => setTimeout(() => requestAnimationFrame(resolve), 100))
 const videoHasDrawn = (video) => new Promise(resolve => {
   let isDone = false
   const done = () => {
     if (isDone) { return }
     isDone = true
     clearTimeout(timer)
-    requestAnimationFrame(resolve)
+    resolve()
   }
   // a paused video may not draw a new frame
   const timer = setTimeout(done, 300)
@@ -199,10 +204,18 @@ const showVideoFrame = async () => {
   const swapId = ++videoSwapId // cancels a pending hide
   const video = videoElement.value
   if (!video) { return }
+  // the video was being shown over the frame, so the frame is still drawn under it
+  if (state.videoIsOverFrame) {
+    state.videoIsOverFrame = false
+    state.videoOverlayStyle = null
+    state.videoIsHidden = true
+    return
+  }
   if (state.videoIsHidden) { return }
   // needs a decoded frame, see handleVideoLoadedData
   if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return }
   state.videoFrameOverlaySize = elementSize(video)
+  state.videoFrameIsOverVideo = true
   state.videoFrameIsMounted = true
   await nextTick()
   const canvas = videoFrameElement.value
@@ -210,10 +223,11 @@ const showVideoFrame = async () => {
   canvas.width = video.videoWidth
   canvas.height = video.videoHeight
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
-  // hide the video under the frame once the frame has been drawn
-  await nextFrames()
+  // hide the video under the frame once the frame is on screen
+  await isOnScreen()
   if (swapId !== videoSwapId) { return }
   state.videoIsHidden = true
+  state.videoFrameIsOverVideo = false
   state.videoFrameOverlaySize = null
 }
 const hideVideoFrame = async () => {
@@ -221,16 +235,23 @@ const hideVideoFrame = async () => {
   if (!state.videoFrameIsMounted) { return }
   const video = videoElement.value
   const canvas = videoFrameElement.value
-  // the frame stays over the video until the video has drawn, otherwise safari can draw nothing for a moment
+  // the video is shown over the frame, which stays drawn under it until the video is on screen
   if (state.videoIsHidden && video && canvas) {
-    state.videoFrameOverlaySize = elementSize(canvas)
+    const size = elementSize(canvas)
+    // absolute positioned at where it would be in flow, after the frame, so moved up over it
+    state.videoOverlayStyle = { ...size, marginTop: `-${size.height}` }
+    state.videoIsOverFrame = true
     state.videoIsHidden = false
     await videoHasDrawn(video)
+    await isOnScreen()
   }
   if (swapId !== videoSwapId) { return }
   state.videoFrameIsMounted = false
-  state.videoIsHidden = false
+  state.videoFrameIsOverVideo = false
   state.videoFrameOverlaySize = null
+  state.videoIsOverFrame = false
+  state.videoOverlayStyle = null
+  state.videoIsHidden = false
 }
 const handleVideoLoadedData = () => {
   if (!shouldShowVideoFrame.value) { return }
@@ -446,9 +467,9 @@ const handleError = (event) => {
 
 <template lang="pug">
 //- Video
-canvas.video-frame(v-if="state.videoFrameIsMounted" ref="videoFrameElement" :class="{selected: isSelectedOrDragging, 'is-over-video': !state.videoIsHidden}" :style="state.videoFrameOverlaySize")
+canvas.video-frame(v-if="state.videoFrameIsMounted" ref="videoFrameElement" :class="{selected: isSelectedOrDragging, 'is-over-video': state.videoFrameIsOverVideo}" :style="state.videoFrameOverlaySize")
 //- hidden instead of unmounted behind the still frame, so it keeps its place and isn't reloaded on every swipe. a hidden video isn't a compositing layer
-video(v-if="props.video" v-show="!state.videoIsHidden" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging}" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
+video(v-if="props.video" v-show="!state.videoIsHidden" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging, 'is-over-frame': state.videoIsOverFrame}" :style="state.videoOverlayStyle" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
   source(:src="videoUrl")
 //- Image
 img.image(
@@ -484,7 +505,10 @@ img.image(
     height auto
     // safari can skip drawing a newly inserted element with content-visibility auto for a frame
     content-visibility visible
-    // over the video, at its place, while swapping between them
+    // over the video, at its place, while swapping to the frame
     &.is-over-video
       position absolute
+  // over the frame, at its place, while swapping to the video
+  video.is-over-frame
+    position absolute
 </style>
