@@ -525,7 +525,7 @@ const cardClasses = computed(() => {
 // which re-rendered every card when selecting, deselecting, box selecting, or snap aligning (perf)
 const shouldJiggle = computed(() => {
   if (globalStore.shouldSnapAlign) { return false }
-  if (userStore.shouldPreventItemJiggle) { return false }
+  if (userStore.shouldPreventJiggle) { return false }
   const max = 500
   const cardIsTooBig = width.value > max || props.card.height > max
   if (cardIsTooBig) { return false }

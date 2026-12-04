@@ -59,6 +59,14 @@ const toggleShouldPauseConnectionDirections = () => {
   spaceStore.checkIfShouldPauseConnectionDirections()
 }
 
+// jiggle
+
+const shouldPreventJiggle = computed(() => userStore.shouldPreventJiggle)
+const toggleShouldPreventJiggle = () => {
+  const value = !shouldPreventJiggle.value
+  userStore.updateUser({ shouldPreventJiggle: value })
+}
+
 // increase UI Contrast
 
 const shouldIncreaseUIContrast = computed(() => userStore.shouldIncreaseUIContrast)
@@ -102,6 +110,10 @@ const clearTips = () => {
         input(type="checkbox" v-model="shouldDisableHapticFeedback")
         img.icon.vibrate(src="@/assets/vibrate.svg")
         span Disable Haptic Feedback
+    .row
+      label(:class="{ active: shouldPreventJiggle }" @click.left.prevent="toggleShouldPreventJiggle" @keydown.stop.enter="toggleShouldPreventJiggle")
+        input(type="checkbox" v-model="shouldPreventJiggle")
+        span Disable Card Jiggle
     .row
       label(:class="{ active: shouldDisableStickyCards }" @click.left.prevent="toggleShouldUseStickyCards" @keydown.stop.enter="toggleShouldUseStickyCards")
         input(type="checkbox" v-model="shouldDisableStickyCards")

@@ -139,7 +139,7 @@ Name | Type | Description
 <code class="users">outsideSpaceBackgroundIsStatic</code>   | `Boolean` | User preference for whether the outside space area should use dynamically cycling colors, or whether it should be static grey
 <code class="users">studentDiscountIsAvailable</code>       | `Boolean` | Whether the user is eligible for a student discount. Is not user updateable
 <code class="users">shouldShowMinimap</code>                | `Boolean` | Whether the bottom-right minimap is persistently visible
-<code class="users">shouldPreventItemJiggle</code>          | `Boolean` | When true, cards don't do their jiggle animation while being dragged
+<code class="users">shouldPreventJiggle</code>              | `Boolean` | When true, cards don't do their jiggle animation while being dragged
 
 </div>
 </section>
