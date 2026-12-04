@@ -1720,7 +1720,7 @@ export const useCardStore = defineStore('cards', {
       if (globalStore.multipleListsSelectedIds.length) { return }
       const targetCards = this.getCardsSelectableInViewport()
       const isSnappingToList = Boolean(listStore.listSnapGuides.listId) || globalStore.shouldSnapBackToList
-      const shouldSnapToCard = userStore.getUserIsSpaceMember && !isSnappingToList && spaceStore.shouldSnapToCard // always snap to list card
+      const cardShouldSnap = userStore.getUserIsSpaceMember && !isSnappingToList && spaceStore.cardShouldSnap // always snap to list card
       /** @type {SnapGuide[]} */
       let snapGuides = []
       // find
@@ -1728,7 +1728,7 @@ export const useCardStore = defineStore('cards', {
       if (!card) { return }
       targetCards.forEach(target => {
         if (target.id === card.id) { return }
-        if (!target.listId && !shouldSnapToCard) { return }
+        if (!target.listId && !cardShouldSnap) { return }
         const isTargetSelected = globalStore.multipleCardsSelectedIds.includes(target.id)
         if (isTargetSelected) { return }
         // assign card sides

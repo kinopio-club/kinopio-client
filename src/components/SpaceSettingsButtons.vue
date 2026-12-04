@@ -65,17 +65,17 @@ const toggleNewCardColorSettingsIsVisible = () => {
   state.newCardColorSettingsIsVisible = value
 }
 
-const shouldSnapToCard = computed({
+const cardShouldSnap = computed({
   get () {
-    return spaceStore.shouldSnapToCard
+    return spaceStore.cardShouldSnap
   },
   set (value) {
-    spaceStore.updateSpace({ shouldSnapToCard: value })
+    spaceStore.updateSpace({ cardShouldSnap: value })
   }
 })
-const toggleShouldSnapToCard = () => {
-  const value = shouldSnapToCard.value
-  shouldSnapToCard.value = !value
+const toggleCardShouldSnap = () => {
+  const value = cardShouldSnap.value
+  cardShouldSnap.value = !value
 }
 
 </script>
@@ -98,12 +98,12 @@ const toggleShouldSnapToCard = () => {
       .badge.small-badge.new-card-color-badge(:style="{ 'background-color': newCardColor }" title="New Card Color")
     //- toggle snap
     label.small-button.translucent-button(
-      :class="{active: shouldSnapToCard}"
-      @click.left.prevent="toggleShouldSnapToCard"
-      @keydown.stop.enter="toggleShouldSnapToCard"
+      :class="{active: cardShouldSnap}"
+      @click.left.prevent="toggleCardShouldSnap"
+      @keydown.stop.enter="toggleCardShouldSnap"
       title="Toggle Card Snap"
     )
-      input(type="checkbox" v-model="shouldSnapToCard")
+      input(type="checkbox" v-model="cardShouldSnap")
       span Snap
 
   NewCardColorSettings(:visible="state.newCardColorSettingsIsVisible" :defaultColor="state.defaultColor")
