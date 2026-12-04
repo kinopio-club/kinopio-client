@@ -2307,10 +2307,10 @@ export const useGlobalStore = defineStore('global', {
       }
       broadcastStore.update({ updates, action: 'removeFromRemoteBoxesSelected' })
     },
-    normalizeTriggerSonarPing (event) {
+    normalizeTriggerSonarPing (event, position) {
       const userStore = useUserStore()
       const broadcastStore = useBroadcastStore()
-      const ping = utils.cursorPositionInSpace(event)
+      const ping = utils.cursorPositionInSpace(event, position)
       ping.color = userStore.color
       this.triggerSonarPing(ping)
       broadcastStore.update({ updates: ping, action: 'triggerSonarPing' })

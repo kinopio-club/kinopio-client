@@ -200,7 +200,19 @@ const touchStart = (event) => {
     multiTouchAction = 'undo'
   } else if (touches === 3) {
     multiTouchAction = 'redo'
+  } else if (touches === 5) {
+    multiTouchAction = null
+    triggerSonarPing(event)
   }
+}
+const triggerSonarPing = (event) => {
+  if (!isTouchGestureFromSpace(event)) { return }
+  const center = touchesCenter(event.touches)
+  const position = {
+    x: center.x + window.scrollX,
+    y: center.y + window.scrollY
+  }
+  globalStore.normalizeTriggerSonarPing(event, position)
 }
 
 // touch move
