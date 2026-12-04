@@ -84,6 +84,7 @@ export const useUserStore = defineStore('user', {
     cardDetailsResizeWidth: null,
     cardDetailsIsBelowCard: false,
     shouldShowMinimap: true,
+    shouldPreventItemJiggle: false,
     affiliatePromoCode: null,
 
     // billing
