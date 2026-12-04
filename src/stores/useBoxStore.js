@@ -317,6 +317,7 @@ export const useBoxStore = defineStore('boxes', {
     },
     moveBoxes ({ endCursor, prevCursor, delta, endSpaceCursor, boxes }) {
       const globalStore = useGlobalStore()
+      const spaceStore = useSpaceStore()
       const connectionStore = useConnectionStore()
       const zoom = globalStore.getSpaceCounterZoomDecimal
       if ((!endCursor || !prevCursor) && !delta) { return }
@@ -351,7 +352,7 @@ export const useBoxStore = defineStore('boxes', {
       const itemIds = updates.map(update => update.id)
       connectionStore.updateConnectionPathsByItemIds(itemIds)
       const cursor = endSpaceCursor || endCursor
-      if (cursor) {
+      if (cursor && spaceStore.cardShouldSnap) {
         updates = updates.map(update => {
           update.itemType = 'box'
           return update
