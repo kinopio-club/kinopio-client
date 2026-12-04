@@ -833,6 +833,7 @@ export const useCardStore = defineStore('cards', {
      */
     moveCards ({ endCursor, prevCursor, delta, cards }) {
       const globalStore = useGlobalStore()
+      const spaceStore = useSpaceStore()
       const boxStore = useBoxStore()
       const listStore = useListStore()
       const zoom = globalStore.getSpaceCounterZoomDecimal
@@ -866,7 +867,9 @@ export const useCardStore = defineStore('cards', {
       globalStore.cardsWereDragged = true
       cards = cards.map(card => this.getCard(card.id))
       if (endCursor) {
-        boxStore.updateBoxSnapGuides({ items: cards, isChildren: true, cursor: endCursor })
+        if (spaceStore.cardShouldSnap) {
+          boxStore.updateBoxSnapGuides({ items: cards, isChildren: true, cursor: endCursor })
+        }
         this.updateCardSnapGuides({ items: cards, cursor: endCursor })
       }
       globalStore.updateItemSnapAlignGuides()
