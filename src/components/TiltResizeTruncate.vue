@@ -197,4 +197,10 @@ const isResizing = computed(() => {
       cursor ns-resize
       button
         cursor ns-resize
+
+// don't block checkbox left click
+.card > .bottom-button-wrap
+  pointer-events none
+  .inline-button-wrap
+    pointer-events all
 </style>
