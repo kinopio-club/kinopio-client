@@ -112,6 +112,19 @@ const lazyLoading = computed(() => {
     return 'lazy'
   }
 })
+const imageIsGif = computed(() => {
+  const url = state.imageUrl
+  if (!url) { return }
+  return url.includes('.gif')
+})
+const shouldAutoplayVideo = computed(() => !props.videoIsPaused)
+const videoPreload = computed(() => {
+  if (shouldAutoplayVideo.value) {
+    return 'auto'
+  } else {
+    return 'metadata'
+  }
+})
 
 // pause when item details dialog is visible
 
@@ -168,9 +181,8 @@ const playVideo = () => {
   element?.play()
 }
 
-// video frame
+// swap video frame
 // while the space is moving from touch, a video is hidden behind a still frame on a canvas, like a paused gif.
-// ios always gives a video its own compositing layer, which makes the zoomed space a full resolution layer that grows as the space zooms out, crashing ios safari while swiping
 const shouldShowVideoFrame = computed(() => {
   if (!props.video) { return }
   if (props.pendingUploadDataUrl) { return }
@@ -178,16 +190,12 @@ const shouldShowVideoFrame = computed(() => {
   return isTouching.value
 })
 // swapping between the video and its still frame keeps the one that's drawn until the other is ready, so the card doesn't blank for a frame.
-// the one being swapped to is positioned over the other one, which stays where it is
 let videoSwapId = 0
-// exact size, clientWidth and clientHeight are rounded
 const elementSize = (element) => {
   const style = getComputedStyle(element)
   return { width: style.width, height: style.height }
 }
-// on ios a newly shown or moved element can take a few frames to reach the screen, so hiding the one under it after only 2 animation frames
-// drew neither for a frame when zoomed out (on an iphone at 20% and 40%: most times after 2 frames, never after 100ms)
-const isOnScreen = () => new Promise(resolve => setTimeout(() => requestAnimationFrame(resolve), 100))
+const isOnScreen = () => new Promise(resolve => setTimeout(() => requestAnimationFrame(resolve), 100)) // wait to ensure swap is ready
 const videoHasDrawn = (video) => new Promise(resolve => {
   let isDone = false
   const done = () => {
@@ -264,33 +272,17 @@ watch(() => shouldShowVideoFrame.value, (value) => {
     hideVideoFrame()
   }
 })
-
-const shouldAutoplayVideo = computed(() => !props.videoIsPaused)
-const videoPreload = computed(() => {
-  if (shouldAutoplayVideo.value) {
-    return 'auto'
-  } else {
-    return 'metadata'
-  }
-})
 // use first frame of video as poster thumbnail
 const videoUrl = computed(() => {
   if (props.video.includes('#')) { return props.video }
   return `${props.video}#t=0.001`
 })
-// gif
-
 watch(() => isTouching.value, (value) => {
   if (value) {
     pause()
   } else {
     play()
   }
-})
-const imageIsGif = computed(() => {
-  const url = state.imageUrl
-  if (!url) { return }
-  return url.includes('.gif')
 })
 const updateIsPlaying = () => {
   // pause gifs and videos while the window or tab is inactive to reduce idle cpu and gpu use
@@ -316,8 +308,6 @@ const pauseGif = () => {
     image.style.opacity = 0
     return
   }
-  // laid out size. image.width is the gif's full size while its card is hidden offscreen, which made the paused canvas too big when the card came back into view.
-  // hidden or not loaded gifs are paused when their card is shown, see isVisibleInViewport
   const width = image.clientWidth
   const height = image.clientHeight
   if (!width || !height) { return } // not laid out yet
@@ -341,7 +331,6 @@ const pauseGif = () => {
   context.clearRect(0, 0, width, height)
   context.drawImage(image, 0, 0, width, height)
   canvas.style.position = 'absolute'
-  // the copied .image class has content-visibility auto, which safari can skip drawing for a frame after the canvas is inserted
   canvas.style.contentVisibility = 'visible'
   canvas.classList.remove('is-animated-gif')
   canvas.classList.add('pause')
@@ -496,19 +485,14 @@ img.image(
     content-visibility auto
     &.selected
       mix-blend-mode color-burn
-  // seperate compositing layer, so each gif frame redraws only the gif instead of repainting the space layer.
-  // not when zoomed out, because any layer inside the zoomed space makes ios safari rasterize the whole space at full resolution (~400MB at 30%), which crashes it
-  #space:not(.is-zoomed-out) & .image.is-animated-gif
+  .space:not(.is-zoomed-out) & .image.is-animated-gif
     will-change transform
   .video-frame
     max-width 100%
     height auto
-    // safari can skip drawing a newly inserted element with content-visibility auto for a frame
     content-visibility visible
-    // over the video, at its place, while swapping to the frame
     &.is-over-video
       position absolute
-  // over the frame, at its place, while swapping to the video
   video.is-over-frame
     position absolute
 </style>

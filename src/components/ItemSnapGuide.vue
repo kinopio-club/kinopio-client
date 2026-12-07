@@ -103,14 +103,11 @@ const updateRect = () => {
     state.rect = utils.boxElementDimensions(props.box)
   }
 }
-// measured when the guide is shown, not on mount, because every box has a snap guide
-// and measuring queries the whole document and clones the item (perf).
-// immediate because card snap guides are mounted when they're shown
 watch(() => snapGuideSide.value, (value) => {
   if (!value) { return }
   updateRect()
 }, { flush: 'pre', immediate: true })
-// card snap guides unmount when the guide goes away, before the snapStatus watcher can clear these
+
 onBeforeUnmount(() => {
   cancelWaitingAnimationFrame()
   if (!state.snapStatus) { return }

@@ -27,7 +27,6 @@ const report = (element, value, callback) => {
   callback(value)
 }
 // shown items are hidden after a delay, so an item that leaves the root margin and comes back while swiping isn't unmounted and remounted each time.
-// swiping quickly back and forth while zoomed out made that churn allocate faster than ios safari could collect it, crashing it
 const hideLater = (element, getCallback) => {
   pendingElements.delete(element)
   if (!reportedValues.get(element)) {

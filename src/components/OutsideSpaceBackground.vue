@@ -140,8 +140,6 @@ const updateBackgroundColor = () => {
   // save color
   globalStore.outsideSpaceBackgroundColor = backgroundColor
   updateMetaThemeColor(backgroundColor)
-  // the root background, instead of a fixed element under the space.
-  // a fixed element is a compositing layer, which overlaps the space and makes the zoomed space a full resolution layer, crashing ios safari when zoomed out
   document.documentElement.style.backgroundColor = backgroundColor
 }
 const shouldUpdate = () => {

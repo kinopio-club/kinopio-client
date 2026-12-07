@@ -183,7 +183,6 @@ const updateRipples = () => {
   })
   destroyRipples()
 }
-// only runs while there are ripples, an idle animation frame loop keeps the page from ever going idle
 const startRippleFrames = () => {
   if (rippleFrameId) { return }
   rippleFrameId = window.requestAnimationFrame(rippleFrame)

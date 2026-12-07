@@ -34,9 +34,7 @@ loader-blendmode = exclusion
   border-radius 100px
   background-color loader-background
   vertical-align middle
-  isolation isolate // groups the blended children without a compositing layer
-  // clips the animated children in safari, but makes a compositing layer.
-  // static loaders skip it, because a compositing layer in the zoomed space makes the whole space a full resolution layer
+  isolation isolate // groups the blended children without a compositing layer (perf)
   &:not(.static)
     transform translate3d( 0, 0, 0)
   &.small

@@ -30,10 +30,16 @@ const snapGuideCards = computed(() => {
   return cards.value.filter(card => ids.includes(card.id))
 })
 
+const classes = computed(() => {
+  return {
+    'is-resizing': globalStore.currentUserIsResizingCard,
+    'is-tilting': globalStore.currentUserIsTiltingCard
+  }
+})
 </script>
 
 <template lang="pug">
-.cards(:class="{ 'is-resizing': globalStore.currentUserIsResizingCard, 'is-tilting': globalStore.currentUserIsTiltingCard }")
+.cards(:class="classes")
   template(v-for="card in cards" :key="card.id")
     Card(:card="card")
   template(v-for="card in snapGuideCards" :key="card.id")
@@ -45,4 +51,9 @@ const snapGuideCards = computed(() => {
 </template>
 
 <style lang="stylus">
+.cards
+  &.is-resizing,
+  &.is-tilting
+    .card-wrap .card
+      outline none
 </style>

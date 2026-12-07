@@ -408,13 +408,14 @@ const cardWrapStyle = computed(() => {
     zIndex: z,
     pointerEvents
   }
-  // only a card stuck to the cursor reads the dragging state, else starting or ending a drag re-renders every card (perf)
-  const isStuck = stickyState.stickyTranslateX || stickyState.stickyTranslateY || stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd
-  if (!isStuck) {
+  // sticky
+  const isSticking = stickyState.stickyTranslateX || stickyState.stickyTranslateY || stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd
+  if (!isSticking) {
     styles.transform = 'translate(0, 0)'
   } else if (!globalStore.currentUserIsDraggingCard) {
     styles.transform = `translate(${stickyState.stickyTranslateX}, ${stickyState.stickyTranslateY})`
-    if (stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd) {
+    const shouldAnimate = stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd
+    if (shouldAnimate) {
       styles.transition = 'transform 0.1s ease-out' // matches stickyTransitionDuration
     }
   }
@@ -494,7 +495,6 @@ const addSizeClasses = (classes) => {
   return classes
 }
 const cardWrapClasses = computed(() => {
-  // is-resizing and is-tilting are classes on the parent .cards, else starting or ending a resize re-renders every card (perf)
   let classes = {
     'is-hidden-by-opacity': isHiddenByCommentFilter.value,
     jiggle: shouldJiggle.value
@@ -521,8 +521,6 @@ const cardClasses = computed(() => {
   classes = addSizeClasses(classes)
   return classes
 })
-// always a boolean, because cardWrapClasses returns a new object when this changes from false to undefined,
-// which re-rendered every card when selecting, deselecting, box selecting, or snap aligning (perf)
 const shouldJiggle = computed(() => {
   if (globalStore.shouldSnapAlign) { return false }
   if (userStore.shouldPreventJiggle) { return false }
@@ -539,7 +537,6 @@ const updateStylesWithWidth = (styles) => {
   const cardHasUrlsOrMedia = cardHasMedia.value || Boolean(state.urls.length)
   let cardMaxWidth = resizeWidth.value || props.card.maxWidth || userStore.cardSettingsCardWrapWidth || consts.normalCardWrapWidth
   let cardWidth = resizeWidth.value
-  // shouldSnapAlign is read last, so only the card being resized depends on it, else toggling it re-renders every card (perf)
   if (currentCardIsBeingResized.value && cardWidth && globalStore.shouldSnapAlign) {
     cardMaxWidth = utils.roundToNearest(cardMaxWidth)
     cardWidth = utils.roundToNearest(cardWidth)
@@ -620,7 +617,6 @@ const tiltResizeIsVisible = computed(() => {
   if (!canEditSpace.value) { return }
   if (!canEditCard.value) { return }
   if (cardPendingUpload.value || remoteCardPendingUpload.value) { return }
-  // on mobile, resize handlers get in the way of touching when zoomed out
   if (globalStore.isTouchDevice || utils.isMobile()) {
     if (globalStore.spaceZoomPercent < 100) { return }
   }
@@ -1641,16 +1637,17 @@ const userDetailsIsUser = computed(() => {
 
 // is visible in viewport, perf, should render
 
-// the observer watches a target sized from the card's saved dimensions, not the card itself,
-// because a rendered card can be a different size than its hidden placeholder (comment cards ignore resizeWidth, media cards are 0 tall while loading).
-// Near the root margin edge that difference flips the card between visible and hidden every frame
 const observerTargetStyle = computed(() => {
   const width = props.card.width || props.card.resizeWidth
   const height = props.card.height
-  return {
-    width: width ? `${width}px` : undefined,
-    height: height ? `${height}px` : undefined
+  const styles = {}
+  if (width) {
+    styles.width = `${width}px`
   }
+  if (height) {
+    styles.height = `${height}px`
+  }
+  return styles
 })
 useViewportObserver('cards', observerTarget, (isIntersecting) => {
   state.isVisibleInViewport = isIntersecting
@@ -1901,8 +1898,6 @@ const containingBoxes = computed(() => {
   if (!shouldCheckContainingBoxes()) { return }
   return boxStore.getAllBoxes.filter(cardIsInBox)
 })
-// only checks the checked boxes (usually none), instead of every box's position,
-// which made every card depend on every box, and recompute while any box moved (perf)
 const isInCheckedBox = computed(() => {
   const checkedBoxes = boxStore.getBoxesIsChecked
   if (!checkedBoxes.length) { return false }
@@ -2013,7 +2008,6 @@ const toggleVideoIsPaused = () => {
       img(src="@/assets/anon-avatar.svg")
 
     .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
-    //- these child components are only mounted when they show something, because every card has them (memory)
     Frames(v-if="card.frameId" :item="card")
 
     //- Connector, positioned over .card-content-wrap margins
@@ -2048,8 +2042,6 @@ const toggleVideoIsPaused = () => {
     TiltResizeTruncate(v-if="tiltResizeIsVisible" :card="card" :isInList="isInList")
 
     //- Content
-    //- names, votes and previews are only mounted while the card is rendered (perf, each card's components cost js heap even while hidden).
-    //- media, audio and the connector stay mounted to keep their state, and the card's saved width and height don't depend on them
     span.card-content-wrap(:style="cardContentWrapStyles" :class="cardContentWrapClasses")
       //- Comment
       .card-comment(v-if="isComment && shouldRender")
@@ -2230,10 +2222,6 @@ const toggleVideoIsPaused = () => {
   max-width var(--card-width)
   -webkit-touch-callout none
   transition opacity 0.2s // same as consts.itemSnapGuideWaitingDuration ms
-  .cards.is-resizing &,
-  .cards.is-tilting &
-    *
-      outline none
   .card
     border-radius var(--entity-radius)
     user-select none
@@ -2288,9 +2276,8 @@ const toggleVideoIsPaused = () => {
             border-top-left-radius var(--entity-radius)
             border-top-right-radius var(--entity-radius)
             transform translateX(-4px)
-      // doesn't scroll while touch scrolling or pinch zooming zoomed out, because a scrolling box is a compositing layer, and any layer inside the zoomed space
-      // makes ios safari rasterize the whole space at full resolution (~400MB at 30%), which crashes it while swiping
-      #space.is-zoomed-out.is-touching &
+      // doesn't scroll while touch scrolling or pinch zooming zoomed out, because a scrolling box is a compositing layer (perf)
+      .space.is-zoomed-out.is-touching &
         overflow-y hidden
         .card-buttons-wrap
           position relative

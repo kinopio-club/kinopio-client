@@ -392,8 +392,6 @@ const endPinchZoom = () => {
 
 // momentum, after panning
 
-// runs before Space's touchend sets isTouchScrolling to false (this is its child, so its listener is added first),
-// so getIsTouchMoving stays true from panning into momentum
 const checkIfShouldStartMomentum = (event) => {
   if (event.touches.length) { return }
   const idleTime = touchGesture && event.timeStamp - touchGesture.timeStamp

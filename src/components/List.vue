@@ -643,7 +643,6 @@ const addCard = async (event, shouldAppend) => {
 const resizeIsVisible = computed(() => {
   if (!canEditSpace.value) { return }
   if (userStore.getUserIsCommentOnly) { return }
-  // on mobile, resize handlers get in the way of touching when zoomed out
   if (globalStore.isTouchDevice || utils.isMobile()) {
     if (globalStore.spaceZoomPercent < 100) { return }
   }

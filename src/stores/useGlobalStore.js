@@ -384,7 +384,6 @@ export const useGlobalStore = defineStore('global', {
     getIsTouchDevice () {
       return this.isTouchDevice || utils.isMobile() || consts.isSecureAppContext
     },
-    // the space is moving from touch: panning, pinch zooming, or momentum after panning
     getIsTouchMoving () {
       return this.isTouchScrolling || this.isPinchZooming || this.isMomentumScrolling
     },
