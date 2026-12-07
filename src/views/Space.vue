@@ -243,7 +243,8 @@ onBeforeUnmount(() => {
 const state = reactive({
   startCursor: {},
   currentInteractingItem: null,
-  minimapIsPanningReady: false
+  minimapIsPanningReady: false,
+  minimapIsPanningViewport: false
 })
 
 const unlockedCards = computed(() => cardStore.getCardsIsNotLocked)
@@ -818,17 +819,21 @@ const showMultipleSelectedActions = (event) => {
 
 // minimap
 
-watch(() => isPanning.value, (value) => {
+const minimapShouldExpand = computed(() => isPanning.value || state.minimapIsPanningViewport)
+watch(() => minimapShouldExpand.value, (value) => {
   clearTimeout(minimapPanningTimer)
   if (!value) {
     state.minimapIsPanningReady = false
     return
   }
-  // delay expanding so a quick right click (sonar ping) doesn't flash the minimap
+  // delay expanding so a quick right click (sonar ping) or minimap click doesn't flash the minimap
   minimapPanningTimer = setTimeout(() => {
-    state.minimapIsPanningReady = isPanning.value
+    state.minimapIsPanningReady = minimapShouldExpand.value
   }, minimapPanningDelay)
 })
+const updateMinimapIsPanningViewport = (value) => {
+  state.minimapIsPanningViewport = value
+}
 const minimapIsExpanded = computed(() => isPanningReady.value || state.minimapIsPanningReady)
 const minimapIsVisible = computed(() => {
   if (globalStore.shouldExplicitlyHideFooter) { return }
@@ -1305,7 +1310,7 @@ const shouldPrevent = computed(() => {
   TagDetails
   UserDetails
   #space-minimap.minimap-canvas-wrap(v-if="minimapIsVisible")
-    MinimapCanvas(:visible="true" :size="minimapSize" :preventAnimation="!minimapIsExpanded")
+    MinimapCanvas(:visible="true" :size="minimapSize" :preventAnimation="!minimapIsExpanded" @updateIsPanningViewport="updateMinimapIsPanningViewport")
   //- handlers
   WindowHistoryHandler
   KeyboardShortcutsHandler
