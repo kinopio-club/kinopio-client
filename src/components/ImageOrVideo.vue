@@ -66,11 +66,14 @@ const state = reactive({
   videoIsHidden: false,
   videoFrameIsOverVideo: false,
   videoIsOverFrame: false,
+  videoIsUnloaded: false,
+  videoIsLoading: false,
   videoFrameOverlaySize: null,
   videoOverlayStyle: null
 })
 
 const isTouching = computed(() => globalStore.getIsTouchMoving)
+const isZoomedOut = computed(() => globalStore.getSpaceZoomDecimal < consts.mediaZoomLevels[1])
 
 watch(() => props.image, (url) => {
   if (!url && !props.pendingUploadDataUrl) {
@@ -187,7 +190,7 @@ const shouldShowVideoFrame = computed(() => {
   if (!props.video) { return }
   if (props.pendingUploadDataUrl) { return }
   if (globalStore.disableViewportOptimizations) { return }
-  return isTouching.value
+  return isTouching.value || isZoomedOut.value
 })
 // swapping between the video and its still frame keeps the one that's drawn until the other is ready, so the card doesn't blank for a frame.
 let videoSwapId = 0
@@ -208,6 +211,20 @@ const videoHasDrawn = (video) => new Promise(resolve => {
   const timer = setTimeout(done, 300)
   video.requestVideoFrameCallback?.(done)
 })
+const videoHasLoaded = (video) => new Promise(resolve => {
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+    resolve()
+    return
+  }
+  video.addEventListener('loadeddata', resolve, { once: true })
+  video.addEventListener('error', resolve, { once: true })
+})
+const unloadVideoIfZoomedOut = () => {
+  if (!isZoomedOut.value) { return }
+  if (!state.videoIsHidden) { return }
+  state.videoIsUnloaded = true
+}
+watch(() => isZoomedOut.value, unloadVideoIfZoomedOut)
 const showVideoFrame = async () => {
   const swapId = ++videoSwapId // cancels a pending hide
   const video = videoElement.value
@@ -216,10 +233,15 @@ const showVideoFrame = async () => {
   if (state.videoIsOverFrame) {
     state.videoIsOverFrame = false
     state.videoOverlayStyle = null
+    state.videoIsLoading = false
     state.videoIsHidden = true
+    unloadVideoIfZoomedOut()
     return
   }
-  if (state.videoIsHidden) { return }
+  if (state.videoIsHidden) {
+    unloadVideoIfZoomedOut()
+    return
+  }
   // needs a decoded frame, see handleVideoLoadedData
   if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return }
   state.videoFrameOverlaySize = elementSize(video)
@@ -237,10 +259,17 @@ const showVideoFrame = async () => {
   state.videoIsHidden = true
   state.videoFrameIsOverVideo = false
   state.videoFrameOverlaySize = null
+  unloadVideoIfZoomedOut()
 }
 const hideVideoFrame = async () => {
   const swapId = ++videoSwapId // cancels a pending show
   if (!state.videoFrameIsMounted) { return }
+  const isReloading = state.videoIsUnloaded
+  if (isReloading) {
+    state.videoIsUnloaded = false
+    await nextTick()
+    if (swapId !== videoSwapId) { return }
+  }
   const video = videoElement.value
   const canvas = videoFrameElement.value
   // the video is shown over the frame, which stays drawn under it until the video is on screen
@@ -249,7 +278,11 @@ const hideVideoFrame = async () => {
     // absolute positioned at where it would be in flow, after the frame, so moved up over it
     state.videoOverlayStyle = { ...size, marginTop: `-${size.height}` }
     state.videoIsOverFrame = true
+    state.videoIsLoading = isReloading
     state.videoIsHidden = false
+    await videoHasLoaded(video)
+    if (swapId !== videoSwapId) { return }
+    state.videoIsLoading = false
     await videoHasDrawn(video)
     await isOnScreen()
   }
@@ -456,9 +489,27 @@ const handleError = (event) => {
 
 <template lang="pug">
 //- Video
-canvas.video-frame(v-if="state.videoFrameIsMounted" ref="videoFrameElement" :class="{selected: isSelectedOrDragging, 'is-over-video': state.videoFrameIsOverVideo}" :style="state.videoFrameOverlaySize")
+canvas.video-frame(
+  v-if="state.videoFrameIsMounted"
+  ref="videoFrameElement"
+  :class="{selected: isSelectedOrDragging, 'is-over-video': state.videoFrameIsOverVideo}"
+  :style="state.videoFrameOverlaySize"
+)
 //- hidden instead of unmounted behind the still frame, so it keeps its place and isn't reloaded on every swipe. a hidden video isn't a compositing layer
-video(v-if="props.video" v-show="!state.videoIsHidden" :autoplay="shouldAutoplayVideo" :preload="videoPreload" loop muted playsinline :key="props.video" :class="{selected: isSelectedOrDragging, 'is-over-frame': state.videoIsOverFrame}" :style="state.videoOverlayStyle" @canplay="handleSuccess" @loadeddata="handleVideoLoadedData" ref="videoElement" @load="handleSuccess")
+video(
+  v-if="props.video && !state.videoIsUnloaded"
+  v-show="!state.videoIsHidden"
+  ref="videoElement"
+  :autoplay="shouldAutoplayVideo"
+  :preload="videoPreload"
+  loop muted playsinline
+  :key="props.video"
+  :class="{selected: isSelectedOrDragging, 'is-over-frame': state.videoIsOverFrame, 'is-loading': state.videoIsLoading}"
+  :style="state.videoOverlayStyle"
+  @canplay="handleSuccess"
+  @loadeddata="handleVideoLoadedData"
+  @load="handleSuccess"
+)
   source(:src="videoUrl")
 //- Image
 img.image(
@@ -495,4 +546,6 @@ img.image(
       position absolute
   video.is-over-frame
     position absolute
+  video.is-loading
+    opacity 0
 </style>
