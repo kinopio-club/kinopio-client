@@ -244,7 +244,8 @@ const state = reactive({
   startCursor: {},
   currentInteractingItem: null,
   minimapIsPanningReady: false,
-  minimapIsPanningViewport: false
+  minimapIsPanningViewport: false,
+  minimapIsHovered: false
 })
 
 const unlockedCards = computed(() => cardStore.getCardsIsNotLocked)
@@ -819,7 +820,10 @@ const showMultipleSelectedActions = (event) => {
 
 // minimap
 
-const minimapShouldExpand = computed(() => isPanning.value || state.minimapIsPanningViewport)
+const minimapShouldExpand = computed(() => {
+  const isHovered = state.minimapIsHovered && userStore.shouldShowMinimap
+  return isPanning.value || state.minimapIsPanningViewport || isHovered
+})
 watch(() => minimapShouldExpand.value, (value) => {
   clearTimeout(minimapPanningTimer)
   if (!value) {
@@ -834,10 +838,18 @@ watch(() => minimapShouldExpand.value, (value) => {
 const updateMinimapIsPanningViewport = (value) => {
   state.minimapIsPanningViewport = value
 }
+const updateMinimapIsHovered = (event, value) => {
+  if (event.pointerType !== 'mouse') { return }
+  state.minimapIsHovered = value
+}
 const minimapIsExpanded = computed(() => isPanningReady.value || state.minimapIsPanningReady)
 const minimapIsVisible = computed(() => {
   if (globalStore.shouldExplicitlyHideFooter) { return }
   return userStore.shouldShowMinimap || minimapIsExpanded.value
+})
+watch(() => minimapIsVisible.value, (value) => {
+  if (value) { return }
+  state.minimapIsHovered = false
 })
 const minimapSize = computed(() => {
   if (minimapIsExpanded.value) {
@@ -1309,7 +1321,7 @@ const shouldPrevent = computed(() => {
   Footer
   TagDetails
   UserDetails
-  #space-minimap.minimap-canvas-wrap(v-if="minimapIsVisible")
+  #space-minimap.minimap-canvas-wrap(v-if="minimapIsVisible" @pointerenter="updateMinimapIsHovered($event, true)" @pointerleave="updateMinimapIsHovered($event, false)")
     MinimapCanvas(:visible="true" :size="minimapSize" :preventAnimation="!minimapIsExpanded" @updateIsPanningViewport="updateMinimapIsPanningViewport")
   //- handlers
   WindowHistoryHandler
