@@ -515,7 +515,12 @@ export const useHistoryStore = defineStore('history', {
       }
       this.shouldPreventPatchUpdates = true
       const index = this.pointer - 1
-      const patch = this.patches[index]
+      // recreate lists before restoring list cards
+      const patch = [...this.patches[index]].sort((a, b) => {
+        const aIsListRemoved = a.action === 'listRemoved'
+        const bIsListRemoved = b.action === 'listRemoved'
+        return Number(bIsListRemoved) - Number(aIsListRemoved)
+      })
       for (const item of patch) {
         console.info('⏪ undo', item, { pointer: this.pointer, totalPatches: this.patches.length })
         const { action } = item
