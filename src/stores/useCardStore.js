@@ -808,6 +808,7 @@ export const useCardStore = defineStore('cards', {
       cardIds = cardIds.filter(id => Boolean(id))
       const updates = cardIds.map(id => {
         const card = this.getCard(id)
+        if (!card) { return }
         /** @type {CardUpdate} */
         const update = {
           id,

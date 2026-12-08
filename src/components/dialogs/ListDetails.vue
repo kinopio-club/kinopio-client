@@ -30,7 +30,8 @@ const { addOnscreenKeyboardListener, removeOnscreenKeyboardListener } = useOnscr
 
 const state = reactive({
   colorPickerIsVisible: false,
-  itemTipsIsVisible: false
+  itemTipsIsVisible: false,
+  removeOptionsIsVisible: false
 })
 
 let prevList
@@ -44,6 +45,7 @@ const visible = computed(() => utils.objectHasKeys(currentList.value))
 watch(() => visible.value, async (value, prevValue) => {
   await nextTick()
   if (value) {
+    state.removeOptionsIsVisible = false
     closeDialogs()
     broadcastShowListDetails()
     scrollIntoViewAndFocus()
@@ -235,9 +237,20 @@ const isThemeDarkAndUserColorLight = computed(() => {
 
 // remove
 
+const toggleRemoveOptionsIsVisible = () => {
+  const value = !state.removeOptionsIsVisible
+  closeDialogs()
+  state.removeOptionsIsVisible = value
+}
 const removeList = () => {
   listStore.removeList(currentList.value.id)
   globalStore.closeAllDialogs()
+}
+const removeListAndCards = async () => {
+  const cards = cardStore.getCardsByList(currentList.value.id)
+  const cardIds = cards.map(card => card.id)
+  await cardStore.removeCards(cardIds)
+  removeList()
 }
 
 // tips
@@ -292,9 +305,18 @@ dialog.narrow.link-details(v-if="visible" :open="visible" :style="styles" @click
     template(v-if="canEditSpace")
       .row
         //- remove
-        .button-wrap(v-if="canEditSpace")
+        .segmented-buttons(v-if="canEditSpace")
           button.danger(@click.left="removeList" title="Remove List")
             img.icon(src="@/assets/remove.svg")
+          button.danger(@click.left="toggleRemoveOptionsIsVisible" :class="{active: state.removeOptionsIsVisible}")
+            img.icon.down-arrow(src="@/assets/down-arrow.svg")
+
+      //- remove options
+      section.subsection(v-if="state.removeOptionsIsVisible")
+        .row
+          button.danger(@click="removeListAndCards")
+            img.icon(src="@/assets/remove.svg")
+            span Remove List and Cards
 
       ListActions(
         :visible="true"
