@@ -61,6 +61,7 @@ export const useGlobalStore = defineStore('global', {
     spaceZoomPercent: consts.spaceZoom.default,
     spaceZoomOffset: { x: 0, y: 0 }, // above and left outside space
     isPinchZooming: false,
+    isMultiTouchGesture: false,
     isTouchScrolling: false,
     isMomentumScrolling: false, // after a touch pan, until the momentum stops
 

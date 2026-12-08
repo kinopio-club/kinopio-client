@@ -2,7 +2,7 @@
 title: Card Images
 description: Adding images, files, video, audio, embeds, and codeblocks to cards
 category: Basics
-updated: 2026-09-03
+updated: 2026-12-07
 
 image: https://updates.kinopio.club/pages/help/posts/adding-images-to-cards/card-details.webp
 ---
@@ -44,6 +44,8 @@ Animated gifs and short silent mp4s work the same way.
 <video class="small" autoplay loop muted playsinline>
   <source src="https://updates.kinopio.club/pages/help/posts/adding-images-to-cards/animated.mp4">
 </video>
+
+(For performance reasons, gifs and videos pause while you're scrolling or pinch zooming on a touch device.)
 
 ## Embeds
 
