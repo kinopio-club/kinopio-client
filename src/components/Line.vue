@@ -192,7 +192,7 @@ const endLineInfoInteraction = (event) => {
 }
 const endLineInfoInteractionTouch = (event) => {
   cancelLocking()
-  if (utils.touchIsNearPosition(event, touchPosition)) {
+  if (globalStore.touchIsTap(event, touchPosition)) {
     endLineInfoInteraction(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard
@@ -260,7 +260,7 @@ const lockingAnimationFrame = (timestamp) => {
     notifyPressAndHoldToDrag()
     cancelLockingAnimationFrame()
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   }
   if (state.isLocking && percentComplete <= 1) {

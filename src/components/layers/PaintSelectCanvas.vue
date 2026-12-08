@@ -729,7 +729,7 @@ const lockingAnimationFrame = (timestamp) => {
   if (!cursorsAreClose) {
     currentUserIsLocking = false
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     currentUserIsLocking = false
     shouldCancelLocking = false
   }

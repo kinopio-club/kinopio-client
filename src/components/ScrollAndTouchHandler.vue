@@ -182,7 +182,6 @@ const touchStart = (event) => {
   // still moving until the touch ends, so a quick swipe after a swipe doesn't flip isMomentumScrolling off and on
   cancelMomentum({ isStillMoving: true })
   updateTouchGesture(event)
-  // stays true until every finger lifts, so the last finger up is still part of the multi-touch gesture
   globalStore.isMultiTouchGesture = Boolean(utils.isMultiTouch(event))
   shouldCancelUndo = false
   if (!utils.isMultiTouch(event)) {

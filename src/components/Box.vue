@@ -532,7 +532,7 @@ const lockingAnimationFrame = (timestamp) => {
     notifyPressAndHoldToDrag()
     cancelLockingAnimationFrame()
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   }
   if (state.isLocking && percentComplete <= 1) {
@@ -579,7 +579,7 @@ const updateCurrentTouchPosition = (event) => {
 const endBoxInfoInteractionTouch = (event) => {
   cancelLocking()
   if (event.target.closest('.connector')) { return } // connector handles its own touch locking
-  if (utils.touchIsNearPosition(event, touchPosition)) {
+  if (globalStore.touchIsTap(event, touchPosition)) {
     endBoxInfoInteraction(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard

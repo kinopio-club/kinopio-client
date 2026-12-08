@@ -372,7 +372,7 @@ const lockingAnimationFrame = (timestamp) => {
     notifyPressAndHoldToDrag()
     cancelLockingAnimationFrame()
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   }
   if (state.isLocking && percentComplete <= 1) {
@@ -414,7 +414,7 @@ const updateCurrentTouchPosition = (event) => {
 }
 const endInteractionTouch = (event) => {
   cancelLocking()
-  if (utils.touchIsNearPosition(event, touchPosition)) {
+  if (globalStore.touchIsTap(event, touchPosition)) {
     toggleConnectionDetails(event)
   }
   stopDragging()

@@ -546,6 +546,10 @@ export const useGlobalStore = defineStore('global', {
         spaceId
       }
     },
+    touchIsTap (event, touchStartPosition) {
+      if (this.isMultiTouchGesture) { return }
+      return utils.touchIsNearPosition(event, touchStartPosition)
+    },
     updateSpaceBorderRadiusStyles (styles) {
       const isZoomed = this.spaceZoomPercent !== consts.spaceZoom.default
       const isMobile = consts.isSecureAppContext || utils.isMobile()

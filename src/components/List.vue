@@ -369,7 +369,7 @@ const lockingAnimationFrame = (timestamp) => {
     notifyPressAndHoldToDrag()
     cancelLockingAnimationFrame()
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   }
   if (state.isLocking && percentComplete <= 1) {
@@ -416,7 +416,7 @@ const updateCurrentTouchPosition = (event) => {
 const endListInfoInteractionTouch = (event) => {
   cancelLocking()
   if (event.target.closest('.connector')) { return } // connector handles its own touch locking
-  if (utils.touchIsNearPosition(event, touchPosition)) {
+  if (globalStore.touchIsTap(event, touchPosition)) {
     endListInfoInteraction(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard
@@ -571,7 +571,7 @@ const buttonClasses = computed(() => {
 const listWasDraggedFromButton = (event) => {
   if (!event) { return }
   if (event.type === 'touchend') {
-    return !utils.touchIsNearPosition(event, touchPosition)
+    return !globalStore.touchIsTap(event, touchPosition)
   }
   return state.preventDraggedButtonFromToggling
 }

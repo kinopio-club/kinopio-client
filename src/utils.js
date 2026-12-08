@@ -513,8 +513,6 @@ export default {
     }
     return this.isBetween(xRange) && this.isBetween(yRange)
   },
-  // a touch that moves less than touchBlur is a tap, not a pan or drag
-  // in viewport px, not scaled by zoom, because finger wobble on screen doesn't change with zoom
   touchIsNearPosition (event, position) {
     if (!position) { return }
     const currentPosition = this.cursorPositionInViewport(event)

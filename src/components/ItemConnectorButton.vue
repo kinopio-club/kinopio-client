@@ -382,7 +382,7 @@ const lockingAnimationFrame = (timestamp) => {
   }
   const elaspedTime = timestamp - lockingStartTime
   const percentComplete = (elaspedTime / lockingDuration) // between 0 and 1
-  if (shouldCancelLocking || !state.isLocking || globalStore.isPinchZooming) {
+  if (shouldCancelLocking || !state.isLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   } else if (percentComplete <= 1) {
     const percentRemaining = Math.abs(percentComplete - 1)

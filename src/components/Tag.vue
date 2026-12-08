@@ -27,8 +27,7 @@ const touchStartTag = (event) => {
 }
 const touchEndTag = (event) => {
   if (globalStore.preventDraggedCardFromShowingDetails) { return }
-  if (globalStore.isMultiTouchGesture) { return }
-  if (!utils.touchIsNearPosition(event, touchStartPosition)) { return }
+  if (!globalStore.touchIsTap(event, touchStartPosition)) { return }
   clickTag(event)
 }
 </script>
