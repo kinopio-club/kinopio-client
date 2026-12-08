@@ -246,6 +246,11 @@ const handleMouseLeaveUrlButton = () => {
   if (globalStore.currentUserIsDraggingCard) { return }
   globalStore.currentUserIsHoveringOverButtonCardId = ''
 }
+let touchStartPosition
+const handleTouchStart = (event) => {
+  touchStartPosition = utils.cursorPositionInViewport(event)
+  enableIsActive()
+}
 const handleTouchMove = () => {
   globalStore.preventDraggedCardFromShowingDetails = true
   disableIsActive()
@@ -256,6 +261,7 @@ const openUrl = async (event, url) => {
   if (userIsConnecting) { return }
   state.isActive = false
   if (globalStore.isTouchScrolling) { return }
+  if (event?.type === 'touchend' && !globalStore.touchIsTap(event, touchStartPosition)) { return }
   globalStore.clearAllInteractingWithAndSelected()
   if (globalStore.currentUserIsDraggingConnectionIdLabel) { return }
   if (globalStore.preventDraggedCardFromShowingDetails) { return }
@@ -299,7 +305,7 @@ const openUrl = async (event, url) => {
     @mouseenter="handleMouseEnterUrlButton"
     @mouseleave="handleMouseLeaveUrlButton"
     @mousedown.left="enableIsActive"
-    @touchstart="enableIsActive"
+    @touchstart="handleTouchStart"
     @click.stop.prevent
     @mouseup.left="openUrl($event, previewUrl)"
     @touchmove="handleTouchMove"

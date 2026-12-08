@@ -760,6 +760,7 @@ const webUrl = computed(() => {
   }
 })
 const openUrl = async (event, url) => {
+  if (event?.type === 'touchend' && !globalStore.touchIsTap(event, touchPosition)) { return }
   if (event) {
     if (event.metaKey || event.ctrlKey) {
       await nextTick()

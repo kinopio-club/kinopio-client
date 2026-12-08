@@ -62,6 +62,7 @@ export const useGlobalStore = defineStore('global', {
     spaceZoomOffset: { x: 0, y: 0 }, // above and left outside space
     isPinchZooming: false,
     isMultiTouchGesture: false,
+    touchIsStoppingMomentum: false,
     isTouchScrolling: false,
     isMomentumScrolling: false, // after a touch pan, until the momentum stops
 
@@ -548,6 +549,7 @@ export const useGlobalStore = defineStore('global', {
     },
     touchIsTap (event, touchStartPosition) {
       if (this.isMultiTouchGesture) { return }
+      if (this.touchIsStoppingMomentum) { return }
       return utils.touchIsNearPosition(event, touchStartPosition)
     },
     updateSpaceBorderRadiusStyles (styles) {

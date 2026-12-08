@@ -179,6 +179,10 @@ const touchStart = (event) => {
   if (momentumTimer) {
     globalStore.shouldAddCard = false
   }
+  const isNewGesture = event.touches.length === event.changedTouches.length
+  if (isNewGesture) {
+    globalStore.touchIsStoppingMomentum = Boolean(momentumTimer)
+  }
   // still moving until the touch ends, so a quick swipe after a swipe doesn't flip isMomentumScrolling off and on
   cancelMomentum({ isStillMoving: true })
   updateTouchGesture(event)
