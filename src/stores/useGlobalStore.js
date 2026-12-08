@@ -61,7 +61,10 @@ export const useGlobalStore = defineStore('global', {
     spaceZoomPercent: consts.spaceZoom.default,
     spaceZoomOffset: { x: 0, y: 0 }, // above and left outside space
     isPinchZooming: false,
+    isMultiTouchGesture: false,
+    touchIsStoppingMomentum: false,
     isTouchScrolling: false,
+    isMomentumScrolling: false, // after a touch pan, until the momentum stops
 
     // community spaces
     exploreSpaces: [],
@@ -86,6 +89,7 @@ export const useGlobalStore = defineStore('global', {
     currentUserIsDrawingConnection: false,
     currentUserIsPaintSelecting: false,
     currentUserIsPaintSelectingLocked: false,
+    currentUserIsConnectingLocked: false,
     currentUserIsDraggingCard: false,
     currentUserIsDraggingDuplicateItem: false,
     currentUserIsHoveringOverConnectionId: '',
@@ -382,6 +386,9 @@ export const useGlobalStore = defineStore('global', {
     getIsTouchDevice () {
       return this.isTouchDevice || utils.isMobile() || consts.isSecureAppContext
     },
+    getIsTouchMoving () {
+      return this.isTouchScrolling || this.isPinchZooming || this.isMomentumScrolling
+    },
     getZoomTransform () {
       const zoom = this.getSpaceZoomDecimal
       const offset = this.spaceZoomOffset
@@ -395,6 +402,14 @@ export const useGlobalStore = defineStore('global', {
         this.currentUserIsDraggingBox ||
         this.currentUserIsDraggingList ||
         this.currentUserIsDraggingMultipleSelectedActionsDialog
+      )
+    },
+    getIsDraggingItem () {
+      return (
+        this.currentUserIsDraggingCard ||
+        this.currentUserIsDraggingBox ||
+        this.currentUserIsDraggingList ||
+        this.currentUserIsDraggingLine
       )
     },
     getIsInteractingWithConnection () {
@@ -532,6 +547,11 @@ export const useGlobalStore = defineStore('global', {
         spaceId
       }
     },
+    touchIsTap (event, touchStartPosition) {
+      if (this.isMultiTouchGesture) { return }
+      if (this.touchIsStoppingMomentum) { return }
+      return utils.touchIsNearPosition(event, touchStartPosition)
+    },
     updateSpaceBorderRadiusStyles (styles) {
       const isZoomed = this.spaceZoomPercent !== consts.spaceZoom.default
       const isMobile = consts.isSecureAppContext || utils.isMobile()
@@ -629,6 +649,7 @@ export const useGlobalStore = defineStore('global', {
     triggerExploreIsVisible () {},
     triggerDrawConnectionFrame (event) {},
     triggerCancelLocking () {},
+    triggerEndDraggingItems (event) {},
     triggerUpdateOtherCard (cardId) {},
     triggerCloseChildDialogs () {},
     triggerOfflineIsVisible () {},
@@ -856,6 +877,8 @@ export const useGlobalStore = defineStore('global', {
       this.currentUserIsDrawingConnection = value
       if (value) {
         postMessage.sendHaptics({ name: 'mediumImpact' })
+      } else {
+        this.currentUserIsConnectingLocked = false
       }
     },
     updateRemoteCurrentConnection (updates) {
@@ -2290,10 +2313,10 @@ export const useGlobalStore = defineStore('global', {
       }
       broadcastStore.update({ updates, action: 'removeFromRemoteBoxesSelected' })
     },
-    normalizeTriggerSonarPing (event) {
+    normalizeTriggerSonarPing (event, position) {
       const userStore = useUserStore()
       const broadcastStore = useBroadcastStore()
-      const ping = utils.cursorPositionInSpace(event)
+      const ping = utils.cursorPositionInSpace(event, position)
       ping.color = userStore.color
       this.triggerSonarPing(ping)
       broadcastStore.update({ updates: ping, action: 'triggerSonarPing' })

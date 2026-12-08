@@ -158,12 +158,6 @@ const triggerHideTouchInterface = () => {
   if (!globalStore.currentUserIsPaintSelectingLocked) { return }
   globalStore.triggerHideTouchInterface()
 }
-const isCanvasScope = (event) => {
-  const fromDialog = event.target.closest('dialog')
-  if (fromDialog) { return }
-  const tagName = event.target.tagName
-  return tagName === 'CANVAS'
-}
 
 // current user
 
@@ -512,7 +506,7 @@ const createPaintingCircles = (event) => {
 }
 const startPainting = (event) => {
   if (globalStore.getToolbarIsDrawing) { return }
-  if (!isCanvasScope(event)) { return }
+  if (!utils.isSpaceBackgroundEvent(event)) { return }
   if (isPanning.value) { return }
   if (isBoxSelecting.value) { return }
   if (globalStore.isPinchZooming) { return }
@@ -735,7 +729,7 @@ const lockingAnimationFrame = (timestamp) => {
   if (!cursorsAreClose) {
     currentUserIsLocking = false
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     currentUserIsLocking = false
     shouldCancelLocking = false
   }

@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, watch, ref, nextTick } from 'vue'
+import { reactive, computed, watch, ref, nextTick, onBeforeUnmount } from 'vue'
 
 import { useConnectionStore } from '@/stores/useConnectionStore'
 import { useCardStore } from '@/stores/useCardStore'
@@ -12,6 +12,7 @@ import { useThemeStore } from '@/stores/useThemeStore'
 import { useStoreAction } from '@/composables/useStoreAction.js'
 
 import utils from '@/utils.js'
+import postMessage from '@/postMessage.js'
 import last from 'lodash-es/last'
 
 const globalStore = useGlobalStore()
@@ -28,7 +29,21 @@ useStoreAction(globalStore, {
   triggerClearCurrentConnectorColor: () => clearCurrentConnectorColor()
 })
 
+// locking
+// on touch, long press to start connecting
+const lockingPreDuration = 100 // ms
+const lockingDuration = 150 // ms
+const initialLockCircleRadius = 65 // matches initialLockCircleRadius in PaintSelectCanvas
+const minLockCircleRadius = 16 // connector-glow size
+const lockingMoveThreshold = 10 // px, finger jitter while holding shouldn't pan or cancel locking
+let lockingAnimationTimer, lockingStartTime, shouldCancelLocking
+let lockingTouchEvent, lockingTouchPosition
+
 const emit = defineEmits(['shouldRenderParent'])
+
+onBeforeUnmount(() => {
+  cancelLockingAnimationFrame()
+})
 
 const props = defineProps({
   card: Object,
@@ -46,7 +61,10 @@ const props = defineProps({
 })
 
 const state = reactive({
-  currentConnectorColor: ''
+  currentConnectorColor: '',
+  isLocking: false,
+  lockingPercent: 0,
+  lockingAlpha: 0
 })
 
 const item = computed(() => props.card || props.box || props.list)
@@ -294,6 +312,114 @@ const startConnecting = (event) => {
   }
   globalStore.updateCurrentUserIsDrawingConnection(true)
 }
+
+// touch locking to connect
+
+const lockingCircleStyle = computed(() => {
+  const radiusDelta = initialLockCircleRadius - minLockCircleRadius
+  const radius = (radiusDelta * state.lockingPercent) + minLockCircleRadius
+  const size = radius * 2
+  return {
+    width: size + 'px',
+    height: size + 'px',
+    background: state.currentConnectorColor || currentConnectionColor.value,
+    opacity: state.lockingAlpha
+  }
+})
+const startLocking = (event) => {
+  if (isDisabled.value) { return }
+  if (utils.isMultiTouch(event)) { return }
+  if (globalStore.currentUserIsDrawingConnection) { return }
+  // prevent tapping the connector from showing item details
+  globalStore.preventDraggedCardFromShowingDetails = true
+  globalStore.preventDraggedBoxFromShowingDetails = true
+  globalStore.preventDraggedListFromShowingDetails = true
+  lockingTouchEvent = event
+  lockingTouchPosition = utils.cursorPositionInViewport(event)
+  // a second finger anywhere, like an accidental tap or pinch zoom, cancels locking
+  window.addEventListener('touchstart', cancelLockingIfMultiTouch)
+  updateCurrentConnectionColor()
+  state.isLocking = true
+  shouldCancelLocking = false
+  setTimeout(() => {
+    if (!state.isLocking) { return }
+    if (!lockingAnimationTimer) {
+      lockingAnimationTimer = window.requestAnimationFrame(lockingAnimationFrame)
+    }
+  }, lockingPreDuration)
+}
+const cancelLocking = () => {
+  shouldCancelLocking = true
+  if (!lockingAnimationTimer) {
+    cancelLockingAnimationFrame()
+  }
+}
+const cancelLockingIfMultiTouch = (event) => {
+  if (!utils.isMultiTouch(event)) { return }
+  cancelLocking()
+}
+const removeLockingListeners = () => {
+  window.removeEventListener('touchstart', cancelLockingIfMultiTouch)
+}
+const cancelLockingAnimationFrame = () => {
+  const wasLocking = state.isLocking
+  removeLockingListeners()
+  state.isLocking = false
+  state.lockingPercent = 0
+  state.lockingAlpha = 0
+  shouldCancelLocking = false
+  window.cancelAnimationFrame(lockingAnimationTimer)
+  lockingAnimationTimer = undefined
+  lockingStartTime = undefined
+  if (wasLocking) {
+    globalStore.triggerClearCurrentConnectorColor()
+    clearCurrentConnectorColor()
+  }
+}
+const lockingAnimationFrame = (timestamp) => {
+  if (!lockingStartTime) {
+    lockingStartTime = timestamp
+  }
+  const elaspedTime = timestamp - lockingStartTime
+  const percentComplete = (elaspedTime / lockingDuration) // between 0 and 1
+  if (shouldCancelLocking || !state.isLocking || globalStore.isMultiTouchGesture) {
+    cancelLockingAnimationFrame()
+  } else if (percentComplete <= 1) {
+    const percentRemaining = Math.abs(percentComplete - 1)
+    state.lockingPercent = percentRemaining
+    state.lockingAlpha = utils.easeOut(percentComplete, elaspedTime, lockingDuration)
+    lockingAnimationTimer = window.requestAnimationFrame(lockingAnimationFrame)
+  } else {
+    console.info('🔒🔌 connector lockingAnimationFrame locked')
+    removeLockingListeners()
+    state.isLocking = false
+    state.lockingPercent = 0
+    state.lockingAlpha = 0
+    lockingAnimationTimer = undefined
+    lockingStartTime = undefined
+    postMessage.sendHaptics({ name: 'softImpact' })
+    startConnecting(lockingTouchEvent)
+    globalStore.currentUserIsConnectingLocked = true
+    // touch has no mouseleave, so clear the preview color here like dragging off the connector does on desktop
+    globalStore.triggerClearCurrentConnectorColor()
+    clearCurrentConnectorColor()
+  }
+}
+const updateLockingTouchPosition = (event) => {
+  if (!state.isLocking) { return }
+  if (utils.isMultiTouch(event)) {
+    cancelLocking()
+    return
+  }
+  const position = utils.cursorPositionInViewport(event)
+  const distance = utils.distanceBetweenTwoPoints(lockingTouchPosition, position)
+  if (distance < lockingMoveThreshold) {
+    event.preventDefault() // holding still while locking shouldn't pan, ScrollAndTouchHandler won't pan prevented touches
+  } else {
+    cancelLocking() // moving before locked pans instead
+  }
+}
+
 const resetConnectorPosition = () => {
   if (isDisabled.value) { return }
   let itemType = 'card'
@@ -331,12 +457,16 @@ const handleMouseLeaveConnector = () => {
   :data-item-id="item.id"
   :key="item.id"
   @mousedown.left="startConnecting"
-  @touchstart="startConnecting"
+  @touchstart="startLocking"
+  @touchmove="updateLockingTouchPosition"
+  @touchend="cancelLocking"
+  @touchcancel="cancelLocking"
   @dblclick="resetConnectorPosition"
   @mouseenter="handleMouseEnterConnector"
   @mouseleave="handleMouseLeaveConnector"
   :class="connectorClasses"
 )
+  .locking-circle(v-if="state.isLocking" :style="lockingCircleStyle")
   .connector-glow(:style="connectorGlowStyle" tabindex="-1")
   .connected-colors
     template(v-if="props.isConnectingTo || props.isConnectingFrom")
@@ -396,6 +526,14 @@ const handleMouseLeaveConnector = () => {
   //     padding 0
   //     border none
   //     border-color var(--primary-border)
+
+  .locking-circle
+    position absolute
+    top 15px // .connector padding + half .connector-button size
+    left 15px
+    transform translate(-50%, -50%)
+    border-radius 100px
+    pointer-events none
 
   .connector-glow
     position absolute

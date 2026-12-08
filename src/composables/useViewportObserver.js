@@ -10,13 +10,37 @@ const observers = new Map() // type → IntersectionObserver
 const callbacksByType = new Map() // type → Map of element → callback
 const reportedValues = new Map() // element → isIntersecting last sent to its callback
 const pendingElements = new Set() // elements in the root margin waiting to be shown
+const pendingHides = new Map() // element → timer, shown elements that left the root margin waiting to be hidden
+const hideDelay = 1000 // ms
 let isSubscribed
 
+const cancelHide = (element) => {
+  if (!pendingHides.has(element)) { return }
+  clearTimeout(pendingHides.get(element))
+  pendingHides.delete(element)
+}
 const report = (element, value, callback) => {
   pendingElements.delete(element)
+  cancelHide(element)
   if (reportedValues.get(element) === value) { return }
   reportedValues.set(element, value)
   callback(value)
+}
+// shown items are hidden after a delay, so an item that leaves the root margin and comes back while swiping isn't unmounted and remounted each time.
+const hideLater = (element, getCallback) => {
+  pendingElements.delete(element)
+  if (!reportedValues.get(element)) {
+    report(element, false, getCallback())
+    return
+  }
+  if (pendingHides.has(element)) { return }
+  const timer = setTimeout(() => {
+    pendingHides.delete(element)
+    const callback = getCallback()
+    if (!callback) { return }
+    report(element, false, callback)
+  }, hideDelay)
+  pendingHides.set(element, timer)
 }
 const isInViewport = (rect) => {
   return rect.right > 0 && rect.bottom > 0 && rect.left < window.innerWidth && rect.top < window.innerHeight
@@ -29,14 +53,19 @@ const createObserver = (type) => {
       const element = entry.target
       const callback = callbacks.get(element)
       if (!callback) { return }
-      if (!entry.isIntersecting || isInViewport(entry.boundingClientRect)) {
-        report(element, entry.isIntersecting, callback)
+      if (!entry.isIntersecting) {
+        hideLater(element, () => callbacks.get(element))
+        return
+      }
+      if (isInViewport(entry.boundingClientRect)) {
+        report(element, true, callback)
         return
       }
       // items only in the root margin aren't seen yet, so they're shown over the next frames,
       // otherwise a larger margin (zooming out) renders every newly near item in one frame
       if (reportedValues.get(element)) {
         pendingElements.delete(element)
+        cancelHide(element)
         return
       }
       if (pendingElements.has(element)) { return }
@@ -88,6 +117,7 @@ const observe = (type, element, callback) => {
 const unobserve = (type, element) => {
   reportedValues.delete(element)
   pendingElements.delete(element)
+  cancelHide(element)
   callbacksByType.get(type)?.delete(element)
   observers.get(type)?.unobserve(element)
 }

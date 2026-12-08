@@ -2,7 +2,7 @@
 title: Lists
 description: Lists let you vertically group and easily reorder cards.
 category: Basics
-updated: 2026-09-03
+updated: 2026-12-07
 image: https://updates.kinopio.club/pages/help/posts/lists/lists.webp
 ---
 
@@ -17,6 +17,8 @@ They allow you to add more rigid structures like Kanban-style project management
 List cards can be drag to reorder, or drag them away from the list to remove them from the list. 
 
 Just like boxes, List names are optional, so it’s totally okay to have a List without a name. 
+
+On mobile, zoom in to 100% or more to see the list resize handle.
 
 ## Creating Lists
 
@@ -33,7 +35,6 @@ Paint select multiple cards and click the List icon:
 <video autoplay loop muted playsinline class="medium">
   <source src="https://updates.kinopio.club/pages/help/posts/lists/multiselect.mp4">
 </video>
-
 
 ## Collapsing Lists
 

@@ -196,6 +196,9 @@ onMounted(async () => {
         addLine(event)
       } else if (name === 'triggerUserIsLoaded') {
         updateSystemTheme()
+      } else if (name === 'triggerEndDraggingItems') {
+        const event = args[0]
+        stopInteractions(event)
       }
     }
   )
@@ -240,7 +243,8 @@ onBeforeUnmount(() => {
 const state = reactive({
   startCursor: {},
   currentInteractingItem: null,
-  minimapIsPanningReady: false
+  minimapIsPanningReady: false,
+  minimapIsPanningViewport: false
 })
 
 const unlockedCards = computed(() => cardStore.getCardsIsNotLocked)
@@ -287,6 +291,9 @@ const updateViewportSizes = () => {
   updateSidebarWidth()
 }
 
+const isTouchDevice = computed(() => globalStore.getIsTouchDevice)
+const spaceZoomPercent = computed(() => globalStore.spaceZoomPercent)
+
 // user
 
 const currentUser = computed(() => userStore.getUserAllState)
@@ -330,6 +337,7 @@ const pageCursor = computed(() => {
   return undefined
 })
 const spaceZoomDecimal = computed(() => globalStore.getSpaceZoomDecimal)
+const isTouching = computed(() => globalStore.getIsTouchMoving)
 const pageHeight = computed(() => globalStore.pageHeight)
 const pageWidth = computed(() => globalStore.pageWidth)
 const styles = computed(() => {
@@ -811,17 +819,21 @@ const showMultipleSelectedActions = (event) => {
 
 // minimap
 
-watch(() => isPanning.value, (value) => {
+const minimapShouldExpand = computed(() => isPanning.value || state.minimapIsPanningViewport)
+watch(() => minimapShouldExpand.value, (value) => {
   clearTimeout(minimapPanningTimer)
   if (!value) {
     state.minimapIsPanningReady = false
     return
   }
-  // delay expanding so a quick right click (sonar ping) doesn't flash the minimap
+  // delay expanding so a quick right click (sonar ping) or minimap click doesn't flash the minimap
   minimapPanningTimer = setTimeout(() => {
-    state.minimapIsPanningReady = isPanning.value
+    state.minimapIsPanningReady = minimapShouldExpand.value
   }, minimapPanningDelay)
 })
+const updateMinimapIsPanningViewport = (value) => {
+  state.minimapIsPanningViewport = value
+}
 const minimapIsExpanded = computed(() => isPanningReady.value || state.minimapIsPanningReady)
 const minimapIsVisible = computed(() => {
   if (globalStore.shouldExplicitlyHideFooter) { return }
@@ -1039,7 +1051,6 @@ const updateConnectionDirectionsIsPaused = () => {
   spaceStore.checkIfShouldPauseConnectionDirections()
 }
 const handleTouchEnd = (event) => {
-  globalStore.isPinchZooming = false
   globalStore.isTouchScrolling = false
   stopInteractions(event)
 }
@@ -1048,6 +1059,7 @@ const resetGlobalStoreState = () => {
   globalStore.shouldSnapBackToList = false
   globalStore.currentUserIsPaintSelecting = false
   globalStore.currentUserIsPaintSelectingLocked = false
+  globalStore.currentUserIsConnectingLocked = false
   globalStore.currentUserIsDraggingCard = false
   globalStore.currentUserIsDraggingBox = false
   globalStore.currentUserIsDraggingLine = false
@@ -1177,7 +1189,7 @@ const broadcastUserLabelCursor = (event) => {
   updates.zoom = spaceZoomDecimal.value
   broadcastStore.update({ updates, action: 'triggerUpdateRemoteUserCursor' })
 }
-const isTouchDevice = () => {
+const updateIsTouchDevice = () => {
   globalStore.isTouchDevice = true
 }
 
@@ -1238,7 +1250,7 @@ const shouldPrevent = computed(() => {
 <template lang="pug">
 .app(
   @pointermove="broadcastUserLabelCursor"
-  @touchstart="isTouchDevice"
+  @touchstart="updateIsTouchDevice"
   :style="{ width: appPageWidth + 'px', height: appPageHeight + 'px', cursor: pageCursor }"
   :class="{ 'no-background': !isSpacePage, 'is-dark-theme': isThemeDark }"
   :data-current-user-id="currentUserId"
@@ -1250,7 +1262,7 @@ const shouldPrevent = computed(() => {
     UserLabelCursor(:user="user")
   //- space
   main#space.space(
-    :class="{'is-interacting': isInteracting, 'is-not-interacting': isPaintSelecting || isPanningReady}"
+    :class="{'is-interacting': isInteracting, 'is-not-interacting': isPaintSelecting || isPanningReady, 'is-zoomed-out': spaceZoomDecimal < 1, 'is-touching': isTouching}"
     @mousedown.left="initInteractions"
     @touchstart="initInteractions"
     :style="styles"
@@ -1298,7 +1310,7 @@ const shouldPrevent = computed(() => {
   TagDetails
   UserDetails
   #space-minimap.minimap-canvas-wrap(v-if="minimapIsVisible")
-    MinimapCanvas(:visible="true" :size="minimapSize" :preventAnimation="!minimapIsExpanded")
+    MinimapCanvas(:visible="true" :size="minimapSize" :preventAnimation="!minimapIsExpanded" @updateIsPanningViewport="updateMinimapIsPanningViewport")
   //- handlers
   WindowHistoryHandler
   KeyboardShortcutsHandler
@@ -1308,6 +1320,9 @@ const shouldPrevent = computed(() => {
   Preload
   .badge.label-badge.development-badge(v-if="isDevelpmentBadgeVisible")
     span DEV
+    span(v-if="isTouchDevice") &nbsp;{{spaceZoomPercent}}%
+  .badge.label-badge.development-badge(v-else-if="isTouchDevice")
+    span {{spaceZoomPercent}}%
 </template>
 
 <style lang="stylus">

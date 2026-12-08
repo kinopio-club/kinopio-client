@@ -19,6 +19,8 @@ const themeStore = useThemeStore()
 const listStore = useListStore()
 const connectionStore = useConnectionStore()
 
+const sessionDate = utils.unixTime()
+
 onMounted(() => {
   window.addEventListener('touchend', disableIsActive)
   window.addEventListener('mouseup', disableIsActive)
@@ -89,7 +91,7 @@ const shouldShowPreviewImage = computed(() => props.card.shouldShowOtherSpacePre
 const previewImage = computed(() => {
   let url = props.otherSpace?.previewImage
   if (url) {
-    url = url + `?date=${utils.unixTime()}` // cache bust
+    url = url + `?date=${sessionDate}` // cache bust
   }
   return url
 })
@@ -125,10 +127,15 @@ const handleMouseLeaveUrlButton = () => {
   if (globalStore.currentUserIsDraggingCard) { return }
   globalStore.currentUserIsHoveringOverButtonCardId = ''
 }
+const handleTouchMove = () => {
+  globalStore.preventDraggedCardFromShowingDetails = true
+  disableIsActive()
+}
 const url = computed(() => utils.urlFromSpaceAndItem({ spaceId: props.otherSpace?.url || props.otherSpace?.id }))
 const openUrl = async (event) => {
   const prevIsActive = state.isActive
   state.isActive = false
+  if (globalStore.isTouchScrolling) { return }
   if (globalStore.currentUserIsDraggingConnectionIdLabel) { return }
   if (globalStore.preventDraggedCardFromShowingDetails) { return }
   if (event) {
@@ -163,6 +170,7 @@ const openUrl = async (event) => {
     @touchstart="enableIsActive"
     @click.stop.prevent
     @mouseup.left="openUrl($event)"
+    @touchmove="handleTouchMove"
     @touchend.prevent="openUrl($event)"
   )
     //- badges

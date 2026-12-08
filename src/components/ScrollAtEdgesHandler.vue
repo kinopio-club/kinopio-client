@@ -148,6 +148,11 @@ const resizeBoxesWithScroll = () => {
   globalStore.updatePageSizes()
 }
 const scrollFrame = () => {
+  // the interaction can end before the touch does, like when a second finger ends a drag
+  if (currentEvent && !globalStore.getShouldScrollAtEdges(currentEvent)) {
+    stopScrollTimer()
+    return
+  }
   let delta, currentSpeed
   frameResizeDelta = { x: 0, y: 0 }
   const currentCursor = cursor()

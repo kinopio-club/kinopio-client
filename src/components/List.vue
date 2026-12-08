@@ -347,6 +347,7 @@ const cancelLockingAnimationFrame = () => {
   shouldCancelLocking = false
 }
 const startLocking = (event) => {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   console.info('startLocking', event)
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
@@ -368,7 +369,7 @@ const lockingAnimationFrame = (timestamp) => {
     notifyPressAndHoldToDrag()
     cancelLockingAnimationFrame()
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   }
   if (state.isLocking && percentComplete <= 1) {
@@ -412,26 +413,10 @@ const updateCurrentTouchPosition = (event) => {
     event.preventDefault() // allows dragging items without scrolling
   }
 }
-const touchIsNearTouchPosition = (event) => {
-  const currentPosition = utils.cursorPositionInViewport(event)
-  const touchBlur = 12
-  const isTouchX = utils.isBetween({
-    value: currentPosition.x,
-    min: touchPosition.x - touchBlur,
-    max: touchPosition.x + touchBlur
-  })
-  const isTouchY = utils.isBetween({
-    value: currentPosition.y,
-    min: touchPosition.y - touchBlur,
-    max: touchPosition.y + touchBlur
-  })
-  if (isTouchX && isTouchY) {
-    return true
-  }
-}
 const endListInfoInteractionTouch = (event) => {
   cancelLocking()
-  if (touchIsNearTouchPosition(event)) {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
+  if (globalStore.touchIsTap(event, touchPosition)) {
     endListInfoInteraction(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard
@@ -586,7 +571,7 @@ const buttonClasses = computed(() => {
 const listWasDraggedFromButton = (event) => {
   if (!event) { return }
   if (event.type === 'touchend') {
-    return !touchIsNearTouchPosition(event)
+    return !globalStore.touchIsTap(event, touchPosition)
   }
   return state.preventDraggedButtonFromToggling
 }
@@ -641,6 +626,10 @@ const addCard = async (event, shouldAppend) => {
 const resizeIsVisible = computed(() => {
   if (!canEditSpace.value) { return }
   if (userStore.getUserIsCommentOnly) { return }
+  if (globalStore.isTouchDevice || utils.isMobile()) {
+    if (globalStore.spaceZoomPercent < 100) { return }
+    if (globalStore.isPinchZooming) { return }
+  }
   return true
 })
 const startResizing = (event) => {

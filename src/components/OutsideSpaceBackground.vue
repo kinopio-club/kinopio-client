@@ -44,16 +44,11 @@ let bi = Math.floor(Math.random() * 4)
 
 let shouldNotUpdate
 
-let canvas, context
-
 let unsubscribes
 
 // start, stop
 
 onMounted(() => {
-  canvas = document.getElementById('outside-space-background')
-  context = canvas.getContext('2d')
-  context.scale(window.devicePixelRatio, window.devicePixelRatio)
   updateBackgroundColor()
   updateIsCycling()
   window.addEventListener('focus', updateIsCycling)
@@ -75,6 +70,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   cancel()
+  document.documentElement.style.backgroundColor = ''
   window.removeEventListener('focus', updateIsCycling)
   window.removeEventListener('blur', updateIsCycling)
   document.removeEventListener('visibilitychange', updateIsCycling)
@@ -110,12 +106,6 @@ const spaceZoomDecimal = computed(() => globalStore.getSpaceZoomDecimal)
 const outsideSpaceBackgroundIsStatic = computed(() => userStore.outsideSpaceBackgroundIsStatic)
 const backgroundTintColor = computed(() => spaceStore.backgroundTint)
 const isThemeDark = computed(() => themeStore.getIsThemeDark)
-const preventTouchScrolling = (event) => {
-  const shouldPrevent = globalStore.currentUserIsResizingBox || globalStore.currentUserIsPaintSelectingLocked
-  if (shouldPrevent) {
-    event.preventDefault()
-  }
-}
 
 // update color
 
@@ -150,10 +140,7 @@ const updateBackgroundColor = () => {
   // save color
   globalStore.outsideSpaceBackgroundColor = backgroundColor
   updateMetaThemeColor(backgroundColor)
-  // update canvas bk
-  context.clearRect(0, 0, canvas.width, canvas.height)
-  context.fillStyle = backgroundColor
-  context.fillRect(0, 0, canvas.width, canvas.height)
+  document.documentElement.style.backgroundColor = backgroundColor
 }
 const shouldUpdate = () => {
   if (shouldNotUpdate) { return }
@@ -172,30 +159,7 @@ const updateMetaThemeColor = (color) => {
   metaThemeColor.setAttribute('content', color)
   postMessage.send({ name: 'setBackgroundColor', value: color })
 }
-const styles = computed(() => {
-  const canvasSize = 10
-  const widthScale = globalStore.viewportWidth / canvasSize
-  const heightScale = globalStore.viewportHeight / canvasSize
-  const scale = Math.max(widthScale, heightScale)
-  const styles = { transform: `scale(${scale})` }
-  return styles
-})
 </script>
 
 <template lang="pug">
-canvas#outside-space-background(
-  :style="styles"
-  @touchmove="preventTouchScrolling"
-)
 </template>
-
-<style lang="stylus">
-#outside-space-background
-  position fixed
-  top 0
-  left 0
-  width 10px
-  height 10px
-  transform-origin left top
-  user-select none
-</style>

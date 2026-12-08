@@ -34,7 +34,9 @@ loader-blendmode = exclusion
   border-radius 100px
   background-color loader-background
   vertical-align middle
-  transform translate3d( 0, 0, 0)
+  isolation isolate // groups the blended children without a compositing layer (perf)
+  &:not(.static)
+    transform translate3d( 0, 0, 0)
   &.small
     width 14px
     height 14px

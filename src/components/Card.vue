@@ -64,6 +64,7 @@ const uploadStore = useUploadStore()
 const themeStore = useThemeStore()
 
 const cardElement = ref(null)
+const observerTarget = ref(null)
 
 let isMultiTouch
 let initialTouchEvent = {}
@@ -142,6 +143,7 @@ const state = reactive({
   pathIsUpdated: false,
   isVisibleInViewport: false,
   shouldRenderParent: false,
+  previewIsMounted: false,
   safeColors: {},
   urls: [],
   isSnappingToList: false
@@ -406,9 +408,14 @@ const cardWrapStyle = computed(() => {
     zIndex: z,
     pointerEvents
   }
-  if (!globalStore.currentUserIsDraggingCard) {
+  // sticky
+  const isSticking = stickyState.stickyTranslateX || stickyState.stickyTranslateY || stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd
+  if (!isSticking) {
+    styles.transform = 'translate(0, 0)'
+  } else if (!globalStore.currentUserIsDraggingCard) {
     styles.transform = `translate(${stickyState.stickyTranslateX}, ${stickyState.stickyTranslateY})`
-    if (stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd) {
+    const shouldAnimate = stickyState.isAnimationStickingStart || stickyState.isAnimationStickingEnd
+    if (shouldAnimate) {
       styles.transition = 'transform 0.1s ease-out' // matches stickyTransitionDuration
     }
   }
@@ -489,8 +496,6 @@ const addSizeClasses = (classes) => {
 }
 const cardWrapClasses = computed(() => {
   let classes = {
-    'is-resizing': globalStore.currentUserIsResizingCard,
-    'is-tilting': globalStore.currentUserIsTiltingCard,
     'is-hidden-by-opacity': isHiddenByCommentFilter.value,
     jiggle: shouldJiggle.value
   }
@@ -517,21 +522,22 @@ const cardClasses = computed(() => {
   return classes
 })
 const shouldJiggle = computed(() => {
-  if (globalStore.shouldSnapAlign) { return }
+  if (globalStore.shouldSnapAlign) { return false }
+  if (userStore.shouldPreventJiggle) { return false }
   const max = 500
   const cardIsTooBig = width.value > max || props.card.height > max
-  if (cardIsTooBig) { return }
+  if (cardIsTooBig) { return false }
   const isMultipleItemsSelected = globalStore.getIsMultipleItemsSelected
   const isShiftKeyDown = globalStore.currentUserIsBoxSelecting
-  if (isMultipleItemsSelected || isShiftKeyDown) { return }
-  return isConnectingTo.value || isConnectingFrom.value || state.isRemoteConnecting || currentCardIsBeingDragged.value || isRemoteCardDragging.value
+  if (isMultipleItemsSelected || isShiftKeyDown) { return false }
+  return Boolean(isConnectingTo.value || isConnectingFrom.value || state.isRemoteConnecting || currentCardIsBeingDragged.value || isRemoteCardDragging.value)
 })
 const updateStylesWithWidth = (styles) => {
   const cardHasExtendedContent = cardUrlPreviewIsVisible.value || otherCardIsVisible.value || isVisualCard.value || isAudioCard.value
   const cardHasUrlsOrMedia = cardHasMedia.value || Boolean(state.urls.length)
   let cardMaxWidth = resizeWidth.value || props.card.maxWidth || userStore.cardSettingsCardWrapWidth || consts.normalCardWrapWidth
   let cardWidth = resizeWidth.value
-  if (globalStore.shouldSnapAlign && currentCardIsBeingResized.value && cardWidth) {
+  if (currentCardIsBeingResized.value && cardWidth && globalStore.shouldSnapAlign) {
     cardMaxWidth = utils.roundToNearest(cardMaxWidth)
     cardWidth = utils.roundToNearest(cardWidth)
   }
@@ -611,9 +617,9 @@ const tiltResizeIsVisible = computed(() => {
   if (!canEditSpace.value) { return }
   if (!canEditCard.value) { return }
   if (cardPendingUpload.value || remoteCardPendingUpload.value) { return }
-  // on mobile, resize handlers get in the way of touching when zoomed out
   if (globalStore.isTouchDevice || utils.isMobile()) {
-    if (globalStore.spaceZoomPercent < 50) { return }
+    if (globalStore.spaceZoomPercent < 100) { return }
+    if (globalStore.isPinchZooming) { return }
   }
   return true
 })
@@ -754,6 +760,7 @@ const webUrl = computed(() => {
   }
 })
 const openUrl = async (event, url) => {
+  if (event?.type === 'touchend' && !globalStore.touchIsTap(event, touchPosition)) { return }
   if (event) {
     if (event.metaKey || event.ctrlKey) {
       await nextTick()
@@ -1333,6 +1340,7 @@ const cancelLockingAnimationFrame = () => {
   shouldCancelLocking = false
 }
 const startLocking = (event) => {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   if (isLocked.value) { return }
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
@@ -1359,7 +1367,7 @@ const lockingAnimationFrame = (timestamp) => {
     notifyPressAndHoldToDrag()
     cancelLockingAnimationFrame()
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   }
   if (state.isLocking && percentComplete <= 1) {
@@ -1485,6 +1493,7 @@ const remoteCardDetailsVisibleColor = computed(() => {
   }
 })
 const showCardDetails = (event) => {
+  state.preventDraggedButtonBadgeFromShowingDetails = globalStore.preventDraggedCardFromShowingDetails
   if (globalStore.currentUserIsResizingSidebar || globalStore.currentUserIsResizingCardDetails) { return }
   if (globalStore.cardDetailsIsVisibleForCardId) { return }
   if (isConnectingFrom.value) { return }
@@ -1508,8 +1517,7 @@ const showCardDetails = (event) => {
   }
   const userId = userStore.id
   broadcastStore.update({ updates: { userId }, action: 'clearRemoteCardsDragging' })
-  state.preventDraggedButtonBadgeFromShowingDetails = globalStore.preventDraggedCardFromShowingDetails
-  if (globalStore.preventDraggedCardFromShowingDetails) { return }
+  if (state.preventDraggedButtonBadgeFromShowingDetails) { return }
   globalStore.closeAllDialogs()
   globalStore.clearMultipleSelected()
   const nodeName = event.target.nodeName
@@ -1528,7 +1536,8 @@ const showCardDetails = (event) => {
 }
 const showCardDetailsTouch = (event) => {
   cancelLocking()
-  if (touchIsNearTouchPosition(event)) {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
+  if (globalStore.touchIsTap(event, touchPosition)) {
     showCardDetails(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard
@@ -1537,23 +1546,6 @@ const showCardDetailsTouch = (event) => {
   }
   const userId = userStore.id
   broadcastStore.update({ updates: { userId }, action: 'clearRemoteCardsDragging' })
-}
-const touchIsNearTouchPosition = (event) => {
-  const currentPosition = utils.cursorPositionInViewport(event)
-  const touchBlur = 12
-  const isTouchX = utils.isBetween({
-    value: currentPosition.x,
-    min: touchPosition.x - touchBlur,
-    max: touchPosition.x + touchBlur
-  })
-  const isTouchY = utils.isBetween({
-    value: currentPosition.y,
-    min: touchPosition.y - touchBlur,
-    max: touchPosition.y + touchBlur
-  })
-  if (isTouchX && isTouchY) {
-    return true
-  }
 }
 
 // space filters
@@ -1630,7 +1622,19 @@ const userDetailsIsUser = computed(() => {
 
 // is visible in viewport, perf, should render
 
-useViewportObserver('cards', cardElement, (isIntersecting) => {
+const observerTargetStyle = computed(() => {
+  const width = props.card.width || props.card.resizeWidth
+  const height = props.card.height
+  const styles = {}
+  if (width) {
+    styles.width = `${width}px`
+  }
+  if (height) {
+    styles.height = `${height}px`
+  }
+  return styles
+})
+useViewportObserver('cards', observerTarget, (isIntersecting) => {
   state.isVisibleInViewport = isIntersecting
   if (isIntersecting) {
     checkIfShouldUpdateDimensions()
@@ -1652,6 +1656,13 @@ const shouldRender = computed(() => {
   }
   return state.isVisibleInViewport
 })
+// once visible, previews stay mounted
+watch([shouldRender, previewIsVisible], ([isRendered, isPreview]) => {
+  if (isRendered && isPreview) {
+    state.previewIsMounted = true
+  }
+}, { immediate: true })
+const shouldRenderPreview = computed(() => shouldRender.value || state.previewIsMounted)
 
 // watchers run immediately so references need to be above
 const {
@@ -1848,32 +1859,35 @@ const closeAllDialogs = () => {
 
 // containing box
 
-const containingBoxes = computed(() => {
+const cardIsInBox = (box) => {
+  const boxRect = {
+    x: box.x,
+    y: box.y,
+    width: box.resizeWidth,
+    height: box.resizeHeight
+  }
+  return (
+    props.card.x >= boxRect.x &&
+    props.card.y >= boxRect.y &&
+    (props.card.x + props.card.width) <= (boxRect.x + boxRect.width) &&
+    (props.card.y + props.card.height) <= (boxRect.y + boxRect.height)
+  )
+}
+const shouldCheckContainingBoxes = () => {
   if (isSelectedOrDragging.value) { return }
   if (currentCardIsBeingDragged.value) { return }
   if (globalStore.boxDetailsIsVisibleForBoxId) { return }
-  // check boxes
-  let boxes = boxStore.getAllBoxes
-  boxes = boxes.filter(box => {
-    const boxRect = {
-      x: box.x,
-      y: box.y,
-      width: box.resizeWidth,
-      height: box.resizeHeight
-    }
-    return (
-      props.card.x >= boxRect.x &&
-      props.card.y >= boxRect.y &&
-      (props.card.x + props.card.width) <= (boxRect.x + boxRect.width) &&
-      (props.card.y + props.card.height) <= (boxRect.y + boxRect.height)
-    )
-  })
-  return boxes
+  return true
+}
+const containingBoxes = computed(() => {
+  if (!shouldCheckContainingBoxes()) { return }
+  return boxStore.getAllBoxes.filter(cardIsInBox)
 })
 const isInCheckedBox = computed(() => {
-  if (!containingBoxes.value) { return }
-  const checkedBox = containingBoxes.value.find(box => utils.nameIsChecked(box.name))
-  return Boolean(checkedBox)
+  const checkedBoxes = boxStore.getBoxesIsChecked
+  if (!checkedBoxes.length) { return false }
+  if (!shouldCheckContainingBoxes()) { return false }
+  return Boolean(checkedBoxes.find(cardIsInBox))
 })
 
 // card focus
@@ -1936,6 +1950,7 @@ const toggleVideoIsPaused = () => {
   :class="cardWrapClasses"
   @transitionend="cardWrapTransitionEnd"
 )
+  .card-observer-target(ref="observerTarget" :style="observerTargetStyle" aria-hidden="true")
   .focusing-frame(v-if="isFocusing" :style="{backgroundColor: currentUserColor}" @animationend="clearFocus")
   .card(
     v-show="shouldRender"
@@ -1978,7 +1993,7 @@ const toggleVideoIsPaused = () => {
       img(src="@/assets/anon-avatar.svg")
 
     .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
-    Frames(:item="card")
+    Frames(v-if="card.frameId" :item="card")
 
     //- Connector, positioned over .card-content-wrap margins
     .connector-position-wrap(v-if="!isLocked" :class="connectorPositionClass")
@@ -2009,14 +2024,14 @@ const toggleVideoIsPaused = () => {
         :isVisibleInViewport="shouldRender"
       )
 
-    TiltResizeTruncate(:card="card" :visible="tiltResizeIsVisible" :isInList="isInList")
+    TiltResizeTruncate(v-if="tiltResizeIsVisible" :card="card" :isInList="isInList")
 
     //- Content
     span.card-content-wrap(:style="cardContentWrapStyles" :class="cardContentWrapClasses")
       //- Comment
-      .card-comment(v-if="isComment")
+      .card-comment(v-if="isComment && shouldRender")
         //- [·]
-        ItemCheckboxButton(:visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+        ItemCheckboxButton(v-if="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
         //- Name
         .badge.comment-badge(:class="{'is-light-in-dark-theme': isLightInDarkTheme, 'is-dark-in-light-theme': isDarkInLightTheme}")
           img.icon.view(src="@/assets/comment.svg")
@@ -2031,7 +2046,7 @@ const toggleVideoIsPaused = () => {
         //- Audio
         .audio-wrap(v-if="Boolean(state.formats.audio)" :class="audioWrapConnectorClass")
           Audio(:visible="Boolean(state.formats.audio)" :url="state.formats.audio" @isPlaying="updateIsPlayingAudio" :selectedColor="selectedColor" :normalizedName="normalizedName")
-        .name-wrap(v-if="nameWrapIsVisible" :class="{'has-badge': nameIsBadge}")
+        .name-wrap(v-if="nameWrapIsVisible && shouldRender" :class="{'has-badge': nameIsBadge}")
           //- floats on the first name line, under the connector
           span.connector-spacer(v-if="connectorSpacerIsAtNameStart")
           //- offset down to the name's last lines, see useCardConnectorSpacer.js
@@ -2047,7 +2062,7 @@ const toggleVideoIsPaused = () => {
             @touchstart.stop
             @mouseup.stop.prevent
             @click.stop="toggleVideoIsPaused"
-            @touchend.stop="toggleVideoIsPaused"
+            @touchend.stop.prevent="toggleVideoIsPaused"
             @mouseenter="handleMouseEnterPlayButton"
             @mouseleave="handleMouseLeavePlayButton"
             :style="{ backgroundColor: currentBackgroundColor }"
@@ -2058,7 +2073,7 @@ const toggleVideoIsPaused = () => {
           //- checkbox and name, a badge on media cards
           .name-badge(:class="{'is-badge': nameIsBadge}" :style="nameBadgeStyles")
             //- [·]
-            ItemCheckboxButton(:visible="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
+            ItemCheckboxButton(v-if="hasCheckbox" :card="card" :canEditItem="canEditCard" @toggleItemChecked="cancelLocking")
             //- Name
             p.name.name-segments(v-if="isNormalizedNameOrHiddenUrl" :style="nameSegmentsStyles" :class="{'is-checked': isChecked, 'has-checkbox': hasCheckbox}")
               template(v-for="segment in nameSegments")
@@ -2069,7 +2084,7 @@ const toggleVideoIsPaused = () => {
               span.name-end-marker
               span.connector-spacer
         //- Vote Counter
-        .card-vote-wrap(v-if="props.card.counterIsVisible")
+        .card-vote-wrap(v-if="props.card.counterIsVisible && shouldRender")
           CardVote(:card="card")
 
       //- Top Right buttons
@@ -2086,7 +2101,7 @@ const toggleVideoIsPaused = () => {
         .lock-button-wrap.inline-button-wrap(v-if="isLocked" @mouseup.left="unlockCard" @touchend="unlockCard" :data-card-id="card.id")
           button.inline-button(tabindex="-1" :style="{background: currentBackgroundColor}")
             img.icon.lock-icon(src="@/assets/lock.svg")
-    .url-preview-wrap(v-if="previewIsVisible" :class="{'is-image-card': isImageCard}")
+    .url-preview-wrap(v-if="previewIsVisible && shouldRenderPreview" :class="{'is-image-card': isImageCard}")
       template(v-if="groupInviteUrl")
         GroupInvitePreview(
           :card="card"
@@ -2120,6 +2135,7 @@ const toggleVideoIsPaused = () => {
           :urlPreviewImageIsVisible="urlPreviewImageIsVisible"
           :isLoadingUrlPreview="isLoadingUrlPreview"
           :backgroundColor="backgroundColor"
+          :isVisibleInViewport="state.isVisibleInViewport"
         )
     //- url preview loading
     .status-container(v-if="isLoadingUrlPreview")
@@ -2173,6 +2189,15 @@ const toggleVideoIsPaused = () => {
 </template>
 
 <style lang="stylus">
+.card-observer-target
+  position absolute
+  top 0
+  left 0
+  pointer-events none
+  visibility hidden
+  min-width 5px
+  min-height 5px
+
 .card-wrap
   --card-width 200px // consts.normalCardWrapWidth
   pointer-events all
@@ -2183,10 +2208,6 @@ const toggleVideoIsPaused = () => {
   max-width var(--card-width)
   -webkit-touch-callout none
   transition opacity 0.2s // same as consts.itemSnapGuideWaitingDuration ms
-  &.is-resizing,
-  &.is-tilting
-    *
-      outline none
   .card
     border-radius var(--entity-radius)
     user-select none
@@ -2241,6 +2262,11 @@ const toggleVideoIsPaused = () => {
             border-top-left-radius var(--entity-radius)
             border-top-right-radius var(--entity-radius)
             transform translateX(-4px)
+      // doesn't scroll while touch scrolling or pinch zooming zoomed out, because a scrolling box is a compositing layer (perf)
+      .space.is-zoomed-out.is-touching &
+        overflow-y hidden
+        .card-buttons-wrap
+          position relative
 
     &.is-comment
       opacity 0.5

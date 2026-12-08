@@ -179,21 +179,45 @@ const touchStart = (event) => {
   if (momentumTimer) {
     globalStore.shouldAddCard = false
   }
-  cancelMomentum()
+  const isNewGesture = event.touches.length === event.changedTouches.length
+  if (isNewGesture) {
+    globalStore.touchIsStoppingMomentum = Boolean(momentumTimer)
+  }
+  // still moving until the touch ends, so a quick swipe after a swipe doesn't flip isMomentumScrolling off and on
+  cancelMomentum({ isStillMoving: true })
   updateTouchGesture(event)
+  globalStore.isMultiTouchGesture = Boolean(utils.isMultiTouch(event))
   shouldCancelUndo = false
   if (!utils.isMultiTouch(event)) {
     multiTouchAction = null
     return
   }
   globalStore.shouldAddCard = false
+  // another finger touching ends a touch drag, and isn't a multi-touch undo or redo
+  if (globalStore.getIsDraggingItem) {
+    multiTouchAction = null
+    globalStore.triggerEndDraggingItems(event)
+    return
+  }
   const touches = event.touches.length
   // undo/redo
   if (touches === 2) {
     multiTouchAction = 'undo'
   } else if (touches === 3) {
     multiTouchAction = 'redo'
+  } else if (touches === 5) {
+    multiTouchAction = null
+    triggerSonarPing(event)
   }
+}
+const triggerSonarPing = (event) => {
+  if (!isTouchGestureFromSpace(event)) { return }
+  const center = touchesCenter(event.touches)
+  const position = {
+    x: center.x + window.scrollX,
+    y: center.y + window.scrollY
+  }
+  globalStore.normalizeTriggerSonarPing(event, position)
 }
 
 // touch move
@@ -244,6 +268,9 @@ const isInteracting = () => {
 const touchEnd = (event) => {
   checkIfShouldStartMomentum(event)
   updateTouchGesture(event)
+  if (!event.touches.length) {
+    globalStore.isMultiTouchGesture = false
+  }
   if (!isSpacePage.value) { return }
   // the pinch continues until every finger lifts, ios safari reverts scrolling while a finger is still down
   if (!event.touches.length) {
@@ -266,7 +293,9 @@ const touchEnd = (event) => {
 }
 const touchCancel = (event) => {
   endPinchZoom()
+  globalStore.isMultiTouchGesture = false
   globalStore.isTouchScrolling = false
+  globalStore.isMomentumScrolling = false
   multiTouchAction = null
   updateTouchGesture(event)
 }
@@ -374,9 +403,11 @@ const endPinchZoom = () => {
 
 const checkIfShouldStartMomentum = (event) => {
   if (event.touches.length) { return }
-  if (!touchGesture || !panVelocity) { return }
-  const idleTime = event.timeStamp - touchGesture.timeStamp
-  if (idleTime > momentumMaxIdleTime) { return }
+  const idleTime = touchGesture && event.timeStamp - touchGesture.timeStamp
+  if (!touchGesture || !panVelocity || idleTime > momentumMaxIdleTime) {
+    globalStore.isMomentumScrolling = false
+    return
+  }
   startMomentum(panVelocity)
 }
 const startMomentum = (velocity) => {
@@ -397,11 +428,14 @@ const startMomentum = (velocity) => {
     momentumTimer = window.requestAnimationFrame(momentumFrame)
   }
   momentumTimer = window.requestAnimationFrame(momentumFrame)
+  globalStore.isMomentumScrolling = true
 }
-const cancelMomentum = () => {
+const cancelMomentum = ({ isStillMoving } = {}) => {
   window.cancelAnimationFrame(momentumTimer)
   momentumTimer = null
   prevMomentumTime = null
+  if (isStillMoving) { return }
+  globalStore.isMomentumScrolling = false
 }
 </script>
 

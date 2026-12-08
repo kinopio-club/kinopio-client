@@ -44,6 +44,8 @@ const viewportRectMinSize = 20
 
 let isUpdating = false
 let shouldUpdateAgain = false
+let panningGeometry // minimap position and scale the pan position was last read with
+let panningOffset = { x: 0, y: 0 }
 
 let unsubscribes
 
@@ -169,7 +171,7 @@ watch(() => globalStore.isLoadingSpace, async (value, prevValue) => {
   update()
 })
 
-const emit = defineEmits(['updateCount', 'updateViewportRectPosition'])
+const emit = defineEmits(['updateCount', 'updateViewportRectPosition', 'updateIsPanningViewport'])
 
 const props = defineProps({
   visible: Boolean,
@@ -207,6 +209,9 @@ watch(() => props.space, (value, prevValue) => {
 })
 watch(() => props.selectedItems, (value, prevValue) => {
   update()
+})
+watch(() => state.isPanningViewport, (value, prevValue) => {
+  emit('updateIsPanningViewport', value)
 })
 watch(() => props.size, (value, prevValue) => {
   if (value) {
@@ -748,7 +753,23 @@ const positionInSpace = (event) => {
   let y = event.clientY - rect.top
   x = x / ratio.value
   y = y / ratio.value
-  return { x, y }
+  if (!state.isPanningViewport) {
+    return { x, y }
+  }
+  // the minimap can resize while panning, which moves the space position under the pointer.
+  // offset by the difference so panning continues from where it was instead of jumping
+  const geometry = [rect.left, rect.top, rect.width, rect.height, ratio.value].join()
+  if (panningGeometry && panningGeometry !== geometry) {
+    panningOffset = {
+      x: state.prevPosition.x - x,
+      y: state.prevPosition.y - y
+    }
+  }
+  panningGeometry = geometry
+  return {
+    x: x + panningOffset.x,
+    y: y + panningOffset.y
+  }
 }
 const spaceToScroll = (spacePos) => {
   // convert a space coordinate to a scroll position, inverse of the viewport mapping
@@ -777,6 +798,8 @@ const panToPositionRightLeftClick = (event) => {
 }
 const startPanningViewport = (event) => {
   if (props.viewportIsHidden) { return }
+  panningGeometry = null
+  panningOffset = { x: 0, y: 0 }
   state.isPanningViewport = true
   state.isTouchPanningSpace = event.pointerType === 'touch' && !props.viewportRect
   if (state.isTouchPanningSpace) {

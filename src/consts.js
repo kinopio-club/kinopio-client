@@ -50,6 +50,7 @@ export default {
   isSecureAppContext: navigator.isSecureAppContext, // true = iOS app
   isAndroid: false,
   cdnHost: 'https://cdn.kinopio.club',
+  uploadsBucketUrl: 'https://us-east-1.linodeobjects.com/kinopio-uploads',
   imgproxyHost: 'https://img.kinopio.club',
   defaultSpaceBackground: 'https://bk.kinopio.club/grid-large-boxes-2-2x.png',
   moderatorUserId: 'euGhpBrR9eBcjKnK16C_g',

@@ -207,7 +207,7 @@ ul.results-list.item-list(v-if="allItems.length" :class="{ 'item-list-border': p
     template(v-if="item.itemType === 'box'")
       li(@click.left="selectItem(item)" tabindex="0" v-on:keyup.enter="selectItem(item)" :class="{'faded-out': itemIsFadedOut(item)}")
         ItemVisibilityButton(v-if="itemVisibilityButtonIsVisible" :isVisible="itemIsVisible(item)" @toggleIsVisible="updateItemIsVisible(item, $event)")
-        ItemCheckboxButton(:visible="boxIsTodo(item)" :box="item" :canEditItem="canEditSpace" :parentIsList="true")
+        ItemCheckboxButton(v-if="boxIsTodo(item)" :box="item" :canEditItem="canEditSpace" :parentIsList="true")
         .box-badge.badge(:style="boxBadgeStyles(item)")
           .box-info(:style="{backgroundColor: item.color}")
           .box-fill(:style="{backgroundColor: item.color}")

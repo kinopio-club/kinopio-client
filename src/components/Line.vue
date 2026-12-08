@@ -192,7 +192,7 @@ const endLineInfoInteraction = (event) => {
 }
 const endLineInfoInteractionTouch = (event) => {
   cancelLocking()
-  if (touchIsNearTouchPosition(event)) {
+  if (globalStore.touchIsTap(event, touchPosition)) {
     endLineInfoInteraction(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard
@@ -223,23 +223,6 @@ const updateCurrentTouchPosition = (event) => {
   currentTouchPosition = utils.cursorPositionInViewport(event)
   if (isDragging.value) {
     event.preventDefault() // allows dragging lines without scrolling
-  }
-}
-const touchIsNearTouchPosition = (event) => {
-  const currentPosition = utils.cursorPositionInViewport(event)
-  const touchBlur = 12
-  const isTouchX = utils.isBetween({
-    value: currentPosition.x,
-    min: touchPosition.x - touchBlur,
-    max: touchPosition.x + touchBlur
-  })
-  const isTouchY = utils.isBetween({
-    value: currentPosition.y,
-    min: touchPosition.y - touchBlur,
-    max: touchPosition.y + touchBlur
-  })
-  if (isTouchX && isTouchY) {
-    return true
   }
 }
 const cancelLocking = () => {
@@ -277,7 +260,7 @@ const lockingAnimationFrame = (timestamp) => {
     notifyPressAndHoldToDrag()
     cancelLockingAnimationFrame()
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   }
   if (state.isLocking && percentComplete <= 1) {
@@ -373,6 +356,8 @@ const focusLine = (line) => {
       color var(--primary-on-dark-background)
   .select-all-below-button-wrap
     margin-right 6px
+    .translucent-button
+      backdrop-filter none !important // perf
   // .jump-to-button-wrap
   //   margin-right 6px
   //   .up-arrow

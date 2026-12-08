@@ -2,7 +2,7 @@
 title: Space-Specific Settings
 description: Customize how you work in a specific space, or across all your spaces, from the Space Settings dialog.
 category: Advanced
-updated: 2026-11-09
+updated: 2026-12-07
 ---
 
 # Per Space Settings
@@ -22,13 +22,15 @@ Choose the default color for new cards that you create. Set it for the current s
   <source src="https://cdn.kinopio.club/vpg6AHwg0CNbT3skb0kIS/CleanShot-2026-10-07-at-10.15.15-AM-converted.mp4">
 </video>
 
-### Disable Card Snapping
+### Snap
 
-By default when you drag a card onto another card they snap together to form a list. But there are times when you might want that. 
+When `Snap` mode is enabled, dragging a card onto another card causes them to snap together to form a list. Dragging items over the edge of a box expands it. But there are times when you might not want that.
 
 > Sometimes I like to overlap images for a messy mood board aesthetic, but in other spaces I want things nice and neat and organized. 
 
-The Disable Card Snapping button will set your preference to disable snapping in the current space. When snapping is disabled you'll also see an icon on the space settings button to remind you. 
+Turn off `Snap` in the footer to disable all snapping in the current space.
+
+[] TODO VID snap on , snap off
 
 <video autoplay loop muted playsinline class="">
   <source src="https://updates.kinopio.club/pages/help/posts/space-settings/disable-card-snap.mp4">

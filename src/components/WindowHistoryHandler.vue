@@ -43,11 +43,14 @@ watch(() => globalStore.userNotifications, (value, prevValue) => {
 
 // handles browser back/forward
 
-const loadSpaceOnBackOrForward = () => {
-  const url = new URL(window.location)
-  if (!utils.urlIsSpace(url.href)) { return }
-  const spaceId = utils.spaceIdFromUrl(url.href)
-  spaceStore.loadSpace({ id: spaceId })
+const loadSpaceOnBackOrForward = async () => {
+  const url = window.location.href
+  if (utils.urlIsKinopioRootOrStaticPage(url)) { return }
+  const spaceId = utils.spaceIdFromUrl(url)
+  if (!spaceId) { return }
+  if (spaceId === spaceStore.id) { return }
+  await spaceStore.loadSpace({ id: spaceId })
+  updateWindowTitle()
 }
 
 // update browser history/title when space loads

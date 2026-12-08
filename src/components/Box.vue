@@ -275,6 +275,10 @@ const resizeIsVisible = computed(() => {
   if (isLocked.value) { return }
   if (!canEditSpace.value) { return }
   if (userStore.getUserIsCommentOnly) { return }
+  if (globalStore.isTouchDevice || utils.isMobile()) {
+    if (globalStore.spaceZoomPercent < 100) { return }
+    if (globalStore.isPinchZooming) { return }
+  }
   return true
 })
 const startResizing = (event, corner = 'bottom-right') => {
@@ -507,6 +511,7 @@ const cancelLockingAnimationFrame = () => {
   shouldCancelLocking = false
 }
 const startLocking = (event) => {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
   console.info('startLocking', event)
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
@@ -528,7 +533,7 @@ const lockingAnimationFrame = (timestamp) => {
     notifyPressAndHoldToDrag()
     cancelLockingAnimationFrame()
   }
-  if (shouldCancelLocking) {
+  if (shouldCancelLocking || globalStore.isMultiTouchGesture) {
     cancelLockingAnimationFrame()
   }
   if (state.isLocking && percentComplete <= 1) {
@@ -572,26 +577,10 @@ const updateCurrentTouchPosition = (event) => {
     event.preventDefault() // allows dragging boxes without scrolling
   }
 }
-const touchIsNearTouchPosition = (event) => {
-  const currentPosition = utils.cursorPositionInViewport(event)
-  const touchBlur = 12
-  const isTouchX = utils.isBetween({
-    value: currentPosition.x,
-    min: touchPosition.x - touchBlur,
-    max: touchPosition.x + touchBlur
-  })
-  const isTouchY = utils.isBetween({
-    value: currentPosition.y,
-    min: touchPosition.y - touchBlur,
-    max: touchPosition.y + touchBlur
-  })
-  if (isTouchX && isTouchY) {
-    return true
-  }
-}
 const endBoxInfoInteractionTouch = (event) => {
   cancelLocking()
-  if (touchIsNearTouchPosition(event)) {
+  if (event.target.closest('.connector')) { return } // connector handles its own touch locking
+  if (globalStore.touchIsTap(event, touchPosition)) {
     endBoxInfoInteraction(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard
@@ -689,7 +678,7 @@ const clearFocus = () => {
     )
       .locking-frame(v-if="state.isLocking" :style="lockingFrameStyle")
       //- [·]
-      ItemCheckboxButton(:visible="hasCheckbox" :box="box" :canEditItem="canEditBox" @toggleItemChecked="cancelLocking")
+      ItemCheckboxButton(v-if="hasCheckbox" :box="box" :canEditItem="canEditBox" @toggleItemChecked="cancelLocking")
       //- name
       .name-wrap
         NameSegment(

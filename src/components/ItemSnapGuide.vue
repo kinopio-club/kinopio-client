@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, onMounted, watch, ref, nextTick } from 'vue'
+import { reactive, computed, onMounted, onBeforeUnmount, watch, ref, nextTick } from 'vue'
 
 import { useGlobalStore } from '@/stores/useGlobalStore'
 import { useBoxStore } from '@/stores/useBoxStore'
@@ -21,9 +21,6 @@ const spaceStore = useSpaceStore()
 
 let waitingAnimationTimer, shouldCancelWaiting, waitingStartTime
 
-onMounted(() => {
-  updateRect()
-})
 useStoreAction(globalStore, {
   clearDraggingItems: () => cancelWaitingAnimationFrame()
 })
@@ -106,6 +103,17 @@ const updateRect = () => {
     state.rect = utils.boxElementDimensions(props.box)
   }
 }
+watch(() => snapGuideSide.value, (value) => {
+  if (!value) { return }
+  updateRect()
+}, { flush: 'pre', immediate: true })
+
+onBeforeUnmount(() => {
+  cancelWaitingAnimationFrame()
+  if (!state.snapStatus) { return }
+  globalStore.itemSnappingIsReady = false
+  globalStore.itemSnappingIsWaiting = false
+})
 const snapGuideStyles = computed(() => {
   const offset = 4
   const styles = {}
