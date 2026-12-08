@@ -143,7 +143,7 @@ const state = reactive({
   pathIsUpdated: false,
   isVisibleInViewport: false,
   shouldRenderParent: false,
-  otherSpacePreviewIsMounted: false,
+  previewIsMounted: false,
   safeColors: {},
   urls: [],
   isSnappingToList: false
@@ -1654,13 +1654,13 @@ const shouldRender = computed(() => {
   }
   return state.isVisibleInViewport
 })
-// once visible, space preview stays mounted
-watch([shouldRender, otherSpaceIsVisible], ([isRendered, isOtherSpace]) => {
-  if (isRendered && isOtherSpace) {
-    state.otherSpacePreviewIsMounted = true
+// once visible, previews stay mounted
+watch([shouldRender, previewIsVisible], ([isRendered, isPreview]) => {
+  if (isRendered && isPreview) {
+    state.previewIsMounted = true
   }
 }, { immediate: true })
-const shouldRenderPreview = computed(() => shouldRender.value || state.otherSpacePreviewIsMounted)
+const shouldRenderPreview = computed(() => shouldRender.value || state.previewIsMounted)
 
 // watchers run immediately so references need to be above
 const {

@@ -64,7 +64,12 @@ export default {
     const urlPattern = /^https:\/\/.+\.kinopio\.club\/?/i
     return urlPattern.test(url)
   },
+  cdnUrl (url) {
+    if (!url?.startsWith(consts.uploadsBucketUrl)) { return url }
+    return consts.cdnHost + url.slice(consts.uploadsBucketUrl.length)
+  },
   imgproxyUrl (url, maxDimensions) {
+    url = this.cdnUrl(url)
     if (!this.isKinopioUploadUrl(url)) {
       return url
     }
