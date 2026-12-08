@@ -4,7 +4,7 @@
 import { watch, onBeforeUnmount } from 'vue'
 
 import { useGlobalStore } from '@/stores/useGlobalStore'
-import { queueFrameTask } from '@/composables/useFrameTaskQueue.js'
+import { queueFrameTask, tasksPerFrame } from '@/composables/useFrameTaskQueue.js'
 
 const observers = new Map() // type → IntersectionObserver
 const callbacksByType = new Map() // type → Map of element → callback
@@ -49,6 +49,7 @@ const createObserver = (type) => {
   const globalStore = useGlobalStore()
   const callbacks = callbacksByType.get(type)
   const handleEntries = (entries) => {
+    let shownCount = 0
     entries.forEach(entry => {
       const element = entry.target
       const callback = callbacks.get(element)
@@ -57,7 +58,9 @@ const createObserver = (type) => {
         hideLater(element, () => callbacks.get(element))
         return
       }
-      if (isInViewport(entry.boundingClientRect)) {
+      const isVisible = isInViewport(entry.boundingClientRect)
+      if (isVisible && (reportedValues.get(element) || shownCount < tasksPerFrame)) {
+        if (!reportedValues.get(element)) { shownCount += 1 }
         report(element, true, callback)
         return
       }
@@ -75,7 +78,7 @@ const createObserver = (type) => {
         const currentCallback = callbacks.get(element)
         if (!currentCallback) { return }
         report(element, true, currentCallback)
-      })
+      }, { isPriority: isVisible })
     })
   }
   const observer = new IntersectionObserver(handleEntries, { rootMargin: globalStore.getViewportObserverRootMargin })
