@@ -413,27 +413,10 @@ const updateCurrentTouchPosition = (event) => {
     event.preventDefault() // allows dragging items without scrolling
   }
 }
-const touchIsNearTouchPosition = (event) => {
-  const currentPosition = utils.cursorPositionInViewport(event)
-  const touchBlur = 12
-  const isTouchX = utils.isBetween({
-    value: currentPosition.x,
-    min: touchPosition.x - touchBlur,
-    max: touchPosition.x + touchBlur
-  })
-  const isTouchY = utils.isBetween({
-    value: currentPosition.y,
-    min: touchPosition.y - touchBlur,
-    max: touchPosition.y + touchBlur
-  })
-  if (isTouchX && isTouchY) {
-    return true
-  }
-}
 const endListInfoInteractionTouch = (event) => {
   cancelLocking()
   if (event.target.closest('.connector')) { return } // connector handles its own touch locking
-  if (touchIsNearTouchPosition(event)) {
+  if (utils.touchIsNearPosition(event, touchPosition)) {
     endListInfoInteraction(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard
@@ -588,7 +571,7 @@ const buttonClasses = computed(() => {
 const listWasDraggedFromButton = (event) => {
   if (!event) { return }
   if (event.type === 'touchend') {
-    return !touchIsNearTouchPosition(event)
+    return !utils.touchIsNearPosition(event, touchPosition)
   }
   return state.preventDraggedButtonFromToggling
 }

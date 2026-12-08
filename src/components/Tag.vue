@@ -25,20 +25,10 @@ let touchStartPosition
 const touchStartTag = (event) => {
   touchStartPosition = utils.cursorPositionInViewport(event)
 }
-const touchIsNearStart = (event) => {
-  if (!touchStartPosition) { return }
-  const position = utils.cursorPositionInViewport(event)
-  const touchBlur = 12
-  const isNearX = Math.abs(position.x - touchStartPosition.x) <= touchBlur
-  const isNearY = Math.abs(position.y - touchStartPosition.y) <= touchBlur
-  return isNearX && isNearY
-}
 const touchEndTag = (event) => {
-  // a card drag, pan, or pinch zoom's touchend needs to reach the space to end it
   if (globalStore.preventDraggedCardFromShowingDetails) { return }
   if (globalStore.isMultiTouchGesture) { return }
-  if (!touchIsNearStart(event)) { return }
-  event.stopPropagation()
+  if (!utils.touchIsNearPosition(event, touchStartPosition)) { return }
   clickTag(event)
 }
 </script>

@@ -182,6 +182,8 @@ const touchStart = (event) => {
   // still moving until the touch ends, so a quick swipe after a swipe doesn't flip isMomentumScrolling off and on
   cancelMomentum({ isStillMoving: true })
   updateTouchGesture(event)
+  // stays true until every finger lifts, so the last finger up is still part of the multi-touch gesture
+  globalStore.isMultiTouchGesture = Boolean(utils.isMultiTouch(event))
   shouldCancelUndo = false
   if (!utils.isMultiTouch(event)) {
     multiTouchAction = null
@@ -263,6 +265,9 @@ const isInteracting = () => {
 const touchEnd = (event) => {
   checkIfShouldStartMomentum(event)
   updateTouchGesture(event)
+  if (!event.touches.length) {
+    globalStore.isMultiTouchGesture = false
+  }
   if (!isSpacePage.value) { return }
   // the pinch continues until every finger lifts, ios safari reverts scrolling while a finger is still down
   if (!event.touches.length) {
@@ -285,6 +290,7 @@ const touchEnd = (event) => {
 }
 const touchCancel = (event) => {
   endPinchZoom()
+  globalStore.isMultiTouchGesture = false
   globalStore.isTouchScrolling = false
   globalStore.isMomentumScrolling = false
   multiTouchAction = null

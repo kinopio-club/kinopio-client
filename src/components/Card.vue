@@ -1491,6 +1491,7 @@ const remoteCardDetailsVisibleColor = computed(() => {
   }
 })
 const showCardDetails = (event) => {
+  state.preventDraggedButtonBadgeFromShowingDetails = globalStore.preventDraggedCardFromShowingDetails
   if (globalStore.currentUserIsResizingSidebar || globalStore.currentUserIsResizingCardDetails) { return }
   if (globalStore.cardDetailsIsVisibleForCardId) { return }
   if (isConnectingFrom.value) { return }
@@ -1514,8 +1515,7 @@ const showCardDetails = (event) => {
   }
   const userId = userStore.id
   broadcastStore.update({ updates: { userId }, action: 'clearRemoteCardsDragging' })
-  state.preventDraggedButtonBadgeFromShowingDetails = globalStore.preventDraggedCardFromShowingDetails
-  if (globalStore.preventDraggedCardFromShowingDetails) { return }
+  if (state.preventDraggedButtonBadgeFromShowingDetails) { return }
   globalStore.closeAllDialogs()
   globalStore.clearMultipleSelected()
   const nodeName = event.target.nodeName
@@ -1535,7 +1535,7 @@ const showCardDetails = (event) => {
 const showCardDetailsTouch = (event) => {
   cancelLocking()
   if (event.target.closest('.connector')) { return } // connector handles its own touch locking
-  if (touchIsNearTouchPosition(event)) {
+  if (utils.touchIsNearPosition(event, touchPosition)) {
     showCardDetails(event)
   }
   // prevent ios compat mouse events from blurring the focused name, which hides the onscreen keyboard
@@ -1544,23 +1544,6 @@ const showCardDetailsTouch = (event) => {
   }
   const userId = userStore.id
   broadcastStore.update({ updates: { userId }, action: 'clearRemoteCardsDragging' })
-}
-const touchIsNearTouchPosition = (event) => {
-  const currentPosition = utils.cursorPositionInViewport(event)
-  const touchBlur = 12
-  const isTouchX = utils.isBetween({
-    value: currentPosition.x,
-    min: touchPosition.x - touchBlur,
-    max: touchPosition.x + touchBlur
-  })
-  const isTouchY = utils.isBetween({
-    value: currentPosition.y,
-    min: touchPosition.y - touchBlur,
-    max: touchPosition.y + touchBlur
-  })
-  if (isTouchX && isTouchY) {
-    return true
-  }
 }
 
 // space filters
