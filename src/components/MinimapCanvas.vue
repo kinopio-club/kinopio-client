@@ -800,6 +800,12 @@ const startPanningViewport = (event) => {
   if (props.viewportIsHidden) { return }
   panningGeometry = null
   panningOffset = { x: 0, y: 0 }
+  // capture the pointer so the pointerend won't bubble up to open item details
+  try {
+    event.currentTarget?.setPointerCapture(event.pointerId)
+  } catch (error) {
+    console.warn('🚑 startPanningViewport setPointerCapture', error)
+  }
   state.isPanningViewport = true
   state.isTouchPanningSpace = event.pointerType === 'touch' && !props.viewportRect
   if (state.isTouchPanningSpace) {
