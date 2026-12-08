@@ -619,6 +619,7 @@ const tiltResizeIsVisible = computed(() => {
   if (cardPendingUpload.value || remoteCardPendingUpload.value) { return }
   if (globalStore.isTouchDevice || utils.isMobile()) {
     if (globalStore.spaceZoomPercent < 100) { return }
+    if (globalStore.isPinchZooming) { return }
   }
   return true
 })
@@ -2133,6 +2134,7 @@ const toggleVideoIsPaused = () => {
           :urlPreviewImageIsVisible="urlPreviewImageIsVisible"
           :isLoadingUrlPreview="isLoadingUrlPreview"
           :backgroundColor="backgroundColor"
+          :isVisibleInViewport="state.isVisibleInViewport"
         )
     //- url preview loading
     .status-container(v-if="isLoadingUrlPreview")

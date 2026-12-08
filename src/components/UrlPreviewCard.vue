@@ -6,6 +6,7 @@ import { useCardStore } from '@/stores/useCardStore'
 import { useListStore } from '@/stores/useListStore'
 import { useThemeStore } from '@/stores/useThemeStore'
 
+import { queueFrameTask } from '@/composables/useFrameTaskQueue.js'
 import utils from '@/utils.js'
 import consts from '@/consts.js'
 
@@ -29,12 +30,14 @@ const props = defineProps({
   isSelected: Boolean,
   isImageCard: Boolean,
   urlPreviewImageIsVisible: Boolean,
-  backgroundColor: String
+  backgroundColor: String,
+  isVisibleInViewport: { type: Boolean, default: true }
 })
 
 const state = reactive({
   isActive: null,
-  previewImageProxyFailed: false
+  previewImageProxyFailed: false,
+  mediaZoomLevel: globalStore.getMediaZoomLevel
 })
 
 const shouldHideImage = computed(() => props.card.shouldHideUrlPreviewImage)
@@ -74,9 +77,19 @@ const previewImageIsVisible = computed(() => {
 const previewImageUrl = computed(() => {
   const url = props.card.urlPreviewImage
   if (state.previewImageProxyFailed) { return url }
-  const maxDimensions = (props.card.width || 0) * globalStore.getMediaZoomLevel
+  const maxDimensions = (props.card.width || 0) * state.mediaZoomLevel
   return utils.imgproxyBreakpointUrl(url, maxDimensions)
 })
+const updateMediaZoomLevel = () => {
+  if (globalStore.isPinchZooming) { return }
+  if (!props.isVisibleInViewport) { return }
+  queueFrameTask(() => {
+    state.mediaZoomLevel = globalStore.getMediaZoomLevel
+  })
+}
+watch(() => globalStore.getMediaZoomLevel, updateMediaZoomLevel)
+watch(() => globalStore.isPinchZooming, updateMediaZoomLevel)
+watch(() => props.isVisibleInViewport, updateMediaZoomLevel)
 const lazyLoading = computed(() => {
   if (globalStore.disableViewportOptimizations) {
     return 'eager' // default

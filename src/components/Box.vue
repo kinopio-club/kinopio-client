@@ -277,6 +277,7 @@ const resizeIsVisible = computed(() => {
   if (userStore.getUserIsCommentOnly) { return }
   if (globalStore.isTouchDevice || utils.isMobile()) {
     if (globalStore.spaceZoomPercent < 100) { return }
+    if (globalStore.isPinchZooming) { return }
   }
   return true
 })
