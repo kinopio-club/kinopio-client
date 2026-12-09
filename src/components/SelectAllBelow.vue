@@ -140,6 +140,12 @@ const handleMouseMove = (event) => {
   if (globalStore.isEmbedMode) { return }
   updateIsMetaKey(event)
   const position = utils.cursorPositionInViewport(event)
+  if (isSelectingY.value) {
+    state.positionY = position.y
+    state.isVisible = true
+    selectItems(event)
+    return
+  }
   const isInThreshold = position.x <= consts.edgeThreshold
   if (!isInThreshold) {
     state.isVisible = false
@@ -169,14 +175,9 @@ const handleMouseMove = (event) => {
   const isInPosition = isInThreshold && isBetweenControls
   const isCancelledByHover = Boolean(event.target.closest('button') || event.target.closest('.card-wrap') || event.target.closest('dialog'))
   const shouldShow = isInPosition && !isCancelledByHover
-  if (shouldShow || isSelectingY.value) {
+  state.isVisible = shouldShow
+  if (shouldShow) {
     state.positionY = position.y
-    state.isVisible = true
-  } else {
-    state.isVisible = false
-  }
-  if (isSelectingY.value) {
-    selectItems(event)
   }
 }
 
