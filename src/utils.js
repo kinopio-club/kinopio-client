@@ -1487,12 +1487,16 @@ export default {
 
   // estimated card connector positions
 
-  estimatedNewCardConnectorPosition (position) {
+  estimatedNewCardConnectorPosition (position, connectorPosition) {
     if (!position) { return }
     const zoom = this.spaceCounterZoomDecimal()
     const offset = 15 * zoom
+    let x = position.x + consts.defaultCardWidth - offset
+    if (connectorPosition?.endsWith('-left')) {
+      x = position.x + offset
+    }
     return {
-      x: position.x + consts.defaultCardWidth - offset,
+      x,
       y: position.y + offset
     }
   },

@@ -9,8 +9,10 @@ import { useListStore } from '@/stores/useListStore'
 import { useUserStore } from '@/stores/useUserStore'
 import { useSpaceStore } from '@/stores/useSpaceStore'
 import { useBroadcastStore } from '@/stores/useBroadcastStore'
+import { useHistoryStore } from '@/stores/useHistoryStore'
 
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 import { nanoid } from 'nanoid'
 
@@ -22,6 +24,7 @@ const listStore = useListStore()
 const userStore = useUserStore()
 const spaceStore = useSpaceStore()
 const broadcastStore = useBroadcastStore()
+const historyStore = useHistoryStore()
 
 let unsubscribes
 
@@ -39,6 +42,7 @@ onMounted(() => {
       } else if (name === 'closeAllDialogs') {
         if (isDrawingConnection.value) {
           globalStore.updateCurrentUserIsDrawingConnection(false)
+          restoreConnectorPositions()
         }
       }
     }
@@ -82,6 +86,7 @@ const drawCurrentConnection = (event) => {
   updateStartConnectorPosition(event)
   if (cursorIsOverStartItem(event)) {
     clearCurrentConnection()
+    restoreEndConnectorPosition()
     return
   }
   const end = utils.cursorPositionInSpace(event)
@@ -90,6 +95,7 @@ const drawCurrentConnection = (event) => {
   const controlPoint = userStore.defaultConnectionControlPoint
   const path = connectionStore.getConnectionPathBetweenCoords(start, end, controlPoint)
   const endItemId = checkCurrentConnectionSuccess(event)
+  updateEndConnectorPosition(event, endItemId)
   const color = connectionStore.getNewConnectionColor
   globalStore.currentConnectionShiftKeyIsActive = event.shiftKey
   state.currentConnectionPath = path
@@ -112,10 +118,8 @@ const connectorAreaSelectors = {
   box: '.box-info',
   list: '.list-info[data-list-id]'
 }
-const startItemWithType = () => {
-  const startItemIds = globalStore.currentConnectionStartItemIds
-  if (startItemIds.length !== 1) { return }
-  const id = props.startItemId
+const itemWithType = (id) => {
+  if (!id) { return }
   const card = cardStore.getCard(id)
   if (card) { return { item: card, itemType: 'card' } }
   const box = boxStore.getBox(id)
@@ -123,11 +127,19 @@ const startItemWithType = () => {
   const list = listStore.getList(id)
   if (list) { return { item: list, itemType: 'list' } }
 }
+const startItemWithType = () => {
+  const startItemIds = globalStore.currentConnectionStartItemIds
+  if (startItemIds.length !== 1) { return }
+  return itemWithType(props.startItemId)
+}
+const connectorItemElement = (itemWithType) => {
+  if (!itemWithType || itemWithType.item.isLocked) { return }
+  const { item, itemType } = itemWithType
+  const selector = connectorAreaSelectors[itemType]
+  return document.querySelector(`${selector}[data-${itemType}-id="${item.id}"]`)
+}
 const startConnectorItemElement = () => {
-  const start = startItemWithType()
-  if (!start || start.item.isLocked) { return }
-  const selector = connectorAreaSelectors[start.itemType]
-  return document.querySelector(`${selector}[data-${start.itemType}-id="${start.item.id}"]`)
+  return connectorItemElement(startItemWithType())
 }
 const cursorIsOverStartItem = (event) => {
   if (!event) { return }
@@ -140,10 +152,13 @@ const cursorIsOverStartItem = (event) => {
   return true
 }
 const updateStartConnectorPosition = (event) => {
+  updateConnectorPositionFromCursor(event, startItemWithType())
+}
+const updateConnectorPositionFromCursor = (event, itemWithType) => {
   if (!event) { return }
-  const element = startConnectorItemElement()
+  const element = connectorItemElement(itemWithType)
   if (!element) { return }
-  const { item, itemType } = startItemWithType()
+  const { item, itemType } = itemWithType
   let rectElement = element
   if (itemType === 'card') {
     rectElement = element.querySelector('.card')
@@ -165,7 +180,17 @@ const updateStartConnectorPosition = (event) => {
   const connectorPosition = `${vertical}-${horizontal}`
   // update item
   if (utils.connectorPosition(item, itemType) === connectorPosition) { return }
-  const update = { id: item.id, connectorPosition }
+  updateItemConnectorPosition({ id: item.id, itemType, connectorPosition })
+}
+let prevConnectorPositions = new Map()
+const updateItemConnectorPosition = ({ id, itemType, connectorPosition }) => {
+  if (!prevConnectorPositions.has(id)) {
+    const item = itemWithType(id)?.item
+    prevConnectorPositions.set(id, { id, itemType, connectorPosition: item?.connectorPosition ?? null })
+  }
+  const update = { id, connectorPosition }
+  const shouldPreventPatchUpdates = historyStore.shouldPreventPatchUpdates
+  historyStore.shouldPreventPatchUpdates = true
   if (itemType === 'card') {
     cardStore.updateCard(update)
   } else if (itemType === 'box') {
@@ -173,6 +198,59 @@ const updateStartConnectorPosition = (event) => {
   } else {
     listStore.updateList(update)
   }
+  historyStore.shouldPreventPatchUpdates = shouldPreventPatchUpdates
+}
+const addConnectorPositionsToHistory = () => {
+  const patch = []
+  prevConnectorPositions.forEach(prev => {
+    const item = itemWithType(prev.id)?.item
+    if (!item) { return }
+    const connectorPosition = item.connectorPosition ?? null
+    // e.g. an unset position displays as 'top-right'
+    const prevItem = { ...item, connectorPosition: prev.connectorPosition }
+    const isVisiblyChanged = utils.connectorPosition(item, prev.itemType) !== utils.connectorPosition(prevItem, prev.itemType)
+    if (!isVisiblyChanged) { return }
+    patch.push({
+      action: `${prev.itemType}Updated`,
+      prev: { id: prev.id, connectorPosition: prev.connectorPosition },
+      new: { id: prev.id, connectorPosition }
+    })
+  })
+  prevConnectorPositions = new Map()
+  currentEndItemId = undefined
+  if (!patch.length) { return }
+  historyStore.addPatch(patch)
+}
+
+// end item connector position
+
+let currentEndItemId
+const updateEndConnectorPosition = (event, endItemId) => {
+  if (currentEndItemId !== endItemId) {
+    restoreEndConnectorPosition()
+    currentEndItemId = endItemId
+  }
+  updateConnectorPositionFromCursor(event, itemWithType(endItemId))
+}
+const restoreEndConnectorPosition = () => {
+  const prev = prevConnectorPositions.get(currentEndItemId)
+  currentEndItemId = undefined
+  if (!prev) { return }
+  const end = itemWithType(prev.id)
+  if (end && (end.item.connectorPosition ?? null) !== prev.connectorPosition) {
+    updateItemConnectorPosition(prev)
+  }
+  prevConnectorPositions.delete(prev.id)
+}
+const restoreConnectorPositions = () => {
+  prevConnectorPositions.forEach(prev => {
+    const item = itemWithType(prev.id)?.item
+    if (!item) { return }
+    if ((item.connectorPosition ?? null) === prev.connectorPosition) { return }
+    updateItemConnectorPosition(prev)
+  })
+  prevConnectorPositions = new Map()
+  currentEndItemId = undefined
 }
 
 // connect to item
@@ -226,6 +304,16 @@ const checkCurrentConnectionSuccess = (event) => {
   }
   return updates.endItemId
 }
+const newCardConnectorPosition = (position, startItemId) => {
+  let startConnector = utils.connectorCoords(startItemId)
+  if (!startConnector) { return }
+  startConnector = utils.cursorPositionInSpace(null, startConnector)
+  const centerX = position.x + (consts.emptyCard().width / 2)
+  if (startConnector.x < centerX) {
+    return 'top-left'
+  }
+  return 'top-right'
+}
 const addConnections = async (event) => {
   const currentConnectionSuccess = globalStore.currentConnectionSuccess
   const startItemIds = globalStore.currentConnectionStartItemIds
@@ -237,7 +325,11 @@ const addConnections = async (event) => {
     globalStore.addNotificationWithPosition({ message: 'Outside Space', position, type: 'info', icon: 'cancel', layer: 'app' })
     return
   }
-  if (cursorIsOverStartItem(event)) { return }
+  if (cursorIsOverStartItem(event)) {
+    // releasing over the start item moves its connector without connecting
+    addConnectorPositionsToHistory()
+    return
+  }
   if (currentConnectionSuccess.id) {
     endItemId = currentConnectionSuccess.id
   } else {
@@ -245,11 +337,13 @@ const addConnections = async (event) => {
     const startItem = spaceStore.getSpaceItemById(startItemIds[0])
     const color = startItem.color || startItem.backgroundColor
     endItemId = nanoid()
-    const newCard = { position, id: endItemId, isParentCard: true, backgroundColor: color }
+    const connectorPosition = newCardConnectorPosition(position, startItemIds[0])
+    const newCard = { position, id: endItemId, isParentCard: true, backgroundColor: color, connectorPosition }
     cardStore.createCard(newCard)
     globalStore.childCardId = ''
-    estimatedEndItemConnectorPosition = utils.estimatedNewCardConnectorPosition(position)
+    estimatedEndItemConnectorPosition = utils.estimatedNewCardConnectorPosition(position, connectorPosition)
   }
+  addConnectorPositionsToHistory()
   // create connections to endItemId
   await nextTick()
   cardStore.updateCardsDimensions(startItemIds)
@@ -282,6 +376,8 @@ const stopInteractions = (event) => {
   }
   globalStore.updateCurrentUserIsDrawingConnection(false)
   state.currentConnectionPath = undefined
+  // connection was cancelled
+  restoreConnectorPositions()
 }
 
 // styles and position
