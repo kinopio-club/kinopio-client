@@ -16,7 +16,9 @@ Point your collaborators to a spot in the space with a sonar ping. Pings ripple 
   <source src="https://updates.kinopio.club/pages/help/posts/ping-collaborators/1.mp4">
 </video>
 
-[TODO video (small): five finger tap to ping]
+<video autoplay loop muted playsinline class="small">
+  <source src="https://updates.kinopio.club/pages/help/posts/mobile/finger-ping.mp4">
+</video>
 
 If a ping is off-screen, its ripples appear at the edge of your screen closest to it, so you know which way to look. Pings also ripple on the [Minimap](/help/minimap), which makes them easy to jump to.
 

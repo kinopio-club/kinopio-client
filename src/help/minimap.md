@@ -20,6 +20,8 @@ The minimap will display while panning mode is active – when either the space-
 
 ## From the Footer
 
-Click the `Minimap` button in the footer, or press `M`, to toggle on the minimap. Click or drag on the minimap to quickly move around. While you're dragging, the minimap gets bigger to make it easier to aim.
+Click the `Minimap` button in the footer, or press `M`, to toggle on the minimap. Click or drag on the minimap to quickly move around. While you're hovered or dragging on it, the minimap gets bigger to make it easier to aim.
 
-[TODO video: dragging on the minimap as it grows]
+<video class="" autoplay loop muted playsinline>
+  <source src="https://updates.kinopio.club/pages/help/posts/minimap/2.mp4">
+</video>
