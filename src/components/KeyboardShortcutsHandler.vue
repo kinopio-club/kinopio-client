@@ -987,19 +987,14 @@ const selectAllItemsLeftOfCursor = (position) => {
 const selectItemIds = ({ position, cardIds = [], boxIds = [], lineIds = [], listIds = [] }) => {
   const preventMultipleSelectedActionsIsVisible = globalStore.preventMultipleSelectedActionsIsVisible
   const isItemIds = Boolean(cardIds.length || boxIds.length || lineIds.length || listIds.length)
-  if (isItemIds && preventMultipleSelectedActionsIsVisible) {
-    globalStore.updateMultipleCardsSelectedIds(cardIds)
-    globalStore.updateMultipleBoxesSelectedIds(boxIds)
-    globalStore.updateMultipleLinesSelectedIds(lineIds)
-    globalStore.updateMultipleListsSelectedIds(listIds)
-  } else if (isItemIds) {
+  globalStore.updateMultipleCardsSelectedIds(cardIds)
+  globalStore.updateMultipleBoxesSelectedIds(boxIds)
+  globalStore.updateMultipleLinesSelectedIds(lineIds)
+  globalStore.updateMultipleListsSelectedIds(listIds)
+  if (isItemIds && !preventMultipleSelectedActionsIsVisible) {
     globalStore.multipleSelectedActionsPosition = position
     globalStore.updateMultipleSelectedActionsIsVisible(true)
-    globalStore.updateMultipleCardsSelectedIds(cardIds)
-    globalStore.updateMultipleBoxesSelectedIds(boxIds)
-    globalStore.updateMultipleLinesSelectedIds(lineIds)
-    globalStore.updateMultipleListsSelectedIds(listIds)
-  } else {
+  } else if (!isItemIds) {
     globalStore.updateMultipleSelectedActionsIsVisible(false)
   }
 }
