@@ -30,8 +30,6 @@ When `Snap` mode is enabled, dragging a card onto another card causes them to sn
 
 Turn off `Snap` in the footer to disable all snapping in the current space.
 
-[] TODO VID snap on , snap off
-
 <video autoplay loop muted playsinline class="">
-  <source src="https://updates.kinopio.club/pages/help/posts/space-settings/disable-card-snap.mp4">
+  <source src="https://updates.kinopio.club/pages/help/posts/space-settings/disable-card-snap2.mp4">
 </video>
