@@ -35,8 +35,9 @@ const closeDialog = () => {
 
 <template lang="pug">
 dialog.narrow.report-spam-confirmation(v-if="props.visible" :open="props.visible" @click.left.stop)
+  section.title-section
+    p Report Space as Spam?
   section
-    p Report {{spaceName}} as Spam?
     .row
       .segmented-buttons
         button.danger(@click.left="reportSpam" :class="{ active: state.spamReportIsSent }")
