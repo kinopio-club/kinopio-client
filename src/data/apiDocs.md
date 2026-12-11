@@ -107,6 +107,7 @@ Name | Type | Description
 <code class="users">isModerator</code>                      | `Boolean` | Whether the user is a moderator of the community forums or discord. Is not user updatable.
 <code class="users">isDebugMode</code>                      | `Boolean` | Whether the user has debug mode enabled, which displays item ids and other attributes in the kinopio-client.
 <code class="users">isUpgraded</code>                       | `Boolean` | Whether the user currently has a paid subscription. Is not user updatable.
+<code class="spaces">isRestrictedByModerator</code>         | `Boolean` | Whether the user has been marked as restricted, usually for spam reasons. Restricted spaces are not shown in Explore, Live, or in the Everyone feed. This value cannot be patched, it is set manually by a moderator in response to a user report.
 <code class="users">lastReadNewStuffId</code>               | `String`  | The id of the last read article from the 'new stuff' newsfeed
 <code class="users">lastUsedImagePickerService</code>       | `String`  | The user's last used image picker service, is either `stickers`, `gifs`, `bing`, `backgrounds`, `recent`, `ai`
 <code class="users">lastSidebarSection</code>               | `String`  | The shortname of the sidebar section last viewed. Can be `stats`, `inbox`, `removed`, `links`, `favorites`, `history`, `minimap`, `tags`, `todos`, `note`, `atUserMentions`, `atDateMentions`. Defaults to `inbox`.
@@ -207,7 +208,6 @@ Name | Type | Description
 <code class="spaces">isHidden</code>            | `Boolean` | Whether the space is hidden by the current user
 <code class="spaces">isFavorite</code>          | `Boolean` | Whether the space is favorited by the current user
 <code class="spaces">isRemoved</code>           | `Boolean` | Whether the space has been soft-removed. (can then be restored or permanently removed)
-<code class="spaces">isRestrictedByModerator</code> | `Boolean` | Whether the space has been marked as restricted. Restricted spaces are not shown in Explore, Live, or in the Everyone feed. This value cannot be patched, it is set manually by a moderator only when necessary.
 <code class="spaces">isTemplate</code>          | `Boolean` | Whether the space is a <a href="https://kinopio.club/help/templates/">personal template</a>
 <code class="spaces">lines</code>                | `Array`   | A list of the Line dividers in the space
 <code class="spaces">lists</code>                | `Object`   | A list of the <a href="#lists" class="badge button-badge lists">Lists</a> in the space
