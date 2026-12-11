@@ -773,6 +773,10 @@ header(v-if="isVisible" :style="state.position" :class="{'fade-out': isFadingOut
 
       .right
         DateAndTimeSettings(:visible="state.dateAndTimeSettingsIsVisible")
+        //- Modal test
+        .button-wrap
+          button(@click.left.stop="globalStore.newBlankModalIsVisible = true")
+            span Modal
         //- Pricing
         .button-wrap.pricing-button-wrap(v-if="!isUpgraded")
           button(@click.left.stop="togglePricingIsVisible" :class="{active: pricingIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")

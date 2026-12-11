@@ -46,6 +46,7 @@ export const useGlobalStore = defineStore('global', {
     isCommentMode: false,
     disableViewportOptimizations: false,
     pricingIsVisible: false,
+    newBlankModalIsVisible: false,
     userSettingsIsVisible: false,
     offlineIsVisible: false,
     isFadingOutDuringTouch: false,

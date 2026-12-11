@@ -51,6 +51,7 @@ import Panning from '@/components/Panning.vue'
 import TagDetails from '@/components/dialogs/TagDetails.vue'
 import ItemsLocked from '@/components/ItemsLocked.vue'
 import UserDetails from '@/components/dialogs/UserDetails.vue'
+import NewBlankModalDialogTemplate from '@/components/dialogs/NewBlankModalDialogTemplate.vue'
 import SpaceBackground from '@/components/SpaceBackground.vue'
 import OutsideSpaceBackground from '@/components/OutsideSpaceBackground.vue'
 import Preload from '@/components/Preload.vue'
@@ -1321,6 +1322,7 @@ const shouldPrevent = computed(() => {
   Footer
   TagDetails
   UserDetails
+  NewBlankModalDialogTemplate(:visible="globalStore.newBlankModalIsVisible" @close="globalStore.newBlankModalIsVisible = false")
   #space-minimap.minimap-canvas-wrap(v-if="minimapIsVisible" @pointerenter="updateMinimapIsHovered($event, true)" @pointerleave="updateMinimapIsHovered($event, false)")
     MinimapCanvas(:visible="true" :size="minimapSize" :preventAnimation="!minimapIsExpanded" @updateIsPanningViewport="updateMinimapIsPanningViewport")
   //- handlers
