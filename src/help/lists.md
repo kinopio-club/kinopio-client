@@ -18,7 +18,7 @@ List cards can be drag to reorder, or drag them away from the list to remove the
 
 Just like boxes, List names are optional, so it’s totally okay to have a List without a name. 
 
-On mobile, zoom in to 100% or more to see the list resize handle.
+On mobile, zoom in to 75% or more to see the list resize handle.
 
 ## Creating Lists
 

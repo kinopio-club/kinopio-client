@@ -618,7 +618,7 @@ const tiltResizeIsVisible = computed(() => {
   if (!canEditCard.value) { return }
   if (cardPendingUpload.value || remoteCardPendingUpload.value) { return }
   if (globalStore.isTouchDevice || utils.isMobile()) {
-    if (globalStore.spaceZoomPercent < 100) { return }
+    if (globalStore.getSpaceZoomDecimal < consts.minZoomTouchControl) { return }
     if (globalStore.isPinchZooming) { return }
   }
   return true

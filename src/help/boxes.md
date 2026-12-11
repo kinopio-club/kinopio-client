@@ -36,7 +36,7 @@ Snapping and expanding only happen while `Snap` is enabled in the footer. When i
 
 - ⌘/ctrl-click a box to select the cards inside it
 - alt-drag to move a box without moving cards
-- drag the top or bottom-right box corner to resize (on mobile, zoom in to 100% or more to see the resize handle)
+- drag the top or bottom-right box corner to resize (on mobile, zoom in to 75% or more to see the resize handle)
 - click box label to change their color and give them a background image
 - filter by box to focus only on what's in the box, everything outside will be faded out
 - You can add background images to boxes as well

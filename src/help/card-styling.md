@@ -36,7 +36,7 @@ To resize a card, drag it's bottom-right corner. To tilt, drag from the bottom-l
 </video>
 
 
-On mobile, tilting is unavailable, and you'll need to be pinch zoomed in to 100% or more before you can resize.
+On mobile, tilting is unavailable, and you'll need to be pinch zoomed in to 75% or more before you can resize.
 
 ## Truncate Card Height
 
@@ -50,4 +50,4 @@ And for codeblocks, you can truncate in the opposite direction to show more or l
 
 When a card is truncated, the handle turns into a little notch. Double-click the notch to remove truncation. 
 
-Just like resizing, you'll need to be pinch zoomed in to 100% or more before you can truncate on mobile.
+Just like resizing, you'll need to be pinch zoomed in to 75% or more before you can truncate on mobile.

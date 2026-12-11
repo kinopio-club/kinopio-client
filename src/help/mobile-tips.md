@@ -34,4 +34,4 @@ Touch the space with five fingers to send a [sonar ping](/help/ping-collaborator
 
 ## 100% or higher zoom to resize
 
-Card, box, and list resize handles only appear when you're zoomed in to 100% or more, so they don't get in the way of touching items while you're zoomed out. Your current zoom level is shown in the bottom-right corner of the screen.
+Card, box, and list resize handles only appear when you're zoomed in to 75% or more, so they don't get in the way of touching items while you're zoomed out. Your current zoom level is shown in the bottom-right corner of the screen.
