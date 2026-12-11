@@ -107,7 +107,7 @@ const incrementBy = () => {
 </script>
 
 <template lang="pug">
-dialog.narrow.modal-dialog.dialog-name(
+dialog.modal-dialog.dialog-name(
   v-if="props.visible"
   ref="dialogElement"
   @pointerdown="handlePointerDown"
@@ -125,6 +125,8 @@ dialog.narrow.modal-dialog.dialog-name(
 
 <style lang="stylus">
 dialog.modal-dialog
+  width calc(100% - 16px)
+  max-width 600px
   position fixed
   top 48px
   left 0
