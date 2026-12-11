@@ -4,6 +4,7 @@ import { reactive, computed, onMounted, onBeforeUnmount, watch, ref, nextTick } 
 import { useGlobalStore } from '@/stores/useGlobalStore'
 import { useUserStore } from '@/stores/useUserStore'
 import { useSpaceStore } from '@/stores/useSpaceStore'
+import { useApiStore } from '@/stores/useApiStore'
 
 import cache from '@/cache.js'
 import templates from '@/data/templates.js'
@@ -14,6 +15,7 @@ import ImportExportButton from '@/components/ImportExportButton.vue'
 const globalStore = useGlobalStore()
 const userStore = useUserStore()
 const spaceStore = useSpaceStore()
+const apiStore = useApiStore()
 
 const emit = defineEmits(['closeDialogsAndEmit', 'updateLocalSpaces', 'removeSpaceId', 'addSpace'])
 
@@ -24,12 +26,14 @@ const props = defineProps({
 })
 
 const state = reactive({
-  cardsCreatedIsOverLimit: false
+  cardsCreatedIsOverLimit: false,
+  spamReportIsSent: false
 })
 
 watch(() => props.visible, (value) => {
   if (value) {
     state.cardsCreatedIsOverLimit = false
+    state.spamReportIsSent = false
   }
 })
 
@@ -99,6 +103,19 @@ const toggleHideSpace = async () => {
   emit('updateLocalSpaces')
 }
 
+// spam report
+
+const reportSpam = async () => {
+  if (state.spamReportIsSent) { return }
+  try {
+    const space = { id: spaceStore.id }
+    await apiStore.addToQueue({ name: 'reportSpam', allowNonMember: true })
+    state.spamReportIsSent = true
+  } catch (error) {
+    console.error('🚒 reportSpam', error)
+  }
+}
+
 </script>
 
 <template lang="pug">
@@ -114,6 +131,13 @@ section.subsection.space-options(v-if="props.visible")
       button(@click.left="duplicateSpace" title="Duplicate this Space")
         img.icon.duplicate(src="@/assets/duplicate.svg")
         span Duplicate
+  .row(v-if="!props.isSpaceMember")
+    .button-wrap
+      button.danger(@click.left="reportSpam" title="Report this Space as Spam" :class="{active: state.spamReportIsSent}")
+        img.icon.cancel(src="@/assets/add.svg")
+        span Report Spam
+  .row(v-if="state.spamReportIsSent")
+    .badge.success Spam report sent to moderators. Thanks for the help (`･ω･´)ゞ
   template(v-if="state.cardsCreatedIsOverLimit")
     .row
       span.badge.danger Out of cards. To duplicate this space you'll need to upgrade

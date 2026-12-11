@@ -416,7 +416,7 @@ export const useApiStore = defineStore('api', {
       return operations.map(operation => operation.body.id)
     },
 
-    async addToQueue ({ name, body, spaceId, allowNonMember }) {
+    async addToQueue ({ name, body = {}, spaceId, allowNonMember }) {
       const userStore = useUserStore()
       const spaceStore = useSpaceStore()
       const globalStore = useGlobalStore()
