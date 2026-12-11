@@ -4,18 +4,35 @@ import { reactive, computed, onMounted, onBeforeUnmount, watch, ref, nextTick } 
 import { useGlobalStore } from '@/stores/useGlobalStore'
 import { useUserStore } from '@/stores/useUserStore'
 import { useSpaceStore } from '@/stores/useSpaceStore'
-import { useApiStore } from '@/stores/useApiStore'
 
 import cache from '@/cache.js'
 import templates from '@/data/templates.js'
 // import AskToAddToExplore from '@/components/AskToAddToExplore.vue'
 import AddToExplore from '@/components/AddToExplore.vue'
 import ImportExportButton from '@/components/ImportExportButton.vue'
+import ReportSpamConfirmation from '@/components/dialogs/ReportSpamConfirmation.vue'
 
 const globalStore = useGlobalStore()
 const userStore = useUserStore()
 const spaceStore = useSpaceStore()
-const apiStore = useApiStore()
+
+let unsubscribes
+
+onMounted(() => {
+  const globalActionUnsubscribe = globalStore.$onAction(
+    ({ name, args }) => {
+      if (name === 'triggerCloseChildDialogs') {
+        updateReportSpamIsVisible(false)
+      }
+    }
+  )
+  unsubscribes = () => {
+    globalActionUnsubscribe()
+  }
+})
+onBeforeUnmount(() => {
+  unsubscribes()
+})
 
 const emit = defineEmits(['closeDialogsAndEmit', 'updateLocalSpaces', 'removeSpaceId', 'addSpace'])
 
@@ -27,13 +44,15 @@ const props = defineProps({
 
 const state = reactive({
   cardsCreatedIsOverLimit: false,
-  spamReportIsSent: false
+  reportSpamIsVisible: false
 })
 
 watch(() => props.visible, (value) => {
   if (value) {
     state.cardsCreatedIsOverLimit = false
-    state.spamReportIsSent = false
+    state.reportSpamIsVisible = false
+  } else {
+    state.reportSpamIsVisible = false
   }
 })
 
@@ -45,7 +64,9 @@ const currentSpaceIsTemplate = computed(() => {
   return templateSpaceIds.includes(id)
 })
 
-const closeDialogsAndEmit = computed(() => emit('closeDialogsAndEmit'))
+const closeDialogsAndEmit = () => {
+  emit('closeDialogsAndEmit')
+}
 const canEditSpace = computed(() => userStore.getUserCanEditSpace)
 
 // duplicate
@@ -105,15 +126,11 @@ const toggleHideSpace = async () => {
 
 // spam report
 
-const reportSpam = async () => {
-  if (state.spamReportIsSent) { return }
-  try {
-    const space = { id: spaceStore.id }
-    await apiStore.addToQueue({ name: 'reportSpam', allowNonMember: true })
-    state.spamReportIsSent = true
-  } catch (error) {
-    console.error('🚒 reportSpam', error)
-  }
+const toggleReportSpamIsVisible = () => {
+  state.reportSpamIsVisible = !state.reportSpamIsVisible
+}
+const updateReportSpamIsVisible = (value) => {
+  state.reportSpamIsVisible = value
 }
 
 </script>
@@ -131,18 +148,19 @@ section.subsection.space-options(v-if="props.visible")
       button(@click.left="duplicateSpace" title="Duplicate this Space")
         img.icon.duplicate(src="@/assets/duplicate.svg")
         span Duplicate
+  //- Report Spam
   .row(v-if="!props.isSpaceMember")
     .button-wrap
-      button.danger(@click.left="reportSpam" title="Report this Space as Spam" :class="{active: state.spamReportIsSent}")
-        img.icon.cancel(src="@/assets/add.svg")
-        span Report Spam
-  .row(v-if="state.spamReportIsSent")
-    .badge.success Spam report sent to moderators. Thanks for the help (`･ω･´)ゞ
+      button.danger(@click.left.stop="toggleReportSpamIsVisible" title="Report this Space as Spam" :class="{active: state.reportSpamIsVisible}")
+        span Report
+      ReportSpamConfirmation(:visible="state.reportSpamIsVisible" @closeDialog="closeDialogsAndEmit")
+  //- Card Count
   template(v-if="state.cardsCreatedIsOverLimit")
     .row
       span.badge.danger Out of cards. To duplicate this space you'll need to upgrade
     .row
       button(@click.left.stop="triggerUpgradeUserIsVisible") Upgrade for Unlimited
+  //- Remove
   .row(v-if="props.isSpaceMember")
     .button-wrap
       .segmented-buttons
@@ -160,15 +178,4 @@ section.subsection.space-options(v-if="props.visible")
 </template>
 
 <style lang="stylus">
-.space-options
-  .background-preview
-    vertical-align middle
-    margin-right 5px
-    .preview-wrap
-      height 16px
-      width 16px
-      vertical-align 0px
-      border-radius 4px
-  p
-    white-space normal
 </style>
