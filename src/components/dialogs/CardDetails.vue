@@ -105,6 +105,7 @@ onBeforeUnmount(() => {
 
 const state = reactive({
   lastSelectionStartPosition: 0,
+  nameSelectionBeforeCheckboxToggle: null,
   imagePickerIsVisible: false,
   itemTipsIsVisible: false,
   initialSearch: '',
@@ -814,6 +815,36 @@ const setSelectionRange = (start, end) => {
   if (nameElement.value) {
     nameElement.value.setSelectionRange(start, end)
   }
+}
+
+// checkbox toggle
+
+const saveNameSelectionBeforeCheckboxToggle = () => {
+  const element = nameElement.value
+  const isFocused = element && document.activeElement === element
+  if (!isFocused) {
+    state.nameSelectionBeforeCheckboxToggle = null
+    return
+  }
+  state.nameSelectionBeforeCheckboxToggle = {
+    start: element.selectionStart,
+    end: element.selectionEnd,
+    length: element.value.length
+  }
+}
+const restoreNameSelectionAfterCheckboxToggle = async () => {
+  const selection = state.nameSelectionBeforeCheckboxToggle
+  state.nameSelectionBeforeCheckboxToggle = null
+  if (!selection) { return }
+  await nextTick()
+  const element = nameElement.value
+  if (!element) { return }
+  // the checkbox prefix is added, changed, or removed at the start of the name, so shift the selection by the length change
+  const delta = element.value.length - selection.length
+  const start = Math.max(0, selection.start + delta)
+  const end = Math.max(0, selection.end + delta)
+  utils.focusTextarea(element)
+  element.setSelectionRange(start, end)
 }
 const hidePickers = () => {
   hideTagPicker()
@@ -1695,7 +1726,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
               img.icon.remove(src="@/assets/remove.svg")
               //- span Remove
           //- [·]
-          ItemDetailsCheckboxButton(:cards="[card]" :isDisabled="!canEditCard")
+          ItemDetailsCheckboxButton(:cards="[card]" :isDisabled="!canEditCard" @pointerdown="saveNameSelectionBeforeCheckboxToggle" @toggled="restoreNameSelectionAfterCheckboxToggle")
           //- Image
           .button-wrap
             button(@click.left.stop="toggleImagePickerIsVisible" :class="{active : state.imagePickerIsVisible}" title="Add or Upload Image")

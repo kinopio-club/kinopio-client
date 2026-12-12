@@ -16,7 +16,7 @@ onMounted(() => {
   checkItemsCheckboxIsChecked()
 })
 
-const emit = defineEmits(['updateCount'])
+const emit = defineEmits(['updateCount', 'toggled'])
 
 const props = defineProps({
   isDisabled: Boolean,
@@ -73,6 +73,7 @@ const itemCheckboxes = computed({
     checkItemsHaveCheckboxes()
     checkItemsCheckboxIsChecked()
     updateDimensionsAndPaths()
+    emit('toggled')
   }
 })
 const checkItemsHaveCheckboxes = () => {
@@ -113,6 +114,7 @@ const addCheckboxToItems = async () => {
   boxStore.updateBoxes(updatedBoxes)
   state.itemsHaveCheckboxes = true
   updateDimensionsAndPaths()
+  emit('toggled')
 }
 
 // card positions
