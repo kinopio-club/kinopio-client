@@ -3,6 +3,8 @@ import { reactive, computed, onMounted, onBeforeUnmount, onUnmounted, watch, ref
 
 import { useGlobalStore } from '@/stores/useGlobalStore'
 import { useBoxStore } from '@/stores/useBoxStore'
+import { useCardStore } from '@/stores/useCardStore'
+import { useListStore } from '@/stores/useListStore'
 import { useUserStore } from '@/stores/useUserStore'
 import { useSpaceStore } from '@/stores/useSpaceStore'
 import { useBroadcastStore } from '@/stores/useBroadcastStore'
@@ -18,9 +20,12 @@ import { useOnscreenKeyboard } from '@/composables/useOnscreenKeyboard.js'
 import utils from '@/utils.js'
 
 import { colord } from 'colord'
+import uniq from 'lodash-es/uniq'
 
 const globalStore = useGlobalStore()
 const boxStore = useBoxStore()
+const cardStore = useCardStore()
+const listStore = useListStore()
 const userStore = useUserStore()
 const spaceStore = useSpaceStore()
 const broadcastStore = useBroadcastStore()
@@ -35,7 +40,8 @@ const state = reactive({
   colorPickerIsVisible: false,
   isUpdated: false,
   backgroundPickerIsVisible: false,
-  itemTipsIsVisible: false
+  itemTipsIsVisible: false,
+  removeOptionsIsVisible: false
 })
 
 const canEditBox = computed(() => userStore.getUserCanEditBox(currentBox.value))
@@ -50,6 +56,7 @@ watch(() => id.value, async (value, prevValue) => {
   // open
   if (value) {
     prevBoxId = value.id
+    state.removeOptionsIsVisible = false
     closeDialogs()
     broadcastShowBoxDetails()
     scrollIntoViewAndFocus()
@@ -226,8 +233,32 @@ const warningBackgroundFillIsEmptyIsVisible = computed(() => {
 
 // remove
 
+const toggleRemoveOptionsIsVisible = () => {
+  const value = !state.removeOptionsIsVisible
+  closeDialogs()
+  state.removeOptionsIsVisible = value
+}
 const removeBox = () => {
   boxStore.removeBox(currentBox.value.id)
+}
+const removeBoxAndContents = async () => {
+  const box = currentBox.value
+  const { cards, boxes, lists } = boxStore.getItemsContainedInSelectedBox(box)
+  // cards, including cards inside contained lists
+  const listIds = lists.map(list => list.id)
+  const listCards = listIds.flatMap(listId => cardStore.getCardsByList(listId))
+  const cardIds = uniq(cards.concat(listCards).map(card => card.id))
+  const boxIds = uniq(boxes.map(item => item.id).concat(box.id))
+  // close before removing: closeAllDialogs is a no-op once this dialog unmounts, which would reopen it on undo
+  globalStore.closeAllDialogs()
+  // removals are made together so history combines them into a single undo patch
+  if (cardIds.length) {
+    await cardStore.removeCards(cardIds)
+  }
+  if (listIds.length) {
+    await listStore.removeLists(listIds)
+  }
+  await boxStore.removeBoxes(boxIds)
 }
 
 // dialog state
@@ -341,14 +372,23 @@ dialog.narrow.box-details(v-if="visible" :open="visible" @click.left.stop="close
 
     .row(v-if="canEditBox")
       //- remove
-      .button-wrap
+      .segmented-buttons
         button.danger(@click.left="removeBox" title="Remove Box")
           img.icon(src="@/assets/remove.svg")
+        button.danger(@click.left.stop="toggleRemoveOptionsIsVisible" :class="{active: state.removeOptionsIsVisible}" title="Remove Options")
+          img.icon.down-arrow(src="@/assets/down-arrow.svg")
       //- [·]
       ItemDetailsCheckboxButton(:boxes="[currentBox]" :isDisabled="!canEditBox")
       .button-wrap.background-preview-wrap(@click.left.stop="toggleBackgroundPickerIsVisible")
         BackgroundPreview(:box="currentBox" :isButton="true" :buttonIsActive="state.backgroundPickerIsVisible")
         BackgroundPicker(:visible="state.backgroundPickerIsVisible" :box="currentBox")
+
+    //- remove options
+    section.subsection(v-if="canEditBox && state.removeOptionsIsVisible")
+      .row
+        button.danger(@click.left="removeBoxAndContents")
+          img.icon(src="@/assets/remove.svg")
+          span Remove with Contents
 
     template(v-if="canEditBox")
       BoxActions(:visible="canEditBox" :boxes="[currentBox]" @closeDialogs="closeDialogs" :colorIsHidden="true")
@@ -376,4 +416,7 @@ dialog.box-details
     padding-top 1px
   .background-preview-wrap
     height var(--button-fixed-height)
+  .down-arrow
+    padding 0
+    vertical-align 3px
 </style>
