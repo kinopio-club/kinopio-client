@@ -239,19 +239,18 @@ const toggleRemoveOptionsIsVisible = () => {
   state.removeOptionsIsVisible = value
 }
 const removeBox = () => {
-  boxStore.removeBox(currentBox.value.id)
+  const id = currentBox.value.id
+  globalStore.closeAllDialogs()
+  boxStore.removeBox(id)
 }
 const removeBoxAndContents = async () => {
   const box = currentBox.value
   const { cards, boxes, lists } = boxStore.getItemsContainedInSelectedBox(box)
-  // cards, including cards inside contained lists
   const listIds = lists.map(list => list.id)
   const listCards = listIds.flatMap(listId => cardStore.getCardsByList(listId))
   const cardIds = uniq(cards.concat(listCards).map(card => card.id))
   const boxIds = uniq(boxes.map(item => item.id).concat(box.id))
-  // close before removing: closeAllDialogs is a no-op once this dialog unmounts, which would reopen it on undo
   globalStore.closeAllDialogs()
-  // removals are made together so history combines them into a single undo patch
   if (cardIds.length) {
     await cardStore.removeCards(cardIds)
   }
