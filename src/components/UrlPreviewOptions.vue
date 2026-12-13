@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 
 import { useGlobalStore } from '@/stores/useGlobalStore'
 import { useCardStore } from '@/stores/useCardStore'
@@ -22,6 +22,12 @@ const hasInfo = (card) => Boolean(card.urlPreviewTitle || card.urlPreviewDescrip
 const previewHasImage = computed(() => props.cards.some(hasImage))
 const previewHasInfo = computed(() => props.cards.some(hasInfo))
 
+const updateCardsDimensions = async (cards) => {
+  const ids = cards.map(card => card.id)
+  await nextTick()
+  cardStore.updateCardsDimensions(ids)
+}
+
 // show url
 
 const urlIsVisible = computed(() => props.cards.every(card => card.urlIsVisible))
@@ -29,6 +35,7 @@ const toggleUrlIsVisible = () => {
   const value = !urlIsVisible.value
   const updates = props.cards.map(card => ({ id: card.id, urlIsVisible: value }))
   cardStore.updateCards(updates)
+  updateCardsDimensions(props.cards)
 }
 
 // all, image, text, none
@@ -51,6 +58,7 @@ const showNoneIsActive = computed(() => everyCard(props.cards, isShowNone))
 const updateCards = (cards, update) => {
   const updates = cards.map(card => ({ id: card.id, ...update }))
   cardStore.updateCards(updates)
+  updateCardsDimensions(cards)
 }
 const showAll = () => {
   updateCards(props.cards, {
