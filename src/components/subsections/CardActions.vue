@@ -491,13 +491,13 @@ section.subsection.style-actions(
     .button-wrap
       button(:class="{active: countersIsVisible}" :disabled="!canEditSpace" @click="toggleCounterIsVisible" title="Counter")
         span Vote
-  //- Url Preview
-  .row(v-if="!props.parentIsCardDetails && cardsWithUrlPreview.length")
-    UrlPreviewOptions(:visible="state.urlPreviewOptionsIsVisible" :cards="cardsWithUrlPreview" :isAlignedLeft="true")
+    //- Url Preview
+    template(v-if="!props.parentIsCardDetails && cardsWithUrlPreview.length")
       .button-wrap
-        button.small-button(:disabled="!canEditAll" @click.stop="toggleUrlPreviewOptionsIsVisible" :class="{active: state.urlPreviewOptionsIsVisible}")
+        button.small-button.toggle-url-preview-options(:disabled="!canEditAll" @click.stop="toggleUrlPreviewOptionsIsVisible" :class="{active: state.urlPreviewOptionsIsVisible}")
           img.icon.down-arrow(src="@/assets/down-arrow.svg")
           span URL
+        UrlPreviewOptions(:visible="state.urlPreviewOptionsIsVisible" :cards="cardsWithUrlPreview" :isAlignedLeft="true")
 </template>
 
 <style lang="stylus" scoped>
@@ -549,4 +549,9 @@ section.subsection.style-actions(
     span
       font-size 15px
       vertical-align initial
+  .toggle-url-preview-options
+    img.icon.down-arrow
+      vertical-align 2px
+  .url-preview-options
+    margin-top 6px
 </style>
