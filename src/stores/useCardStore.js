@@ -964,12 +964,23 @@ export const useCardStore = defineStore('cards', {
         index += 1
       }
     },
-    /** @param {CardUpdate[]} updates */
-    async updateCardsBelowPosition (updates) {
-      const listStore = useListStore()
+    /**
+     * keeps cards stacked below a resized card at consts.spaceBetweenCards.
+     * must run before height updates are written to state, so that the
+     * aligned chain is found using the card's prev height
+     * @param {CardUpdate[]} updates
+     * @return {{ positionUpdates: CardUpdate[], listIds: string[] }}
+     */
+    getCardsBelowPositionUpdates (updates) {
+      /** @type {Object<string, number>} */
+      const heights = {}
+      updates.forEach(update => {
+        heights[update.id] = update.height
+      })
+      /** @type {Object<string, CardUpdate>} */
+      const positionUpdates = {}
       let listIds = []
       for (const update of updates) {
-        // calc height delta
         const card = this.getCard(update.id)
         if (!card) { continue }
         const deltaHeight = update.height - update.prevHeight
@@ -979,24 +990,29 @@ export const useCardStore = defineStore('cards', {
           listIds.push(card.listId)
           continue
         }
-        // distributeVertically aligned cards below
-        const alignedCards = this.getVerticallyAlignedCardsBelow(card.id, deltaHeight)
-        if (!alignedCards.length) { continue }
-        alignedCards.unshift(card)
-        await this.distributeCardsVertically(alignedCards)
-        const cardIds = alignedCards.map(card => card.id)
-        const connectionStore = useConnectionStore()
-        connectionStore.updateConnectionPathsByItemIds(cardIds)
+        const alignedCards = this.getVerticallyAlignedCardsBelow(card.id)
+        let prevY = card.y
+        if (positionUpdates[card.id]) {
+          prevY = positionUpdates[card.id].y
+        }
+        let prevHeight = update.height
+        alignedCards.forEach(alignedCard => {
+          const y = prevY + prevHeight + consts.spaceBetweenCards
+          positionUpdates[alignedCard.id] = { id: alignedCard.id, y }
+          prevY = y
+          prevHeight = alignedCard.height
+          if (heights[alignedCard.id]) {
+            prevHeight = heights[alignedCard.id]
+          }
+        })
       }
       listIds = uniq(listIds)
-      listIds.forEach(listId => {
-        const list = listStore.getList(listId)
-        this.updateCardPositionsInList(list)
-      })
+      return { positionUpdates: Object.values(positionUpdates), listIds }
     },
     /** @param {string[]} ids */
     async updateCardsDimensions (ids) {
       const globalStore = useGlobalStore()
+      const listStore = useListStore()
       const zoom = globalStore.getSpaceCounterZoomDecimal
       ids = ids || this.allIds
       let cards = ids.map(id => this.getCard(id))
@@ -1038,8 +1054,14 @@ export const useCardStore = defineStore('cards', {
         updates.push(body)
         this.updateTallestCardHeight(card)
       })
-      await this.updateCards(updates)
-      await this.updateCardsBelowPosition(updates)
+      if (!updates.length) { return }
+      const { positionUpdates, listIds } = this.getCardsBelowPositionUpdates(updates)
+      const updateCardsPromise = this.updateCards(updates.concat(positionUpdates))
+      listIds.forEach(listId => {
+        const list = listStore.getList(listId)
+        this.updateCardPositionsInList(list)
+      })
+      await updateCardsPromise
     },
     /** @param {string} id */
     async updateCardDimensions (id) {
