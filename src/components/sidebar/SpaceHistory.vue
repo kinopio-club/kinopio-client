@@ -57,12 +57,11 @@ const state = reactive({
 })
 
 const isOnline = computed(() => globalStore.isOnline)
-const canEditSpace = computed(() => userStore.getUserCanEditSpace)
+const isSpaceMember = computed(() => userStore.getUserIsSpaceMember)
 const updatePrevPosition = (event) => {
   if (!props.visible) { return }
   prevPosition = utils.cursorPositionInPage(event)
 }
-const currentUserIsSignedIn = computed(() => userStore.getUserIsSignedIn)
 const styles = computed(() => {
   return {
     maxHeight: props.subsectionHeight + 'px'
@@ -76,7 +75,7 @@ const clearOperations = () => {
 }
 const updateOperations = async () => {
   state.unknownServerError = false
-  if (!currentUserIsSignedIn.value) { return }
+  if (!isSpaceMember.value) { return }
   if (state.isLoading) { return }
   try {
     state.isLoading = true
@@ -163,8 +162,8 @@ section.space-history(v-if="props.visible" :style="styles")
             span Data
     .row
       .badge.info While History is in Beta, it is mainly for debug purposes
-    .row(v-if="!currentUserIsSignedIn")
-      .badge.info Sign in to access space history
+    .row(v-if="!isSpaceMember")
+      span Only space members can access space history
     .row.badge.error-badge.danger(v-if="state.unknownServerError")
       span (シ_ _)シ Something went wrong, Please try again or contact support
     OfflineBadge
