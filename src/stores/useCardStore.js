@@ -26,6 +26,25 @@ let tallestCardHeight = 0
 const dimensionsCheckedCardIds = new Set()
 let pendingDimensionsCheckCardIds = []
 
+// media whose dimensions aren't known until it loads
+const mediaSelector = 'img.preview-image, .media-card img.image, .media-card video'
+const mediaElementsWaitingToLoad = new WeakSet()
+/**
+ * @param {HTMLElement} element card element
+ * @return {HTMLImageElement|HTMLVideoElement|undefined}
+ */
+const loadingMediaElement = (element) => {
+  const mediaElements = Array.from(element.querySelectorAll(mediaSelector))
+  return mediaElements.find(media => {
+    if (media.nodeName === 'VIDEO') {
+      const hasMetadata = media.readyState >= HTMLMediaElement.HAVE_METADATA
+      const hasFailed = Boolean(media.error) || media.networkState === HTMLMediaElement.NETWORK_NO_SOURCE
+      return !hasMetadata && !hasFailed
+    }
+    return !media.complete
+  })
+}
+
 export const useCardStore = defineStore('cards', {
   /** @return {CardStoreState} */
   state: () => ({
@@ -1077,6 +1096,11 @@ export const useCardStore = defineStore('cards', {
         card.prevHeight = Math.round(prev.height)
         const element = utils.cardElement(card)
         if (!element) { return }
+        const media = loadingMediaElement(element)
+        if (media) {
+          this.updateCardDimensionsWhenMediaLoads(card.id, media)
+          return
+        }
         const isCardRenderedInDOM = element.dataset.shouldRender === 'true'
         if (isCardRenderedInDOM) {
           const rect = element.getBoundingClientRect()
@@ -1112,6 +1136,27 @@ export const useCardStore = defineStore('cards', {
         this.updateCardPositionsInList(list)
       })
       await updateCardsPromise
+    },
+    /**
+     * @param {string} id
+     * @param {HTMLImageElement|HTMLVideoElement} media
+     */
+    updateCardDimensionsWhenMediaLoads (id, media) {
+      if (mediaElementsWaitingToLoad.has(media)) { return }
+      mediaElementsWaitingToLoad.add(media)
+      let loadEvent = 'load'
+      if (media.nodeName === 'VIDEO') {
+        loadEvent = 'loadedmetadata'
+      }
+      const handleLoadOrError = () => {
+        media.removeEventListener(loadEvent, handleLoadOrError)
+        media.removeEventListener('error', handleLoadOrError, true)
+        mediaElementsWaitingToLoad.delete(media)
+        this.updateCardsDimensions([id])
+      }
+      media.addEventListener(loadEvent, handleLoadOrError)
+      // capture catches errors from a video's child source elements, which don't bubble
+      media.addEventListener('error', handleLoadOrError, true)
     },
     /** @param {string} id */
     async updateCardDimensions (id) {
