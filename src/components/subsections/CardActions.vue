@@ -497,7 +497,7 @@ section.subsection.style-actions(
         button.small-button.toggle-url-preview-options(:disabled="!canEditAll" @click.stop="toggleUrlPreviewOptionsIsVisible" :class="{active: state.urlPreviewOptionsIsVisible}")
           img.icon.down-arrow(src="@/assets/down-arrow.svg")
           span URL
-        UrlPreviewOptions(:visible="state.urlPreviewOptionsIsVisible" :cards="cardsWithUrlPreview" :isAlignedLeft="true")
+        UrlPreviewOptions(v-if="state.urlPreviewOptionsIsVisible" :visible="state.urlPreviewOptionsIsVisible" :cards="cardsWithUrlPreview" :isAlignedLeft="true")
 </template>
 
 <style lang="stylus" scoped>
