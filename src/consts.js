@@ -12,7 +12,8 @@ export default {
   viewportObserverMaxRootMarginPercent: 50,
   mediaZoomLevels: [0.25, 0.5, 1], // media is loaded at the smallest level that covers the current zoom
   minZoomTouchControl: 0.75,
-  spaceBetweenCards: 12,
+  spaceBetweenCards: 8, // matches listPadding
+  boxPadding: 12,
   cardCharacterLimit: 4000,
   spaceNoteCharacterLimit: 10000,
   defaultCardWidth: 58,

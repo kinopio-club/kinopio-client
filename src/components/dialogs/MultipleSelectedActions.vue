@@ -314,7 +314,7 @@ const disconnectItems = () => {
 const containItemsInNewBox = async () => {
   const items = cards.value.concat(boxes.value, lists.value)
   const rect = utils.boundaryRectFromItems(items)
-  const padding = consts.spaceBetweenCards
+  const padding = consts.boxPadding
   const paddingTop = 30 + padding
   const box = {
     id: nanoid(),

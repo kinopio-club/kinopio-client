@@ -763,7 +763,7 @@ export const useBoxStore = defineStore('boxes', {
     },
     updateBoxExpandToItem (snapGuide) {
       const { side, item, target, sizeOutside } = snapGuide
-      const padding = consts.spaceBetweenCards * 2
+      const padding = consts.boxPadding * 2
       const update = { id: target.id }
       const delta = {
         x: item.x - target.x,

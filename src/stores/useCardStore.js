@@ -990,19 +990,17 @@ export const useCardStore = defineStore('cards', {
           listIds.push(card.listId)
           continue
         }
+        // shift aligned cards by the height delta
         const alignedCards = this.getVerticallyAlignedCardsBelow(card.id)
-        let prevY = card.y
+        let shift = deltaHeight
         if (positionUpdates[card.id]) {
-          prevY = positionUpdates[card.id].y
+          shift = shift + positionUpdates[card.id].y - card.y
         }
-        let prevHeight = update.height
         alignedCards.forEach(alignedCard => {
-          const y = prevY + prevHeight + consts.spaceBetweenCards
+          const y = alignedCard.y + shift
           positionUpdates[alignedCard.id] = { id: alignedCard.id, y }
-          prevY = y
-          prevHeight = alignedCard.height
           if (heights[alignedCard.id]) {
-            prevHeight = heights[alignedCard.id]
+            shift = shift + heights[alignedCard.id] - alignedCard.height
           }
         })
       }

@@ -324,7 +324,7 @@ const shrink = () => {
     return
   }
   const rect = utils.boundaryRectFromItems(items)
-  const padding = consts.spaceBetweenCards * 2
+  const padding = consts.boxPadding * 2
   const paddingTop = 25 + padding
   const update = { id: props.box.id }
   update.x = rect.x - padding

@@ -1219,7 +1219,6 @@ const splitCards = (event, isPreview) => {
   addSplitCards(newCards)
 }
 const addSplitCards = async (newCards) => {
-  const spaceBetweenCards = 12
   let prevCard = utils.clone(card.value)
   globalStore.closeAllDialogs()
   cardStore.createCards(newCards)
@@ -1245,7 +1244,7 @@ const addSplitCards = async (newCards) => {
     for (const newCard of newCards) {
       const element = document.querySelector(`.card-wrap [data-card-id="${prevCard.id}"]`)
       const prevCardRect = element.getBoundingClientRect()
-      newCard.y = prevCard.y + (prevCardRect.height * globalStore.getSpaceCounterZoomDecimal) + spaceBetweenCards
+      newCard.y = prevCard.y + (prevCardRect.height * globalStore.getSpaceCounterZoomDecimal) + consts.spaceBetweenCards
       cardStore.updateCard(newCard)
       globalStore.triggerUpdateUrlPreview(newCard.id)
       prevCard = newCard
