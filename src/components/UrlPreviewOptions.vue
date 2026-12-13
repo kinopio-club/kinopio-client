@@ -118,3 +118,9 @@ const showNone = () => {
       button(@click="showNone" :class="{active: showNoneIsActive}")
         span None
 </template>
+
+<style lang="stylus">
+.url-preview-options
+  .row
+    margin-bottom 8px
+</style>
