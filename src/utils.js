@@ -383,6 +383,10 @@ export default {
     // returns 1.23
     return Math.round(number * 100) / 100
   },
+  isSpaceBetweenCards (value, tolerance = 0) {
+    const spaces = [consts.spaceBetweenCards, consts.legacySpaceBetweenCards]
+    return spaces.some(space => this.isBetween({ value, min: space - tolerance, max: space + tolerance }))
+  },
   roundToNearest (value, divider) {
     divider = divider || consts.spaceBetweenCards
     value = value || 1

@@ -287,8 +287,8 @@ export const useCardStore = defineStore('cards', {
         /** @type {Card} */
         const parent = prevAlignedCard || parentCard
         const match = cards.find(card => {
-          const isAlignedY = parent.y + parent.height + consts.spaceBetweenCards === card.y
-          return isAlignedY
+          const gap = card.y - (parent.y + parent.height)
+          return utils.isSpaceBetweenCards(gap)
         })
         if (match) {
           prevAlignedCard = match
@@ -965,7 +965,7 @@ export const useCardStore = defineStore('cards', {
       }
     },
     /**
-     * keeps cards stacked below a resized card at consts.spaceBetweenCards.
+     * keeps cards stacked below a resized card at their existing gap (spaceBetweenCards or legacySpaceBetweenCards).
      * must run before height updates are written to state, so that the
      * aligned chain is found using the card's prev height
      * @param {CardUpdate[]} updates
@@ -990,7 +990,7 @@ export const useCardStore = defineStore('cards', {
           listIds.push(card.listId)
           continue
         }
-        // shift aligned cards by the height delta
+        // shift aligned cards by the height delta, preserving each existing gap
         const alignedCards = this.getVerticallyAlignedCardsBelow(card.id)
         let shift = deltaHeight
         if (positionUpdates[card.id]) {
