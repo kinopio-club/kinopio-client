@@ -23,6 +23,8 @@ const userStore = useUserStore()
 const spaceStore = useSpaceStore()
 const broadcastStore = useBroadcastStore()
 
+let startConnectorPosition
+
 let unsubscribes
 
 onMounted(() => {
@@ -123,7 +125,7 @@ const startItemWithType = () => {
   const list = listStore.getList(id)
   if (list) { return { item: list, itemType: 'list' } }
 }
-const startConnectorItemElement = () => {
+const startItemConnectorElement = () => {
   const start = startItemWithType()
   if (!start || start.item.isLocked) { return }
   const selector = connectorAreaSelectors[start.itemType]
@@ -131,7 +133,7 @@ const startConnectorItemElement = () => {
 }
 const cursorIsOverStartItem = (event) => {
   if (!event) { return }
-  const element = startConnectorItemElement()
+  const element = startItemConnectorElement()
   if (!element) { return }
   const position = utils.cursorPositionInViewport(event)
   const elements = document.elementsFromPoint(position.x, position.y)
@@ -139,11 +141,30 @@ const cursorIsOverStartItem = (event) => {
   if (!isOverElement) { return }
   return true
 }
+const updateConnectorPosition = ({ item, itemType, connectorPosition }) => {
+  const isSamePosition = utils.connectorPosition(item, itemType) === utils.connectorPosition({ connectorPosition }, itemType)
+  if (isSamePosition) { return }
+  const update = { id: item.id, connectorPosition }
+  if (itemType === 'card') {
+    cardStore.updateCard(update)
+  } else if (itemType === 'box') {
+    boxStore.updateBox(update)
+  } else {
+    listStore.updateList(update)
+  }
+}
 const updateStartConnectorPosition = (event) => {
   if (!event) { return }
-  const element = startConnectorItemElement()
+  const element = startItemConnectorElement()
   if (!element) { return }
   const { item, itemType } = startItemWithType()
+  if (startConnectorPosition?.itemId !== item.id) {
+    startConnectorPosition = { itemId: item.id, connectorPosition: item.connectorPosition || null }
+  }
+  if (!cursorIsOverStartItem(event)) {
+    updateConnectorPosition({ item, itemType, connectorPosition: startConnectorPosition.connectorPosition })
+    return
+  }
   let rectElement = element
   if (itemType === 'card') {
     rectElement = element.querySelector('.card')
@@ -163,16 +184,7 @@ const updateStartConnectorPosition = (event) => {
     horizontal = 'left'
   }
   const connectorPosition = `${vertical}-${horizontal}`
-  // update item
-  if (utils.connectorPosition(item, itemType) === connectorPosition) { return }
-  const update = { id: item.id, connectorPosition }
-  if (itemType === 'card') {
-    cardStore.updateCard(update)
-  } else if (itemType === 'box') {
-    boxStore.updateBox(update)
-  } else {
-    listStore.updateList(update)
-  }
+  updateConnectorPosition({ item, itemType, connectorPosition })
 }
 
 // connect to item
@@ -282,6 +294,7 @@ const stopInteractions = (event) => {
   }
   globalStore.updateCurrentUserIsDrawingConnection(false)
   state.currentConnectionPath = undefined
+  startConnectorPosition = undefined
 }
 
 // styles and position
