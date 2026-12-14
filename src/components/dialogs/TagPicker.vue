@@ -10,7 +10,7 @@ import cache from '@/cache.js'
 import Tag from '@/components/Tag.vue'
 import utils from '@/utils.js'
 
-import fuzzy from '@/libs/fuzzy.js'
+import createFuzzySearch from '@/libs/fuzzySearch.js'
 import last from 'lodash-es/last'
 import randomColor from 'randomcolor'
 import uniqBy from 'lodash-es/uniqBy'
@@ -98,16 +98,10 @@ const filteredTags = computed(() => {
   let tags = globalStore.getTags.filter(tag => {
     return tag.name !== props.search
   })
-  const options = {
-    pre: '',
-    post: '',
-    extract: (item) => {
-      const name = item.name || ''
-      return name
-    }
+  if (props.search) {
+    const fuzzySearch = createFuzzySearch(tags, (tag) => [tag.name])
+    tags = fuzzySearch(props.search).map(result => result.item)
   }
-  const filtered = fuzzy.filter(props.search, tags, options)
-  tags = filtered.map(item => item.original)
   return tags.slice(0, 5)
 })
 

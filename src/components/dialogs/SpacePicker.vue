@@ -15,7 +15,7 @@ import utils from '@/utils.js'
 import consts from '@/consts.js'
 
 import { nanoid } from 'nanoid'
-import fuzzy from '@/libs/fuzzy.js'
+import createFuzzySearch from '@/libs/fuzzySearch.js'
 import dayjs from 'dayjs'
 import sortBy from 'lodash-es/sortBy'
 
@@ -110,22 +110,11 @@ const filteredSpaces = computed(() => {
     return !isHidden
   })
   if (props.search) {
-    const filtered = fuzzy.filter(
-      props.search,
-      spaces,
-      {
-        pre: '',
-        post: '',
-        extract: (item) => {
-          const name = item.name || ''
-          return name
-        }
-      }
-    )
-    spaces = filtered.map(item => {
-      const result = utils.clone(item.original)
-      result.matchIndexes = item.indices
-      return result
+    const fuzzySearch = createFuzzySearch(spaces, (space) => [space.name])
+    spaces = fuzzySearch(props.search).map(result => {
+      const space = utils.clone(result.item)
+      space.matchIndexes = result.nameMatchIndexes
+      return space
     })
   }
   return spaces

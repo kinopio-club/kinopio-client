@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@aguezz/qs-parse": "^2.0.0",
-    "@nozbe/microfuzz": "^1.0.0",
+    "@leeoniya/ufuzzy": "^1.0.19",
     "adaptive-quadratic-curve": "^1.0.2",
     "colord": "^2.9.4",
     "dayjs": "^1.9.1",
