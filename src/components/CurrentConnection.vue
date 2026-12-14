@@ -131,6 +131,12 @@ const startItemConnectorElement = () => {
   const selector = connectorAreaSelectors[start.itemType]
   return document.querySelector(`${selector}[data-${start.itemType}-id="${start.item.id}"]`)
 }
+const isInsideRect = (rect, position) => {
+  if (!rect) { return }
+  const isInsideX = position.x >= rect.left && position.x <= rect.right
+  const isInsideY = position.y >= rect.top && position.y <= rect.bottom
+  return isInsideX && isInsideY
+}
 const cursorIsOverStartItem = (event) => {
   if (!event) { return }
   const element = startItemConnectorElement()
@@ -138,8 +144,10 @@ const cursorIsOverStartItem = (event) => {
   const position = utils.cursorPositionInViewport(event)
   const elements = document.elementsFromPoint(position.x, position.y)
   const isOverElement = elements.some(elementAtCursor => element.contains(elementAtCursor))
-  if (!isOverElement) { return }
-  return true
+  if (isOverElement) { return true }
+  // moving the connector can change the item size (e.g. card name rewraps),
+  // so also check against the item's area from when the drag started to prevent jitter
+  return isInsideRect(startConnectorPosition?.areaRect, position)
 }
 const updateConnectorPosition = ({ item, itemType, connectorPosition }) => {
   const isSamePosition = utils.connectorPosition(item, itemType) === utils.connectorPosition({ connectorPosition }, itemType)
@@ -158,23 +166,30 @@ const updateStartConnectorPosition = (event) => {
   const element = startItemConnectorElement()
   if (!element) { return }
   const { item, itemType } = startItemWithType()
+  let rectElement = element
+  if (itemType === 'card') {
+    rectElement = element.querySelector('.card')
+  }
   if (startConnectorPosition?.itemId !== item.id) {
-    startConnectorPosition = { itemId: item.id, connectorPosition: item.connectorPosition || null }
+    startConnectorPosition = {
+      itemId: item.id,
+      connectorPosition: item.connectorPosition || null,
+      areaRect: element.getBoundingClientRect(),
+      rect: rectElement.getBoundingClientRect(),
+      canBeBottom: itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+    }
   }
   if (!cursorIsOverStartItem(event)) {
     updateConnectorPosition({ item, itemType, connectorPosition: startConnectorPosition.connectorPosition })
     return
   }
-  let rectElement = element
-  if (itemType === 'card') {
-    rectElement = element.querySelector('.card')
-  }
-  const rect = rectElement.getBoundingClientRect()
+  // use the rect from drag start so connector position changes that resize the item don't move the center
+  const rect = startConnectorPosition.rect
   const position = utils.cursorPositionInViewport(event)
   const centerX = rect.x + (rect.width / 2)
   const centerY = rect.y + (rect.height / 2)
   // get position
-  const canBeBottom = itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+  const canBeBottom = startConnectorPosition.canBeBottom
   let vertical = 'top'
   if (canBeBottom && position.y > centerY) {
     vertical = 'bottom'
