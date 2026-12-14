@@ -383,6 +383,10 @@ export default {
     // returns 1.23
     return Math.round(number * 100) / 100
   },
+  isSpaceBetweenCards (value, tolerance = 0) {
+    const spaces = [consts.spaceBetweenCards, consts.legacySpaceBetweenCards]
+    return spaces.some(space => this.isBetween({ value, min: space - tolerance, max: space + tolerance }))
+  },
   roundToNearest (value, divider) {
     divider = divider || consts.spaceBetweenCards
     value = value || 1
@@ -2539,23 +2543,18 @@ export default {
   },
   urlIsSpace (url) {
     if (!url) { return }
+    if (this.urlIsKinopioRootOrStaticPage(url)) { return }
     if (this.urlIsGroupInvite(url)) { return }
     if (this.urlIsSpaceInvite(url)) { return }
-    let spaceUrlPattern
-    if (consts.isDevelopment()) {
-      // https://regexr.com/5hjc2
-      spaceUrlPattern = new RegExp(/(?:kinopio\.local:.*\/)(.*)\b/gi)
-    } else {
-      // https://regexr.com/60jvc
-      // 'https://kinopio.club/' (protocol required)
-      // no 'invite?' after 'club' (no invite links)
-      // alphanumber and '-' characters after
-      // until whitespace or end of string
-      spaceUrlPattern = new RegExp(/(https:\/\/kinopio\.club\/)(?:(?!invite\?).)(['A-Za-z0-9-]*)/gi)
-    }
+    // https://regexr.com/60jvc
+    // kinopio domain + '/' (protocol required)
+    // no 'invite?' after domain (no invite links)
+    // alphanumber and '-' characters after
+    // until whitespace or end of string
+    const domain = consts.kinopioDomain().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const spaceUrlPattern = new RegExp(`(${domain}\\/)(?:(?!invite\\?).)(['A-Za-z0-9-]*)`, 'gi')
     const isSpaceUrl = url.match(spaceUrlPattern)
     if (!isSpaceUrl) { return }
-    if (this.urlIsKinopioRootOrStaticPage(url)) { return }
     return true
   },
   urlIsKinopioRootOrStaticPage (url) {

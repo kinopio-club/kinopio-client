@@ -201,6 +201,7 @@ const handleImageError = (event) => {
     shouldHideUrlPreviewImage: true
   }
   cardStore.updateCard(update)
+  cardStore.updateCardDimensions(props.card.id)
 }
 const handleImageLoaded = async (event) => {
   await cardStore.updateCardDimensions(props.card.id)

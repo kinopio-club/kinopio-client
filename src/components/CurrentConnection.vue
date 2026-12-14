@@ -23,6 +23,8 @@ const userStore = useUserStore()
 const spaceStore = useSpaceStore()
 const broadcastStore = useBroadcastStore()
 
+let startConnectorPosition
+
 let unsubscribes
 
 onMounted(() => {
@@ -123,37 +125,71 @@ const startItemWithType = () => {
   const list = listStore.getList(id)
   if (list) { return { item: list, itemType: 'list' } }
 }
-const startConnectorItemElement = () => {
+const startItemConnectorElement = () => {
   const start = startItemWithType()
   if (!start || start.item.isLocked) { return }
   const selector = connectorAreaSelectors[start.itemType]
   return document.querySelector(`${selector}[data-${start.itemType}-id="${start.item.id}"]`)
 }
+const isInsideRect = (rect, position) => {
+  if (!rect) { return }
+  const isInsideX = position.x >= rect.left && position.x <= rect.right
+  const isInsideY = position.y >= rect.top && position.y <= rect.bottom
+  return isInsideX && isInsideY
+}
 const cursorIsOverStartItem = (event) => {
   if (!event) { return }
-  const element = startConnectorItemElement()
+  const element = startItemConnectorElement()
   if (!element) { return }
   const position = utils.cursorPositionInViewport(event)
   const elements = document.elementsFromPoint(position.x, position.y)
   const isOverElement = elements.some(elementAtCursor => element.contains(elementAtCursor))
-  if (!isOverElement) { return }
-  return true
+  if (isOverElement) { return true }
+  // moving the connector can change the item size (e.g. card name rewraps),
+  // so also check against the item's area from when the drag started to prevent jitter
+  return isInsideRect(startConnectorPosition?.areaRect, position)
+}
+const updateConnectorPosition = ({ item, itemType, connectorPosition }) => {
+  const isSamePosition = utils.connectorPosition(item, itemType) === utils.connectorPosition({ connectorPosition }, itemType)
+  if (isSamePosition) { return }
+  const update = { id: item.id, connectorPosition }
+  if (itemType === 'card') {
+    cardStore.updateCard(update)
+  } else if (itemType === 'box') {
+    boxStore.updateBox(update)
+  } else {
+    listStore.updateList(update)
+  }
 }
 const updateStartConnectorPosition = (event) => {
   if (!event) { return }
-  const element = startConnectorItemElement()
+  const element = startItemConnectorElement()
   if (!element) { return }
   const { item, itemType } = startItemWithType()
   let rectElement = element
   if (itemType === 'card') {
     rectElement = element.querySelector('.card')
   }
-  const rect = rectElement.getBoundingClientRect()
+  if (startConnectorPosition?.itemId !== item.id) {
+    startConnectorPosition = {
+      itemId: item.id,
+      connectorPosition: item.connectorPosition || null,
+      areaRect: element.getBoundingClientRect(),
+      rect: rectElement.getBoundingClientRect(),
+      canBeBottom: itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+    }
+  }
+  if (!cursorIsOverStartItem(event)) {
+    updateConnectorPosition({ item, itemType, connectorPosition: startConnectorPosition.connectorPosition })
+    return
+  }
+  // use the rect from drag start so connector position changes that resize the item don't move the center
+  const rect = startConnectorPosition.rect
   const position = utils.cursorPositionInViewport(event)
   const centerX = rect.x + (rect.width / 2)
   const centerY = rect.y + (rect.height / 2)
   // get position
-  const canBeBottom = itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+  const canBeBottom = startConnectorPosition.canBeBottom
   let vertical = 'top'
   if (canBeBottom && position.y > centerY) {
     vertical = 'bottom'
@@ -163,16 +199,7 @@ const updateStartConnectorPosition = (event) => {
     horizontal = 'left'
   }
   const connectorPosition = `${vertical}-${horizontal}`
-  // update item
-  if (utils.connectorPosition(item, itemType) === connectorPosition) { return }
-  const update = { id: item.id, connectorPosition }
-  if (itemType === 'card') {
-    cardStore.updateCard(update)
-  } else if (itemType === 'box') {
-    boxStore.updateBox(update)
-  } else {
-    listStore.updateList(update)
-  }
+  updateConnectorPosition({ item, itemType, connectorPosition })
 }
 
 // connect to item
@@ -282,6 +309,7 @@ const stopInteractions = (event) => {
   }
   globalStore.updateCurrentUserIsDrawingConnection(false)
   state.currentConnectionPath = undefined
+  startConnectorPosition = undefined
 }
 
 // styles and position

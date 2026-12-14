@@ -13,6 +13,7 @@ export default {
   mediaZoomLevels: [0.25, 0.5, 1], // media is loaded at the smallest level that covers the current zoom
   minZoomTouchControl: 0.75,
   spaceBetweenCards: 8, // matches listPadding
+  legacySpaceBetweenCards: 12, // prev spaceBetweenCards, still treated as aligned
   boxPadding: 12,
   cardCharacterLimit: 4000,
   spaceNoteCharacterLimit: 10000,

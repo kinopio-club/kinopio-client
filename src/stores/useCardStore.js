@@ -26,6 +26,25 @@ let tallestCardHeight = 0
 const dimensionsCheckedCardIds = new Set()
 let pendingDimensionsCheckCardIds = []
 
+// media whose dimensions aren't known until it loads
+const mediaSelector = 'img.preview-image, .media-card img.image, .media-card video'
+const mediaElementsWaitingToLoad = new WeakSet()
+/**
+ * @param {HTMLElement} element card element
+ * @return {HTMLImageElement|HTMLVideoElement|undefined}
+ */
+const loadingMediaElement = (element) => {
+  const mediaElements = Array.from(element.querySelectorAll(mediaSelector))
+  return mediaElements.find(media => {
+    if (media.nodeName === 'VIDEO') {
+      const hasMetadata = media.readyState >= HTMLMediaElement.HAVE_METADATA
+      const hasFailed = Boolean(media.error) || media.networkState === HTMLMediaElement.NETWORK_NO_SOURCE
+      return !hasMetadata && !hasFailed
+    }
+    return !media.complete
+  })
+}
+
 export const useCardStore = defineStore('cards', {
   /** @return {CardStoreState} */
   state: () => ({
@@ -262,18 +281,11 @@ export const useCardStore = defineStore('cards', {
       return card.isComment || utils.isNameComment(card.name)
     },
     /**
-     * @param {string} cardId
-     * @param {number} [deltaHeight=0]
+     * @param {Card} parentCard
      * @return {Card[]}
      */
-    getVerticallyAlignedCardsBelow (cardId, deltaHeight = 0) {
+    getVerticallyAlignedCardsBelow (parentCard) {
       let cards = this.getAllCardsSortedByX
-      let parentCard = this.byId[cardId]
-      parentCard = {
-        y: parentCard.y,
-        x: parentCard.x,
-        height: parentCard.height - deltaHeight
-      }
       cards = cards.filter(card => {
         const isAlignedX = card.x === parentCard.x
         const isBelow = card.y > parentCard.y
@@ -287,8 +299,8 @@ export const useCardStore = defineStore('cards', {
         /** @type {Card} */
         const parent = prevAlignedCard || parentCard
         const match = cards.find(card => {
-          const isAlignedY = parent.y + parent.height + consts.spaceBetweenCards === card.y
-          return isAlignedY
+          const gap = card.y - (parent.y + parent.height)
+          return utils.isSpaceBetweenCards(gap)
         })
         if (match) {
           prevAlignedCard = match
@@ -298,6 +310,36 @@ export const useCardStore = defineStore('cards', {
           prevAlignedCard = null
         }
       } while (prevAlignedCard)
+      return alignedCards
+    },
+    /**
+     * @param {Card} parentCard
+     * @return {Card[]}
+     */
+    getHorizontallyAlignedCardsRight (parentCard) {
+      let cards = this.getAllCardsSortedByX
+      cards = cards.filter(card => {
+        const isAlignedY = card.y === parentCard.y
+        const isRight = card.x > parentCard.x
+        return isAlignedY && isRight
+      })
+      // recursion: match cards alignedX successively
+      const alignedCards = []
+      /** @type {Card} */
+      let parent = parentCard
+      let match
+      do {
+        const prevParent = parent
+        match = cards.find(card => {
+          const gap = card.x - (prevParent.x + prevParent.width)
+          return utils.isSpaceBetweenCards(gap)
+        })
+        if (match) {
+          parent = match
+          alignedCards.push(match)
+          cards = cards.filter(card => card.id !== match.id)
+        }
+      } while (match)
       return alignedCards
     },
     /**
@@ -965,50 +1007,75 @@ export const useCardStore = defineStore('cards', {
       }
     },
     /**
-     * keeps cards stacked below a resized card at consts.spaceBetweenCards.
-     * must run before height updates are written to state, so that the
-     * aligned chain is found using the card's prev height
+     * keeps cards stacked below, or distributed to the right of, a resized card at their existing gap (spaceBetweenCards or legacySpaceBetweenCards).
+     * must run before dimension updates are written to state.
+     * aligned chains are found using each update's prevWidth and prevHeight
      * @param {CardUpdate[]} updates
      * @return {{ positionUpdates: CardUpdate[], listIds: string[] }}
      */
-    getCardsBelowPositionUpdates (updates) {
-      /** @type {Object<string, number>} */
-      const heights = {}
+    getAlignedCardsPositionUpdates (updates) {
+      /** @type {Object<string, CardUpdate>} */
+      const dimensions = {}
       updates.forEach(update => {
-        heights[update.id] = update.height
+        dimensions[update.id] = update
       })
       /** @type {Object<string, CardUpdate>} */
       const positionUpdates = {}
+      const updatePosition = (id, key, value) => {
+        if (!positionUpdates[id]) {
+          positionUpdates[id] = { id }
+        }
+        positionUpdates[id][key] = value
+      }
+      // shift aligned cards by the dimension delta, preserving each existing gap
+      const shiftAlignedCards = ({ card, alignedCards, delta, axis }) => {
+        let dimension = 'height'
+        if (axis === 'x') {
+          dimension = 'width'
+        }
+        let shift = delta
+        const cardPositionUpdate = positionUpdates[card.id]
+        if (cardPositionUpdate && cardPositionUpdate[axis] !== undefined) {
+          shift = shift + cardPositionUpdate[axis] - card[axis]
+        }
+        alignedCards.forEach(alignedCard => {
+          updatePosition(alignedCard.id, axis, alignedCard[axis] + shift)
+          const alignedCardDimensions = dimensions[alignedCard.id]
+          if (alignedCardDimensions) {
+            shift = shift + alignedCardDimensions[dimension] - Math.round(alignedCard[dimension])
+          }
+        })
+      }
       let listIds = []
       for (const update of updates) {
         const card = this.getCard(update.id)
         if (!card) { continue }
+        const deltaWidth = update.width - update.prevWidth
         const deltaHeight = update.height - update.prevHeight
-        if (deltaHeight === 0) { continue }
+        if (!deltaWidth && !deltaHeight) { continue }
         // skip lists
         if (card.listId) {
           listIds.push(card.listId)
           continue
         }
-        // shift aligned cards by the height delta
-        const alignedCards = this.getVerticallyAlignedCardsBelow(card.id)
-        let shift = deltaHeight
-        if (positionUpdates[card.id]) {
-          shift = shift + positionUpdates[card.id].y - card.y
+        const prevCard = { ...card, width: update.prevWidth, height: update.prevHeight }
+        if (deltaHeight) {
+          const alignedCards = this.getVerticallyAlignedCardsBelow(prevCard)
+          shiftAlignedCards({ card, alignedCards, delta: deltaHeight, axis: 'y' })
         }
-        alignedCards.forEach(alignedCard => {
-          const y = alignedCard.y + shift
-          positionUpdates[alignedCard.id] = { id: alignedCard.id, y }
-          if (heights[alignedCard.id]) {
-            shift = shift + heights[alignedCard.id] - alignedCard.height
-          }
-        })
+        if (deltaWidth) {
+          const alignedCards = this.getHorizontallyAlignedCardsRight(prevCard)
+          shiftAlignedCards({ card, alignedCards, delta: deltaWidth, axis: 'x' })
+        }
       }
       listIds = uniq(listIds)
       return { positionUpdates: Object.values(positionUpdates), listIds }
     },
-    /** @param {string[]} ids */
-    async updateCardsDimensions (ids) {
+    /**
+     * @param {string[]} ids
+     * @param {Object<string, {width: number, height: number}>} [prevDimensions] use when card dimensions in state were cleared before measuring
+     */
+    async updateCardsDimensions (ids, prevDimensions = {}) {
       const globalStore = useGlobalStore()
       const listStore = useListStore()
       const zoom = globalStore.getSpaceCounterZoomDecimal
@@ -1021,10 +1088,19 @@ export const useCardStore = defineStore('cards', {
       /** @type {CardUpdate[]} */
       const updates = []
       cards.forEach(card => {
-        card.prevWidth = Math.round(card.width)
-        card.prevHeight = Math.round(card.height)
+        let prev = card
+        if (prevDimensions[card.id]) {
+          prev = prevDimensions[card.id]
+        }
+        card.prevWidth = Math.round(prev.width)
+        card.prevHeight = Math.round(prev.height)
         const element = utils.cardElement(card)
         if (!element) { return }
+        const media = loadingMediaElement(element)
+        if (media) {
+          this.updateCardDimensionsWhenMediaLoads(card.id, media)
+          return
+        }
         const isCardRenderedInDOM = element.dataset.shouldRender === 'true'
         if (isCardRenderedInDOM) {
           const rect = element.getBoundingClientRect()
@@ -1053,13 +1129,34 @@ export const useCardStore = defineStore('cards', {
         this.updateTallestCardHeight(card)
       })
       if (!updates.length) { return }
-      const { positionUpdates, listIds } = this.getCardsBelowPositionUpdates(updates)
+      const { positionUpdates, listIds } = this.getAlignedCardsPositionUpdates(updates)
       const updateCardsPromise = this.updateCards(updates.concat(positionUpdates))
       listIds.forEach(listId => {
         const list = listStore.getList(listId)
         this.updateCardPositionsInList(list)
       })
       await updateCardsPromise
+    },
+    /**
+     * @param {string} id
+     * @param {HTMLImageElement|HTMLVideoElement} media
+     */
+    updateCardDimensionsWhenMediaLoads (id, media) {
+      if (mediaElementsWaitingToLoad.has(media)) { return }
+      mediaElementsWaitingToLoad.add(media)
+      let loadEvent = 'load'
+      if (media.nodeName === 'VIDEO') {
+        loadEvent = 'loadedmetadata'
+      }
+      const handleLoadOrError = () => {
+        media.removeEventListener(loadEvent, handleLoadOrError)
+        media.removeEventListener('error', handleLoadOrError, true)
+        mediaElementsWaitingToLoad.delete(media)
+        this.updateCardsDimensions([id])
+      }
+      media.addEventListener(loadEvent, handleLoadOrError)
+      // capture catches errors from a video's child source elements, which don't bubble
+      media.addEventListener('error', handleLoadOrError, true)
     },
     /** @param {string} id */
     async updateCardDimensions (id) {
@@ -1281,7 +1378,13 @@ export const useCardStore = defineStore('cards', {
       const connectionStore = useConnectionStore()
       /** @type {CardUpdate[]} */
       const updates = []
+      /** @type {Object<string, {width: number, height: number}>} */
+      const prevDimensions = {}
       ids.forEach(id => {
+        const card = this.getCard(id)
+        if (card) {
+          prevDimensions[id] = { width: card.width, height: card.height }
+        }
         /** @type {CardUpdate} */
         const update = { id, width: null }
         if (shouldRemoveResizeWidth) {
@@ -1291,7 +1394,7 @@ export const useCardStore = defineStore('cards', {
         utils.clearAllCardDimensions({ id })
       })
       this.updateCards(updates)
-      await this.updateCardsDimensions(ids)
+      await this.updateCardsDimensions(ids, prevDimensions)
       await nextTick()
       await nextTick()
       connectionStore.updateConnectionPathsByItemIds(ids)
