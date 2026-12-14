@@ -481,7 +481,7 @@ span.space-list-wrap
               SpaceTodayBadge(:space="space")
             //- space details
             .name
-              span(v-if="state.filter")
+              span(v-if="state.filter || props.search")
                 NameMatch(:name="space.name" :indexes="space.matchIndexes")
               span(v-else)
                 span {{space.name}}
