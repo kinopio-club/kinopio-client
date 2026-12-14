@@ -312,10 +312,6 @@ const parentDialog = computed(() => {
   return parentDialog
 })
 const updateFilter = async (filter, isClearFilter) => {
-  const parentIsNew = parentDialog.value !== globalStore.spaceListFilterInfo.parentDialog
-  if (parentIsNew) {
-    filter = ''
-  }
   state.filter = filter
   if (!isClearFilter) {
     globalStore.spaceListFilterInfo = {
@@ -417,6 +413,7 @@ span.space-list-wrap
     :parentIsPinned="parentIsPinned"
     :showCreateNewSpaceFromSearch="showCreateNewSpaceFromSearch"
     :isInitialValueFromSpaceListFilterInfo="true"
+    :spaceListParentDialog="parentDialog"
     @updateFilter="updateFilter"
     @updateFilteredItems="updateFilteredSpaces"
     @focusNextItem="focusNextItemFromFilter"
