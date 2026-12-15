@@ -631,6 +631,8 @@ export const useCardStore = defineStore('cards', {
         updates = this.updateCardNameUpdatedAt(updates)
         this.updateCardsState(updates)
         if (!userStore.getUserCanEditSpace) { return }
+        updates = updates.filter(update => userStore.getUserCanEditCard(this.getCard(update.id)))
+        if (!updates.length) { return }
         const ids = updates.map(update => update.id)
         connectionStore.updateConnectionPathsByItemIds(ids)
         broadcastStore.update({ updates, store: 'cardStore', action: 'updateCardsState' })
