@@ -14,6 +14,7 @@ import utils from '@/utils.js'
 import consts from '@/consts.js'
 import cache from '@/cache.js'
 import postMessage from '@/postMessage.js'
+import { jumpNearScrollTarget } from '@/composables/useScrollJump.js'
 
 import { nanoid } from 'nanoid'
 import uniqBy from 'lodash-es/uniqBy'
@@ -792,6 +793,9 @@ export const useGlobalStore = defineStore('global', {
       }
       // scroll page
       await nextTick()
+      if (behavior === 'smooth') {
+        jumpNearScrollTarget({ element, vertical, horizontal })
+      }
       element.scrollIntoView({
         behavior,
         block: vertical,
