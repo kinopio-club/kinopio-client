@@ -257,9 +257,8 @@ export const useUserStore = defineStore('user', {
     getUserIsCardCreator (card) {
       if (!card) { return }
       const isCreatedByUser = this.id === card.userId
-      const isUpdatedByUser = this.id === card.nameUpdatedByUserId
       const isNoUser = !card.userId && !card.nameUpdatedByUserId
-      return isCreatedByUser || isUpdatedByUser || isNoUser
+      return isCreatedByUser || isNoUser
     },
     getUserCanEditCard (card) {
       const isSpaceMember = this.getUserIsSpaceMember
