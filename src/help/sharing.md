@@ -66,5 +66,6 @@ Send someone a collaborator invite by copying the URL found in `Spaces → Invit
 #### But collaborators cannot
 
 - Remove the space
-- Rename the space
 - Remove the creator of the space from it
+
+If you're sharing multiple spaces with the same groups of people, consider using [group workspaces](/help/groups.md).
