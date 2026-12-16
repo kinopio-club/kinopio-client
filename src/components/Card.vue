@@ -1235,6 +1235,7 @@ const checkIfShouldDragMultipleCards = (event, cardId = props.card.id) => {
 const startDraggingCard = async (event) => {
   isMultiTouch = false
   let cardId = props.card.id
+  if (event.target.closest('.connector')) { return } // the connector handles its own clicks and drags
   if (event.ctrlKey) { return }
   if (isLocked.value) { return }
   if (globalStore.currentUserIsPanningReady) { return }
@@ -1461,6 +1462,7 @@ const remoteCardDetailsVisibleColor = computed(() => {
   }
 })
 const showCardDetails = (event) => {
+  if (event.target.closest('.connector')) { return } // the connector handles its own clicks and drags
   state.preventDraggedButtonBadgeFromShowingDetails = globalStore.preventDraggedCardFromShowingDetails
   if (globalStore.currentUserIsResizingSidebar || globalStore.currentUserIsResizingCardDetails) { return }
   if (globalStore.cardDetailsIsVisibleForCardId) { return }
@@ -2386,74 +2388,8 @@ const toggleVideoIsPaused = () => {
       height 100%
       z-index 2
       pointer-events none
-      // the connector sits in a card corner or edge middle, 2px from the edges, and doesn't affect the card content layout.
-      // the 10px button keeps a 30px hit area from .connector padding,
-      // so translate offsets the hit area by its padding (10px) - the 2px inset, its size (30px) - the inset,
-      // or half its size (15px) to center it on an edge
-      .connector
-        position absolute
-        top 0
-        left 0
-        padding 10px
-        transform translate(-8px, -8px)
-        --connector-easing cubic-bezier(0.2, 0.8, 0.2, 1)
-        transition left 0.2s var(--connector-easing), top 0.2s var(--connector-easing), transform 0.2s var(--connector-easing)
-        @media (prefers-reduced-motion)
-          transition none
-        &:not(.is-disabled)
-          pointer-events auto
-        // inline buttons get line-height space below them, which would offset the connector center
-        button
-          display block
-        .connector-button
-          width 10px
-          height 10px
-          min-width 10px
-          min-height 10px
-        .connector-icon
-          width 7px
-          left -0.5px
-          top -0.5px
-        .connected-colors
-          width 8px
-          height 8px
-          top 11px
-          left 11px
-        .connector-glow
-          top -1px
-          left -1px
-      // left/top are used instead of right/bottom so position changes can animate
-      &.connector-top-middle
-        .connector
-          left 50%
-          transform translate(-15px, -8px)
-      &.connector-top-right
-        .connector
-          left 100%
-          transform translate(-22px, -8px)
-      &.connector-middle-left
-        .connector
-          top 50%
-          transform translate(-8px, -15px)
-      &.connector-middle-right
-        .connector
-          left 100%
-          top 50%
-          transform translate(-22px, -15px)
-      &.connector-bottom-left
-        .connector
-          top 100%
-          transform translate(-8px, -22px)
-      &.connector-bottom-middle
-        .connector
-          left 50%
-          top 100%
-          transform translate(-15px, -22px)
-      &.connector-bottom-right
-        .connector
-          left 100%
-          top 100%
-          transform translate(-22px, -22px)
+      .connector:not(.is-disabled)
+        pointer-events auto
 
     .url-wrap
       padding 0

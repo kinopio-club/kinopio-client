@@ -1264,8 +1264,10 @@ export default {
     const element = document.querySelector(`.box-info[data-box-id="${boxId}"]`)
     if (!element) { return }
     const boxInfoRect = element.getBoundingClientRect()
-    const infoWidth = Math.round(boxInfoRect.width + 4)
-    const infoHeight = Math.round(boxInfoRect.height)
+    // in space coordinates, so it's the same at any zoom
+    const zoom = this.spaceCounterZoomDecimal()
+    const infoWidth = Math.round(boxInfoRect.width * zoom)
+    const infoHeight = Math.round(boxInfoRect.height * zoom)
     return { infoWidth, infoHeight }
   },
 
@@ -1514,8 +1516,8 @@ export default {
     return height <= consts.emptyCard().height + threshold
   },
   estimatedItemConnectorPosition (item) {
-    // card connector buttons are 10px, 2px from the card edges
-    const offset = item.itemType === 'card' ? 7 : 15
+    // connector buttons are 10px, 2px from the item edges
+    const offset = 7
     if (item.itemType === 'box' && item.isLocked) {
       item.infoWidth = item.resizeWidth
     }
