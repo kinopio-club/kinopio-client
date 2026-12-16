@@ -1520,17 +1520,20 @@ export default {
       item.infoWidth = item.resizeWidth
     }
     const width = item.infoWidth || item.resizeWidth || item.width
-    const rightSide = item.x + width
-    let x = rightSide
-    x = x - offset
-    let y = item.y
-    y = y + offset
+    // positions are '{top|middle|bottom}-{left|middle|right}'
     const connectorPosition = this.connectorPosition(item, item.itemType)
-    if (connectorPosition.endsWith('-left')) {
+    const [vertical, horizontal] = connectorPosition.split('-')
+    let x = item.x + width - offset
+    if (horizontal === 'left') {
       x = item.x + offset
+    } else if (horizontal === 'middle') {
+      x = item.x + (width / 2)
     }
-    if (connectorPosition.startsWith('bottom-')) {
+    let y = item.y + offset
+    if (vertical === 'bottom') {
       y = item.y + item.height - offset
+    } else if (vertical === 'middle') {
+      y = item.y + (item.height / 2)
     }
     const position = {
       x: Math.round(x),

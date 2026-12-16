@@ -25,7 +25,7 @@ export default {
   minListWidth: 200,
   normalCardWrapWidth: 200,
   connectorPositions: {
-    card: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+    card: ['top-left', 'top-middle', 'top-right', 'middle-left', 'middle-right', 'bottom-left', 'bottom-middle', 'bottom-right'],
     box: ['top-left', 'top-right'],
     list: ['top-left', 'top-right']
   },

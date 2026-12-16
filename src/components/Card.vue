@@ -2386,9 +2386,10 @@ const toggleVideoIsPaused = () => {
       height 100%
       z-index 2
       pointer-events none
-      // the connector sits in the card corner, 2px from each edge, and doesn't affect the card content layout.
+      // the connector sits in a card corner or edge middle, 2px from the edges, and doesn't affect the card content layout.
       // the 10px button keeps a 30px hit area from .connector padding,
-      // so translate offsets the hit area by its padding (10px) - the 2px inset, or by its size (30px) - the inset
+      // so translate offsets the hit area by its padding (10px) - the 2px inset, its size (30px) - the inset,
+      // or half its size (15px) to center it on an edge
       .connector
         position absolute
         top 0
@@ -2422,14 +2423,32 @@ const toggleVideoIsPaused = () => {
           top -1px
           left -1px
       // left/top are used instead of right/bottom so position changes can animate
+      &.connector-top-middle
+        .connector
+          left 50%
+          transform translate(-15px, -8px)
       &.connector-top-right
         .connector
           left 100%
           transform translate(-22px, -8px)
+      &.connector-middle-left
+        .connector
+          top 50%
+          transform translate(-8px, -15px)
+      &.connector-middle-right
+        .connector
+          left 100%
+          top 50%
+          transform translate(-22px, -15px)
       &.connector-bottom-left
         .connector
           top 100%
           transform translate(-8px, -22px)
+      &.connector-bottom-middle
+        .connector
+          left 50%
+          top 100%
+          transform translate(-15px, -22px)
       &.connector-bottom-right
         .connector
           left 100%
