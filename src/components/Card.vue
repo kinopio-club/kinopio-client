@@ -2239,6 +2239,7 @@ const toggleVideoIsPaused = () => {
 
     .card-content
       min-width 28px
+      padding-left 3px
       padding-right 6px
       border-radius var(--entity-radius)
       max-width 100%
@@ -2303,10 +2304,8 @@ const toggleVideoIsPaused = () => {
     // left buttons and name flow inline, so wrapped name lines start at the card's left edge
     .name-wrap
       display block
-      padding-top 7px // replaces .name margins
-      padding-right 0
-      padding-bottom 8px
-      padding-left 8px
+      padding 8px
+      padding-top 7px
       .name-badge
         display contents
       .name
@@ -2484,6 +2483,7 @@ const toggleVideoIsPaused = () => {
     .audio-wrap
       margin-top 8px
       margin-left 8px
+      margin-right 8px
 
   .lock-button-wrap
     opacity 0

@@ -337,6 +337,10 @@ const pageCursor = computed(() => {
   }
   return undefined
 })
+// from pointerdown on an item, until it's dropped
+const isDraggingItem = computed(() => {
+  return isDraggingCard.value || isDraggingBox.value || isDraggingList.value || isDraggingLine.value
+})
 const spaceZoomDecimal = computed(() => globalStore.getSpaceZoomDecimal)
 const isTouching = computed(() => globalStore.getIsTouchMoving)
 const pageHeight = computed(() => globalStore.pageHeight)
@@ -1264,7 +1268,7 @@ const shouldPrevent = computed(() => {
   @pointermove="broadcastUserLabelCursor"
   @touchstart="updateIsTouchDevice"
   :style="{ width: appPageWidth + 'px', height: appPageHeight + 'px', cursor: pageCursor }"
-  :class="{ 'no-background': !isSpacePage, 'is-dark-theme': isThemeDark }"
+  :class="{ 'no-background': !isSpacePage, 'is-dark-theme': isThemeDark, 'is-dragging-item': isDraggingItem }"
   :data-current-user-id="currentUserId"
 )
   //- page
@@ -1348,6 +1352,12 @@ const shouldPrevent = computed(() => {
 
 .is-interacting
   pointer-events all
+
+// cursor is grab while dragging item
+.app.is-dragging-item
+  &,
+  *
+    cursor grab !important
 .is-not-interacting
   *
     pointer-events none !important

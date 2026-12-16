@@ -692,6 +692,7 @@ const handleMouseLeaveConnector = () => {
 
   // inline buttons get line-height space below them, which would offset the connector center
   button
+    cursor grab
     display block
 
   .locking-circle
