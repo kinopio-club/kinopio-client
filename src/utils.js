@@ -1541,6 +1541,49 @@ export default {
 
   // Connections 🐙
 
+  connectionPathBetweenCoords (start, end, controlPoint) {
+    if (!start || !end) { return }
+    const delta = {
+      x: parseInt(end.x - start.x),
+      y: parseInt(end.y - start.y)
+    }
+    const curve = controlPoint || consts.defaultConnectionPathCurveControlPoint
+    return `m${start.x},${start.y} ${curve} ${delta.x},${delta.y}`
+  },
+  rebuildConnectionPaths (space) {
+    if (!this.arrayHasItems(space?.connections)) { return space }
+    const itemsById = new Map()
+    const addItems = (items, itemType) => {
+      items?.forEach(item => {
+        if (!item?.id) { return }
+        itemsById.set(item.id, { ...item, itemType })
+      })
+    }
+    addItems(space.cards, 'card')
+    addItems(space.boxes, 'box')
+    addItems(space.lists, 'list')
+    const itemById = (itemId) => {
+      const item = itemsById.get(itemId)
+      if (!item) { return }
+      // connections to cards in collapsed lists connect to the list
+      const list = item.listId && itemsById.get(item.listId)
+      if (list?.isCollapsed) { return list }
+      return item
+    }
+    space.connections.forEach(connection => {
+      if (!connection) { return }
+      const startItem = itemById(connection.startItemId)
+      const endItem = itemById(connection.endItemId)
+      if (!startItem || !endItem) { return }
+      const start = this.estimatedItemConnectorPosition(startItem)
+      const end = this.estimatedItemConnectorPosition(endItem)
+      const path = this.connectionPathBetweenCoords(start, end, connection.controlPoint)
+      if (path) {
+        connection.path = path
+      }
+    })
+    return space
+  },
   connectionElementFromId (connectionId) {
     return document.querySelector(`.connection[data-id="${connectionId}"]`)
   },

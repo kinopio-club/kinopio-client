@@ -263,6 +263,22 @@ export const useSpaceStore = defineStore('space', {
       const list = listStore.getList(itemId)
       return card || box || list
     },
+    getSpaceItemWithType (item) {
+      if (!item || item.itemType) { return item }
+      const cardStore = useCardStore()
+      const boxStore = useBoxStore()
+      const listStore = useListStore()
+      let itemType
+      if (cardStore.getCard(item.id)) {
+        itemType = 'card'
+      } else if (boxStore.getBox(item.id)) {
+        itemType = 'box'
+      } else if (listStore.getList(item.id)) {
+        itemType = 'list'
+      }
+      if (!itemType) { return item }
+      return { ...item, itemType }
+    },
     getSpaceIsFavorite (spaceId) {
       const userStore = useUserStore()
       spaceId = spaceId || this.id
@@ -403,6 +419,7 @@ export const useSpaceStore = defineStore('space', {
       const lineStore = useLineStore()
       const listStore = useListStore()
       space = utils.removeRemovedCardsFromSpace(space)
+      space = utils.rebuildConnectionPaths(space)
       // initialize items
       cardStore.initializeCards(space?.cards)
       boxStore.initializeBoxes(space?.boxes)
@@ -519,6 +536,7 @@ export const useSpaceStore = defineStore('space', {
       const listStore = useListStore()
       isLoadingRemoteSpace = true
       space = utils.normalizeSpace(space)
+      space = utils.rebuildConnectionPaths(space)
       space.spectators = []
       globalStore.notifySpaceIsRemoved = space.isRemoved
       // init items
