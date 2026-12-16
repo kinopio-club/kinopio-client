@@ -2306,6 +2306,7 @@ const toggleVideoIsPaused = () => {
       display block
       padding 8px
       padding-top 7px
+      padding-bottom 9px
       .name-badge
         display contents
       .name
