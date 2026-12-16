@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, computed, onUnmounted, watch, ref } from 'vue'
+import { reactive, computed, onUnmounted, watch, ref, nextTick } from 'vue'
 
 import { useGlobalStore } from '@/stores/useGlobalStore'
 import { useConnectionStore } from '@/stores/useConnectionStore'
@@ -9,7 +9,6 @@ import { useSpaceStore } from '@/stores/useSpaceStore'
 import { useBroadcastStore } from '@/stores/useBroadcastStore'
 import { useStoreAction } from '@/composables/useStoreAction.js'
 import { useViewportObserver } from '@/composables/useViewportObserver.js'
-import { useConnectorSlide } from '@/composables/useConnectorSlide.js'
 
 import utils from '@/utils.js'
 import consts from '@/consts.js'
@@ -126,6 +125,34 @@ const shouldRender = computed(() => {
 
 useViewportObserver('boxes', boxElement, (isIntersecting) => {
   state.isVisibleInViewport = isIntersecting
+})
+
+// box info dimensions
+
+// the connector is positioned in the box info, so connection paths depend on its size.
+// once visible, the saved size is checked against the rendered size, which can differ if the box info layout changed
+let infoDimensionsIsChecked = false
+const checkInfoDimensions = async () => {
+  if (infoDimensionsIsChecked) { return }
+  await nextTick()
+  const dimensions = utils.boxInfoPositionFromId(props.box.id)
+  if (!dimensions) { return }
+  infoDimensionsIsChecked = true
+  const { infoWidth, infoHeight } = dimensions
+  const isUnchanged = infoWidth === props.box.infoWidth && infoHeight === props.box.infoHeight
+  if (isUnchanged) { return }
+  const update = { id: props.box.id, infoWidth, infoHeight }
+  if (userStore.getUserCanEditSpace) {
+    await boxStore.updateBox(update)
+  } else {
+    boxStore.updateBoxesState([update])
+  }
+  await nextTick()
+  connectionStore.updateConnectionPathsByItemIds([props.box.id])
+}
+watch([() => state.isVisibleInViewport, () => globalStore.isLoadingSpace], ([isVisible, isLoadingSpace]) => {
+  if (!isVisible || isLoadingSpace) { return }
+  checkInfoDimensions()
 })
 
 // styles
@@ -341,10 +368,6 @@ const isLocked = computed(() => props.box.isLocked)
 // connector position
 
 const connectorPosition = computed(() => utils.connectorPosition(props.box, 'box'))
-useConnectorSlide({
-  connectorPosition,
-  parentElement: () => document.querySelector(`.box-info[data-box-id="${props.box.id}"]`)
-})
 
 // interacting
 
@@ -390,6 +413,7 @@ const updateIsHover = (value) => {
   }
 }
 const endBoxInfoInteraction = (event) => {
+  if (event.target.closest('.connector')) { return } // the connector handles its own clicks and drags
   if (isConnectingTo.value) { return }
   if (isConnectingFrom.value) { return }
   const isMeta = event.metaKey || event.ctrlKey
@@ -820,6 +844,7 @@ const clearFocus = () => {
 
   .name-wrap
     padding 6px 8px
+    padding-right 14px
     padding-top 4px
     display inline-block
     .markdown
@@ -830,34 +855,6 @@ const clearFocus = () => {
         margin-top 2px
       code
         padding 0 5px
-
-  .connector
-    padding 8px
-    padding-top 4px
-    padding-bottom 3px
-    padding-left 0
-    align-self right
-    cursor cell
-    right 0
-    pointer-events all
-    position relative
-    display inline-block
-    transform translateY(1px)
-    &.is-disabled
-      pointer-events none
-    button
-      z-index 1
-  .connector-glow
-    left -9px
-    top -5px
-  .connected-colors
-    left 1px
-    top 5px
-  &.connector-top-left
-    .connector
-      order -1
-      margin-left 8px
-      padding-right 0
 
   .locking-frame
     position absolute

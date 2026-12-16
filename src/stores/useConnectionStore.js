@@ -112,13 +112,7 @@ export const useConnectionStore = defineStore('connections', {
       return this.getConnectionsByItemIds([itemId])
     },
     getConnectionPathBetweenCoords (start, end, controlPoint) {
-      if (!start || !end) { return }
-      const delta = {
-        x: parseInt(end.x - start.x),
-        y: parseInt(end.y - start.y)
-      }
-      const curve = controlPoint || consts.defaultConnectionPathCurveControlPoint
-      return `m${start.x},${start.y} ${curve} ${delta.x},${delta.y}`
+      return utils.connectionPathBetweenCoords(start, end, controlPoint)
     },
     getConnectionPathBetweenItems ({ startItem, endItem, startItemId, endItemId, controlPoint, estimatedEndItemConnectorPosition }) {
       const listStore = useListStore()
@@ -128,9 +122,12 @@ export const useConnectionStore = defineStore('connections', {
       if (!startItem || !endItem) { return }
       const lists = listStore.getCollapsedLists
       lists.forEach(list => {
-        if (list.id === startItem.listId) { startItem = list }
-        if (list.id === endItem.listId) { endItem = list }
+        if (list.id === startItem.listId) { startItem = { ...list, itemType: 'list' } }
+        if (list.id === endItem.listId) { endItem = { ...list, itemType: 'list' } }
       })
+      // store items don't have an itemType, which connector positions depend on
+      startItem = spaceStore.getSpaceItemWithType(startItem)
+      endItem = spaceStore.getSpaceItemWithType(endItem)
       const start = utils.estimatedItemConnectorPosition(startItem)
       const end = estimatedEndItemConnectorPosition || utils.estimatedItemConnectorPosition(endItem)
       const path = this.getConnectionPathBetweenCoords(start, end, controlPoint)

@@ -11,6 +11,7 @@ import { useSpaceStore } from '@/stores/useSpaceStore'
 import { useBroadcastStore } from '@/stores/useBroadcastStore'
 
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 import { nanoid } from 'nanoid'
 
@@ -161,6 +162,22 @@ const updateConnectorPosition = ({ item, itemType, connectorPosition }) => {
     listStore.updateList(update)
   }
 }
+// the allowed connector position closest to the cursor, from the item's corners and edge middles
+const nearestConnectorPosition = ({ rect, position, itemType }) => {
+  const xs = { left: rect.x, middle: rect.x + (rect.width / 2), right: rect.x + rect.width }
+  const ys = { top: rect.y, middle: rect.y + (rect.height / 2), bottom: rect.y + rect.height }
+  let nearest
+  let nearestDistance = Infinity
+  consts.connectorPositions[itemType].forEach(connectorPosition => {
+    const [vertical, horizontal] = connectorPosition.split('-')
+    const distance = Math.hypot(position.x - xs[horizontal], position.y - ys[vertical])
+    if (distance < nearestDistance) {
+      nearest = connectorPosition
+      nearestDistance = distance
+    }
+  })
+  return nearest
+}
 const updateStartConnectorPosition = (event) => {
   if (!event) { return }
   const element = startItemConnectorElement()
@@ -175,8 +192,7 @@ const updateStartConnectorPosition = (event) => {
       itemId: item.id,
       connectorPosition: item.connectorPosition || null,
       areaRect: element.getBoundingClientRect(),
-      rect: rectElement.getBoundingClientRect(),
-      canBeBottom: itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+      rect: rectElement.getBoundingClientRect()
     }
   }
   if (!cursorIsOverStartItem(event)) {
@@ -186,19 +202,7 @@ const updateStartConnectorPosition = (event) => {
   // use the rect from drag start so connector position changes that resize the item don't move the center
   const rect = startConnectorPosition.rect
   const position = utils.cursorPositionInViewport(event)
-  const centerX = rect.x + (rect.width / 2)
-  const centerY = rect.y + (rect.height / 2)
-  // get position
-  const canBeBottom = startConnectorPosition.canBeBottom
-  let vertical = 'top'
-  if (canBeBottom && position.y > centerY) {
-    vertical = 'bottom'
-  }
-  let horizontal = 'right'
-  if (position.x < centerX) {
-    horizontal = 'left'
-  }
-  const connectorPosition = `${vertical}-${horizontal}`
+  const connectorPosition = nearestConnectorPosition({ rect, position, itemType })
   updateConnectorPosition({ item, itemType, connectorPosition })
 }
 

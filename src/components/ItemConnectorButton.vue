@@ -201,7 +201,8 @@ const connectorGlowStyle = computed(() => {
     currentUserIsHoveringOverConnectedItemColor.value ||
     currentUserIsMultipleSelectedItemColor.value ||
     currentUserIsCreatingConnectionColor.value
-  return { background: color }
+  if (!color) { return }
+  return { background: `radial-gradient(circle closest-side, ${color} 30%, transparent 100%)` }
 })
 const connectionColor = (connection) => {
   if (!connection) { return }
@@ -313,6 +314,158 @@ const startConnecting = (event) => {
   globalStore.updateCurrentUserIsDrawingConnection(true)
 }
 
+// mouse: dragging the connector connects, clicking it passes the click through to the element below it,
+// like a checkbox or the item itself, so the connector doesn't block what it overlaps
+
+const connectDragThreshold = 5 // px
+let mouseDownEvent, mouseDownConnectorElement
+
+const handleMouseDown = (event) => {
+  if (isDisabled.value) { return }
+  if (utils.isMultiTouch(event)) { return }
+  mouseDownEvent = event
+  mouseDownConnectorElement = event.currentTarget
+  window.addEventListener('mousemove', handleMouseMoveAfterMouseDown)
+  window.addEventListener('mouseup', handleMouseUpAfterMouseDown)
+}
+const removeMouseDownListeners = () => {
+  window.removeEventListener('mousemove', handleMouseMoveAfterMouseDown)
+  window.removeEventListener('mouseup', handleMouseUpAfterMouseDown)
+}
+const handleMouseMoveAfterMouseDown = (event) => {
+  const start = utils.cursorPositionInViewport(mouseDownEvent)
+  const position = utils.cursorPositionInViewport(event)
+  const distance = utils.distanceBetweenTwoPoints(start, position)
+  if (distance < connectDragThreshold) { return }
+  removeMouseDownListeners()
+  startConnecting(mouseDownEvent)
+}
+// window mouseup listeners added earlier, like Space.vue's, handle the real mouseup first.
+// Space.vue's stopInteractions is async and would close item details opened by the click,
+// so the click passes through after it finishes
+const handleMouseUpAfterMouseDown = (event) => {
+  removeMouseDownListeners()
+  const connectorElement = mouseDownConnectorElement
+  mouseDownEvent = undefined
+  mouseDownConnectorElement = undefined
+  // the second click of a double click resets the connector position instead
+  if (event.detail > 1) { return }
+  setTimeout(() => {
+    passClickThrough(event, connectorElement)
+  }, 0)
+}
+const elementBelowConnector = (position, connectorElement) => {
+  const elements = document.elementsFromPoint(position.x, position.y)
+  const element = elements.find(element => !connectorElement?.contains(element))
+  if (!element) { return }
+  // the hit area extends past the item edge, clicks there shouldn't add a card to the space
+  if (element.matches('.app, body, html')) { return }
+  return element
+}
+const passClickThrough = (event, connectorElement) => {
+  const element = elementBelowConnector({ x: event.clientX, y: event.clientY }, connectorElement)
+  if (!element) { return }
+  const options = {
+    bubbles: true,
+    cancelable: true,
+    view: window,
+    clientX: event.clientX,
+    clientY: event.clientY,
+    screenX: event.screenX,
+    screenY: event.screenY,
+    button: 0,
+    shiftKey: event.shiftKey,
+    altKey: event.altKey,
+    ctrlKey: event.ctrlKey,
+    metaKey: event.metaKey
+  }
+  element.dispatchEvent(new MouseEvent('mousedown', { ...options, buttons: 1, detail: 1 }))
+  element.dispatchEvent(new MouseEvent('mouseup', { ...options, buttons: 0, detail: 1 }))
+  element.dispatchEvent(new MouseEvent('click', { ...options, buttons: 0, detail: 1 }))
+}
+onBeforeUnmount(() => {
+  removeMouseDownListeners()
+  removeTapListeners()
+})
+
+// touch: a tap passes through to the element below the connector, like a mouse click.
+// a long press connects, see touch locking below
+
+let tapIsPossible, tapConnectorElement, tapStartTime
+
+const startTap = (event) => {
+  tapIsPossible = true
+  tapStartTime = Date.now()
+  tapConnectorElement = event.currentTarget
+  // added after Space.vue's window touchend listener, so it runs after it, see handleMouseUpAfterMouseDown
+  window.addEventListener('touchend', handleTouchEndAfterTap)
+}
+const cancelTap = () => {
+  tapIsPossible = false
+  cancelLocking()
+}
+const removeTapListeners = () => {
+  window.removeEventListener('touchend', handleTouchEndAfterTap)
+}
+// a touch held as long as locking takes is a long press, even if locking hasn't finished animating
+const updateTapIsPossibleFromDuration = () => {
+  const duration = Date.now() - tapStartTime
+  if (duration >= lockingPreDuration + lockingDuration) {
+    tapIsPossible = false
+  }
+}
+const handleTouchEnd = (event) => {
+  updateTapIsPossibleFromDuration()
+  cancelLocking()
+  // prevents compatibility mouse events, which would pass the tap through again as a click
+  if (tapIsPossible) {
+    event.preventDefault()
+  }
+}
+const handleTouchEndAfterTap = (event) => {
+  removeTapListeners()
+  const connectorElement = tapConnectorElement
+  tapConnectorElement = undefined
+  if (!tapIsPossible) { return }
+  tapIsPossible = false
+  if (globalStore.isMultiTouchGesture) { return }
+  const touch = event.changedTouches?.[0]
+  setTimeout(() => {
+    passTapThrough(touch, connectorElement)
+  }, 0)
+}
+const touchEvent = (type, touch, touches) => {
+  const event = new Event(type, { bubbles: true, cancelable: true })
+  Object.defineProperties(event, {
+    touches: { value: touches },
+    targetTouches: { value: touches },
+    changedTouches: { value: [touch] }
+  })
+  return event
+}
+const passTapThrough = (realTouch, connectorElement) => {
+  if (!realTouch) { return }
+  const position = { x: realTouch.clientX, y: realTouch.clientY }
+  const element = elementBelowConnector(position, connectorElement)
+  if (!element) { return }
+  // startLocking prevents tapping the connector from showing item details
+  globalStore.preventDraggedCardFromShowingDetails = false
+  globalStore.preventDraggedBoxFromShowingDetails = false
+  globalStore.preventDraggedListFromShowingDetails = false
+  const touch = {
+    identifier: realTouch.identifier,
+    target: element,
+    clientX: realTouch.clientX,
+    clientY: realTouch.clientY,
+    pageX: realTouch.pageX,
+    pageY: realTouch.pageY,
+    screenX: realTouch.screenX,
+    screenY: realTouch.screenY
+  }
+  element.dispatchEvent(touchEvent('touchstart', touch, [touch]))
+  element.dispatchEvent(touchEvent('touchend', touch, []))
+}
+
 // touch locking to connect
 
 const lockingCircleStyle = computed(() => {
@@ -330,6 +483,7 @@ const startLocking = (event) => {
   if (isDisabled.value) { return }
   if (utils.isMultiTouch(event)) { return }
   if (globalStore.currentUserIsDrawingConnection) { return }
+  startTap(event)
   // prevent tapping the connector from showing item details
   globalStore.preventDraggedCardFromShowingDetails = true
   globalStore.preventDraggedBoxFromShowingDetails = true
@@ -356,7 +510,7 @@ const cancelLocking = () => {
 }
 const cancelLockingIfMultiTouch = (event) => {
   if (!utils.isMultiTouch(event)) { return }
-  cancelLocking()
+  cancelTap()
 }
 const removeLockingListeners = () => {
   window.removeEventListener('touchstart', cancelLockingIfMultiTouch)
@@ -391,6 +545,7 @@ const lockingAnimationFrame = (timestamp) => {
     lockingAnimationTimer = window.requestAnimationFrame(lockingAnimationFrame)
   } else {
     console.info('🔒🔌 connector lockingAnimationFrame locked')
+    tapIsPossible = false
     removeLockingListeners()
     state.isLocking = false
     state.lockingPercent = 0
@@ -408,7 +563,7 @@ const lockingAnimationFrame = (timestamp) => {
 const updateLockingTouchPosition = (event) => {
   if (!state.isLocking) { return }
   if (utils.isMultiTouch(event)) {
-    cancelLocking()
+    cancelTap()
     return
   }
   const position = utils.cursorPositionInViewport(event)
@@ -416,7 +571,7 @@ const updateLockingTouchPosition = (event) => {
   if (distance < lockingMoveThreshold) {
     event.preventDefault() // holding still while locking shouldn't pan, ScrollAndTouchHandler won't pan prevented touches
   } else {
-    cancelLocking() // moving before locked pans instead
+    cancelTap() // moving before locked pans instead
   }
 }
 
@@ -456,18 +611,18 @@ const handleMouseLeaveConnector = () => {
 .connector(
   :data-item-id="item.id"
   :key="item.id"
-  @mousedown.left="startConnecting"
+  @mousedown.left="handleMouseDown"
   @touchstart="startLocking"
   @touchmove="updateLockingTouchPosition"
-  @touchend="cancelLocking"
-  @touchcancel="cancelLocking"
+  @touchend="handleTouchEnd"
+  @touchcancel="cancelTap"
   @dblclick="resetConnectorPosition"
   @mouseenter="handleMouseEnterConnector"
   @mouseleave="handleMouseLeaveConnector"
   :class="connectorClasses"
 )
   .locking-circle(v-if="state.isLocking" :style="lockingCircleStyle")
-  .connector-glow(:style="connectorGlowStyle" tabindex="-1")
+  .connector-glow(:style="connectorGlowStyle" :class="{ 'is-glowing': Boolean(connectorGlowStyle) }" tabindex="-1")
   .connected-colors
     template(v-if="props.isConnectingTo || props.isConnectingFrom")
       .color(:style="{ background: currentConnectionColor}")
@@ -489,12 +644,21 @@ const handleMouseLeaveConnector = () => {
 </template>
 
 <style lang="stylus">
+// connectors are absolutely positioned in their item, 2px from the item edges, and don't affect the item's layout.
+// the 10px button keeps a 30px hit area from .connector padding.
+// the item, or a wrapper element over it, has a .connector-{position} class.
+// left/top are used instead of right/bottom so position changes can animate
 .connector
-  position relative
+  --connector-easing cubic-bezier(0.2, 0.8, 0.2, 1)
+  position absolute
+  top 0
+  left 0
   z-index 2
-  padding 8px
-  align-self right
-  cursor cell
+  padding 10px
+  cursor grab
+  transition left 0.2s var(--connector-easing), top 0.2s var(--connector-easing), transform 0.2s var(--connector-easing)
+  @media (prefers-reduced-motion)
+    transition none
   button
     z-index 1
   &.is-disabled
@@ -527,6 +691,11 @@ const handleMouseLeaveConnector = () => {
   //     border none
   //     border-color var(--primary-border)
 
+  // inline buttons get line-height space below them, which would offset the connector center
+  button
+    cursor grab
+    display block
+
   .locking-circle
     position absolute
     top 15px // .connector padding + half .connector-button size
@@ -539,23 +708,29 @@ const handleMouseLeaveConnector = () => {
     position absolute
     width 32px
     height 32px
-    top 0px
+    top -1px
     left -1px
     border-radius 100px
     pointer-events none
+    &.is-glowing
+      animation connectorGlowPulse 2.4s ease-in-out infinite alternate
+      @media (prefers-reduced-motion)
+        animation none
   .connector-button
     background-color transparent
     border-radius 100px
-    width 14px
-    height 14px
+    width 10px
+    height 10px
+    min-width 10px
+    min-height 10px
     padding 0
     border 1px solid var(--primary-border)
 
   .connector-icon
     position absolute
-    left -1px
-    top -1px
-    width 9.5px
+    left -0.5px
+    top -0.5px
+    width 7px
     user-drag none
     -webkit-user-drag none
     pointer-events none
@@ -573,13 +748,49 @@ const handleMouseLeaveConnector = () => {
   .connected-colors
     position absolute
     display flex
-    height 12px
-    width 12px
-    top 10px
-    left 9px
+    height 8px
+    width 8px
+    top 11px
+    left 11px
     overflow hidden
     border-radius 100px
     .color
       width 100%
 
+// translate offsets the hit area by its padding (10px) - the 2px inset, its size (30px) - the inset,
+// or half its size (15px) to center it on an edge
+.connector-top-left .connector
+  transform translate(-8px, -8px)
+.connector-top-middle .connector
+  left 50%
+  transform translate(-15px, -8px)
+.connector-top-right .connector
+  left 100%
+  transform translate(-22px, -8px)
+.connector-middle-left .connector
+  top 50%
+  transform translate(-8px, -15px)
+.connector-middle-right .connector
+  left 100%
+  top 50%
+  transform translate(-22px, -15px)
+.connector-bottom-left .connector
+  top 100%
+  transform translate(-8px, -22px)
+.connector-bottom-middle .connector
+  left 50%
+  top 100%
+  transform translate(-15px, -22px)
+.connector-bottom-right .connector
+  left 100%
+  top 100%
+  transform translate(-22px, -22px)
+
+@keyframes connectorGlowPulse
+  from
+    transform scale(0.9)
+    opacity 0.75
+  to
+    transform scale(1.1)
+    opacity 1
 </style>

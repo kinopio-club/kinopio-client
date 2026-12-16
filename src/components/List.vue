@@ -11,7 +11,6 @@ import { useSpaceStore } from '@/stores/useSpaceStore'
 import { useBroadcastStore } from '@/stores/useBroadcastStore'
 import { useStoreAction } from '@/composables/useStoreAction.js'
 import { useViewportObserver } from '@/composables/useViewportObserver.js'
-import { useConnectorSlide } from '@/composables/useConnectorSlide.js'
 
 import Frames from '@/components/Frames.vue'
 import utils from '@/utils.js'
@@ -232,6 +231,7 @@ const selectListAndConnectedCards = () => {
   globalStore.shouldCancelNextMouseUpInteraction = true
 }
 const endListInfoInteraction = (event) => {
+  if (event.target.closest('.connector')) { return } // the connector handles its own clicks and drags
   state.preventDraggedButtonFromToggling = globalStore.preventDraggedListFromShowingDetails
   if (isConnectingTo.value) { return }
   if (isConnectingFrom.value) { return }
@@ -709,10 +709,6 @@ const placeholderStylesMap = computed(() => {
 // connector position
 
 const connectorPosition = computed(() => utils.connectorPosition(props.list, 'list'))
-useConnectorSlide({
-  connectorPosition,
-  parentElement: () => document.querySelector(`.list-info[data-list-id="${props.list.id}"] .list-info-row`)
-})
 
 // focus
 
@@ -987,29 +983,6 @@ const clearFocus = () => {
     padding-left 0
   .inline-button-wrap:last-child
     padding-right 0
-  // connector
-  .connector
-    display inline-block
-    padding 8px
-    padding-left 0
-    margin-left 8px
-    margin-right -8px // offsets .list-info-row padding
-    flex-shrink 0
-    cursor cell
-    transform translateY(1px)
-    button
-      min-width initial
-      cursor cell
-  .connector-glow
-    left -9px
-  .connected-colors
-    left 1px
-    top 9px
-  &.connector-top-left
-    .connector
-      order -1
-      margin-left 0
-      margin-right 0
   // name
   .list-info-row
     width 100%

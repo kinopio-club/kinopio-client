@@ -1264,8 +1264,10 @@ export default {
     const element = document.querySelector(`.box-info[data-box-id="${boxId}"]`)
     if (!element) { return }
     const boxInfoRect = element.getBoundingClientRect()
-    const infoWidth = Math.round(boxInfoRect.width + 4)
-    const infoHeight = Math.round(boxInfoRect.height)
+    // in space coordinates, so it's the same at any zoom
+    const zoom = this.spaceCounterZoomDecimal()
+    const infoWidth = Math.round(boxInfoRect.width * zoom)
+    const infoHeight = Math.round(boxInfoRect.height * zoom)
     return { infoWidth, infoHeight }
   },
 
@@ -1493,8 +1495,8 @@ export default {
 
   estimatedNewCardConnectorPosition (position) {
     if (!position) { return }
-    const zoom = this.spaceCounterZoomDecimal()
-    const offset = 15 * zoom
+    // card connector buttons are 10px, 2px from the card edges
+    const offset = 7
     return {
       x: position.x + consts.defaultCardWidth - offset,
       y: position.y + offset
@@ -1505,9 +1507,6 @@ export default {
     const isPosition = consts.connectorPositions[itemType]?.includes(position)
     if (item?.isLocked) { return 'top-right' }
     if (!isPosition) { return 'top-right' }
-    if (itemType === 'card' && this.cardHeightIsSingleLine(item)) {
-      return position.replace('bottom-', 'top-')
-    }
     return position
   },
   cardHeightIsSingleLine (card) {
@@ -1517,22 +1516,26 @@ export default {
     return height <= consts.emptyCard().height + threshold
   },
   estimatedItemConnectorPosition (item) {
-    const offset = 15
+    // connector buttons are 10px, 2px from the item edges
+    const offset = 7
     if (item.itemType === 'box' && item.isLocked) {
       item.infoWidth = item.resizeWidth
     }
     const width = item.infoWidth || item.resizeWidth || item.width
-    const rightSide = item.x + width
-    let x = rightSide
-    x = x - offset
-    let y = item.y
-    y = y + offset
+    // positions are '{top|middle|bottom}-{left|middle|right}'
     const connectorPosition = this.connectorPosition(item, item.itemType)
-    if (connectorPosition.endsWith('-left')) {
+    const [vertical, horizontal] = connectorPosition.split('-')
+    let x = item.x + width - offset
+    if (horizontal === 'left') {
       x = item.x + offset
+    } else if (horizontal === 'middle') {
+      x = item.x + (width / 2)
     }
-    if (connectorPosition.startsWith('bottom-')) {
+    let y = item.y + offset
+    if (vertical === 'bottom') {
       y = item.y + item.height - offset
+    } else if (vertical === 'middle') {
+      y = item.y + (item.height / 2)
     }
     const position = {
       x: Math.round(x),
@@ -1543,6 +1546,49 @@ export default {
 
   // Connections 🐙
 
+  connectionPathBetweenCoords (start, end, controlPoint) {
+    if (!start || !end) { return }
+    const delta = {
+      x: parseInt(end.x - start.x),
+      y: parseInt(end.y - start.y)
+    }
+    const curve = controlPoint || consts.defaultConnectionPathCurveControlPoint
+    return `m${start.x},${start.y} ${curve} ${delta.x},${delta.y}`
+  },
+  rebuildConnectionPaths (space) {
+    if (!this.arrayHasItems(space?.connections)) { return space }
+    const itemsById = new Map()
+    const addItems = (items, itemType) => {
+      items?.forEach(item => {
+        if (!item?.id) { return }
+        itemsById.set(item.id, { ...item, itemType })
+      })
+    }
+    addItems(space.cards, 'card')
+    addItems(space.boxes, 'box')
+    addItems(space.lists, 'list')
+    const itemById = (itemId) => {
+      const item = itemsById.get(itemId)
+      if (!item) { return }
+      // connections to cards in collapsed lists connect to the list
+      const list = item.listId && itemsById.get(item.listId)
+      if (list?.isCollapsed) { return list }
+      return item
+    }
+    space.connections.forEach(connection => {
+      if (!connection) { return }
+      const startItem = itemById(connection.startItemId)
+      const endItem = itemById(connection.endItemId)
+      if (!startItem || !endItem) { return }
+      const start = this.estimatedItemConnectorPosition(startItem)
+      const end = this.estimatedItemConnectorPosition(endItem)
+      const path = this.connectionPathBetweenCoords(start, end, connection.controlPoint)
+      if (path) {
+        connection.path = path
+      }
+    })
+    return space
+  },
   connectionElementFromId (connectionId) {
     return document.querySelector(`.connection[data-id="${connectionId}"]`)
   },
