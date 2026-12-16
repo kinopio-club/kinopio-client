@@ -202,7 +202,7 @@ const connectorGlowStyle = computed(() => {
     currentUserIsMultipleSelectedItemColor.value ||
     currentUserIsCreatingConnectionColor.value
   if (!color) { return }
-  return { background: `radial-gradient(circle closest-side, ${color} 50%, transparent 100%)` }
+  return { background: `radial-gradient(circle closest-side, ${color} 30%, transparent 100%)` }
 })
 const connectionColor = (connection) => {
   if (!connection) { return }
