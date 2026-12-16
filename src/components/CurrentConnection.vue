@@ -176,7 +176,7 @@ const updateStartConnectorPosition = (event) => {
       connectorPosition: item.connectorPosition || null,
       areaRect: element.getBoundingClientRect(),
       rect: rectElement.getBoundingClientRect(),
-      canBeBottom: itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+      canBeBottom: itemType === 'card'
     }
   }
   if (!cursorIsOverStartItem(event)) {

@@ -17,7 +17,6 @@ import { useThemeStore } from '@/stores/useThemeStore'
 import { useStickyCard } from '@/composables/useStickyCard.js'
 import { useStoreAction } from '@/composables/useStoreAction.js'
 import { useViewportObserver } from '@/composables/useViewportObserver.js'
-import { useCardConnectorSpacer } from '@/composables/useCardConnectorSpacer.js'
 
 import utils from '@/utils.js'
 import Frames from '@/components/Frames.vue'
@@ -684,37 +683,6 @@ watch(connectorPosition, () => {
 const nameWrapIsVisible = computed(() => {
   if (!isAudioCard.value) { return true }
   return Boolean(isNormalizedNameOrHiddenUrl.value || hasCheckbox.value)
-})
-// the audio controls are at the top, so they're beside top connectors.
-// bottom connectors are beside the name's last line, or the audio time badge when there's no name
-const audioWrapConnectorClass = computed(() => {
-  if (!isAudioCard.value || isLocked.value) { return }
-  const position = connectorPosition.value
-  const isBesideName = position.startsWith('bottom-') && nameWrapIsVisible.value
-  if (isBesideName) { return }
-  if (position.endsWith('-left')) {
-    return 'connector-left'
-  } else {
-    return 'connector-right'
-  }
-})
-const connectorSpacerIsVisible = computed(() => {
-  const position = connectorPosition.value
-  if (isLocked.value || isComment.value || isVisualCard.value) { return }
-  if (audioWrapConnectorClass.value) { return }
-  // the right column is already reserved by the url button
-  if (position.endsWith('-right') && urlButtonIsVisible.value) { return }
-  // the connector isn't next to the name's last line
-  const isBottom = position.startsWith('bottom-')
-  if (isBottom && (previewIsVisible.value || props.card.counterIsVisible)) { return }
-  return true
-})
-const cardContentWrapClasses = computed(() => {
-  const classes = [connectorPositionClass.value]
-  if (connectorSpacerIsVisible.value || audioWrapConnectorClass.value) {
-    classes.push('has-connector-spacer')
-  }
-  return classes
 })
 
 // card buttons
@@ -1664,25 +1632,6 @@ watch([shouldRender, previewIsVisible], ([isRendered, isPreview]) => {
 }, { immediate: true })
 const shouldRenderPreview = computed(() => shouldRender.value || state.previewIsMounted)
 
-// watchers run immediately so references need to be above
-const {
-  connectorSpacerIsAtNameStart,
-  connectorSpacerIsAtNameEnd,
-  connectorSpacerIsOffset,
-  connectorSpacerOffsetStyles
-} = useCardConnectorSpacer({
-  connectorPosition,
-  isVisible: connectorSpacerIsVisible,
-  shouldRender,
-  cardElement,
-  dependencies: [
-    () => props.card.name,
-    () => props.card.resizeWidth,
-    () => props.card.headerFontId,
-    () => props.card.headerFontSize
-  ],
-  onOffsetChange: () => cardStore.updateCardDimensions(props.card.id)
-})
 const updateShouldRenderParent = (value) => {
   state.shouldRenderParent = value
 }
@@ -2027,7 +1976,7 @@ const toggleVideoIsPaused = () => {
     TiltResizeTruncate(v-if="tiltResizeIsVisible" :card="card" :isInList="isInList")
 
     //- Content
-    span.card-content-wrap(:style="cardContentWrapStyles" :class="cardContentWrapClasses")
+    span.card-content-wrap(:style="cardContentWrapStyles")
       //- Comment
       .card-comment(v-if="isComment && shouldRender")
         //- [·]
@@ -2044,17 +1993,9 @@ const toggleVideoIsPaused = () => {
       //- Not Comment
       .card-content(v-if="!isComment" :style="cardContentStyles")
         //- Audio
-        .audio-wrap(v-if="Boolean(state.formats.audio)" :class="audioWrapConnectorClass")
+        .audio-wrap(v-if="Boolean(state.formats.audio)")
           Audio(:visible="Boolean(state.formats.audio)" :url="state.formats.audio" @isPlaying="updateIsPlayingAudio" :selectedColor="selectedColor" :normalizedName="normalizedName")
         .name-wrap(v-if="nameWrapIsVisible && shouldRender" :class="{'has-badge': nameIsBadge}")
-          //- floats on the first name line, under the connector
-          span.connector-spacer(v-if="connectorSpacerIsAtNameStart")
-          //- offset down to the name's last lines, see useCardConnectorSpacer.js
-          template(v-if="connectorSpacerIsOffset")
-            span.connector-spacer-offset.is-left(v-if="connectorPosition === 'bottom-left'" :style="connectorSpacerOffsetStyles.left")
-            span.connector-spacer-offset.is-right(:style="connectorSpacerOffsetStyles.right")
-            span.connector-line-breaker(:style="connectorSpacerOffsetStyles.line")
-            span.connector-spacer.is-offset(:style="connectorSpacerOffsetStyles.line")
           //- video pause
           .button-wrap.play-button-wrap.badge.secondary(
             v-if="state.formats.video && canEditCard"
@@ -2078,11 +2019,6 @@ const toggleVideoIsPaused = () => {
             p.name.name-segments(v-if="isNormalizedNameOrHiddenUrl" :style="nameSegmentsStyles" :class="{'is-checked': isChecked, 'has-checkbox': hasCheckbox}")
               template(v-for="segment in nameSegments")
                 NameSegment(:segment="segment" @showTagDetailsIsVisible="showTagDetailsIsVisible" :parentCardId="card.id" :isStrikeThrough="isChecked" :backgroundColorIsDark="currentBackgroundColorIsDark" :headerFontId="card.headerFontId" :headerFontSize="card.headerFontSize")
-            //- floats on the last name line, under the connector
-            template(v-if="connectorSpacerIsAtNameEnd")
-              //- marks the top of the name's last line, for useCardConnectorSpacer.js
-              span.name-end-marker
-              span.connector-spacer
         //- Vote Counter
         .card-vote-wrap(v-if="props.card.counterIsVisible && shouldRender")
           CardVote(:card="card")
@@ -2310,6 +2246,9 @@ const toggleVideoIsPaused = () => {
       display flex
       margin-left -8px // cancels out margin-right in .card-content or .card-comment
       height 32px
+      // without buttons there's no .card-content padding-right to cancel out
+      &:empty
+        margin-left 0
 
     .loader
       width 14px
@@ -2378,32 +2317,6 @@ const toggleVideoIsPaused = () => {
         h3,
         h4
           display inline
-      // a float placed before the name sits on its first line.
-      // placed after the name it sits on the last line if there's room, otherwise on a new line below it
-      .connector-spacer
-        height 18px // .name line-height
-        width 22px // .connector width - .name-wrap padding-left
-        float left
-        &.is-offset
-          clear left
-      .name-end-marker
-        display inline-block
-        width 0
-        height 18px // .name line-height
-        vertical-align top
-      // zero width floats that push the floats after them down
-      .connector-spacer-offset
-        width 0
-        &.is-left
-          float left
-        &.is-right
-          float right
-      // shortens the name's last line so its end wraps onto the line beside the connector
-      .connector-line-breaker
-        width 30px // .connector width
-        float right
-        clear right
-        margin-right -6px // sits against the card edge, over .card-content padding-right
       .name-badge > .item-checkbox-button
         vertical-align top
         // keeps the larger hit area, but the negative margins keep its line box within the 18px name line-height
@@ -2416,14 +2329,6 @@ const toggleVideoIsPaused = () => {
         margin-right 5px
         margin-bottom -8px
         margin-left -8px
-    .card-content-wrap.connector-top-right,
-    .card-content-wrap.connector-bottom-right
-      .connector-spacer
-        width 30px // .connector width
-        float right
-        margin-right -6px // sits against the card edge, over .card-content padding-right
-        &.is-offset
-          clear right
     // media card names are a badge over the media
     &.media-card
       .name-wrap
@@ -2464,15 +2369,12 @@ const toggleVideoIsPaused = () => {
             margin-right 5px
             margin-bottom 0
             margin-left -3px
-    .connector,
     .url
       padding 8px
       align-self right
       cursor cell
       button
         z-index 1
-    .connector
-      padding-top 9px
 
     // overlays the card so the connector can sit in any corner.
     // .card isn't positioned, so this is positioned to .card-wrap and doesn't scroll with truncated cards
@@ -2484,62 +2386,55 @@ const toggleVideoIsPaused = () => {
       height 100%
       z-index 2
       pointer-events none
+      // the connector sits in the card corner, 2px from each edge, and doesn't affect the card content layout.
+      // the 10px button keeps a 30px hit area from .connector padding,
+      // so translate offsets the hit area by its padding (10px) - the 2px inset, or by its size (30px) - the inset
       .connector
         position absolute
         top 0
         left 0
-        transform translate(0, 0)
+        padding 10px
+        transform translate(-8px, -8px)
         --connector-easing cubic-bezier(0.2, 0.8, 0.2, 1)
         transition left 0.2s var(--connector-easing), top 0.2s var(--connector-easing), transform 0.2s var(--connector-easing)
         @media (prefers-reduced-motion)
           transition none
         &:not(.is-disabled)
           pointer-events auto
-        // inline buttons get line-height space below them, which would offset bottom positions
+        // inline buttons get line-height space below them, which would offset the connector center
         button
           display block
-      // 100% puts the connector outside the card, translate pulls it back in by its own size.
+        .connector-button
+          width 10px
+          height 10px
+          min-width 10px
+          min-height 10px
+        .connector-icon
+          width 7px
+          left -0.5px
+          top -0.5px
+        .connected-colors
+          width 8px
+          height 8px
+          top 11px
+          left 11px
+        .connector-glow
+          top -1px
+          left -1px
       // left/top are used instead of right/bottom so position changes can animate
       &.connector-top-right
         .connector
           left 100%
-          transform translate(-100%, 0)
+          transform translate(-22px, -8px)
       &.connector-bottom-left
         .connector
           top 100%
-          transform translate(0, -100%)
+          transform translate(-8px, -22px)
       &.connector-bottom-right
         .connector
           left 100%
           top 100%
-          transform translate(-100%, -100%)
-    // reserves space for the connector
-    .card-content-wrap
-      &.connector-top-left:not(.has-connector-spacer)
-        .card-content,
-        .card-comment
-          margin-left 22px // .connector width - .name margin-left
-        // without buttons there's no .card-content padding-right to cancel out
-        .card-buttons-wrap:empty
-          margin-left 0
-      // the spacer floats reserve the connector space inside the name instead.
-      // without a negative margin the name keeps its single line width, until the card's max width
-      &.has-connector-spacer
-        .card-buttons-wrap:empty
-          margin-left 0
-      &.connector-top-right:not(.has-connector-spacer),
-      &.connector-bottom-right:not(.has-connector-spacer)
-        .card-buttons-wrap
-          margin-right 30px // .connector width
-          .url-wrap:only-child
-            padding-right 0
-      // the vote counter is the last row, beside bottom connectors
-      &.connector-bottom-left
-        .card-content > .card-vote-wrap
-          margin-left 30px // .connector width
-      &.connector-bottom-right
-        .card-content > .card-vote-wrap
-          margin-right 24px // .connector width - .card-content padding-right
+          transform translate(-22px, -22px)
 
     .url-wrap
       padding 0
@@ -2634,11 +2529,6 @@ const toggleVideoIsPaused = () => {
     .audio-wrap
       margin-top 8px
       margin-left 8px
-      // reserves space for the connector
-      &.connector-left
-        margin-left 30px // .connector width
-      &.connector-right
-        margin-right 24px // .connector width - .card-content padding-right
 
   .lock-button-wrap
     opacity 0

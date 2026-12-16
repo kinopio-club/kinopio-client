@@ -1493,8 +1493,8 @@ export default {
 
   estimatedNewCardConnectorPosition (position) {
     if (!position) { return }
-    const zoom = this.spaceCounterZoomDecimal()
-    const offset = 15 * zoom
+    // card connector buttons are 10px, 2px from the card edges
+    const offset = 7
     return {
       x: position.x + consts.defaultCardWidth - offset,
       y: position.y + offset
@@ -1505,9 +1505,6 @@ export default {
     const isPosition = consts.connectorPositions[itemType]?.includes(position)
     if (item?.isLocked) { return 'top-right' }
     if (!isPosition) { return 'top-right' }
-    if (itemType === 'card' && this.cardHeightIsSingleLine(item)) {
-      return position.replace('bottom-', 'top-')
-    }
     return position
   },
   cardHeightIsSingleLine (card) {
@@ -1517,7 +1514,8 @@ export default {
     return height <= consts.emptyCard().height + threshold
   },
   estimatedItemConnectorPosition (item) {
-    const offset = 15
+    // card connector buttons are 10px, 2px from the card edges
+    const offset = item.itemType === 'card' ? 7 : 15
     if (item.itemType === 'box' && item.isLocked) {
       item.infoWidth = item.resizeWidth
     }
