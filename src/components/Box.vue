@@ -844,6 +844,7 @@ const clearFocus = () => {
 
   .name-wrap
     padding 6px 8px
+    padding-right 14px
     padding-top 4px
     display inline-block
     .markdown
