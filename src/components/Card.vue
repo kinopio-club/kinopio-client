@@ -2214,6 +2214,8 @@ const toggleVideoIsPaused = () => {
       margin-top 0
 
     .card-comment
+      margin-left 8px
+      margin-right 10px
       > .badge
         margin 0
         margin-top 6px
@@ -2243,11 +2245,10 @@ const toggleVideoIsPaused = () => {
       padding-right 6px
       border-radius var(--entity-radius)
       max-width 100%
-    .card-comment
-      margin-right 8px
     .card-buttons-wrap
       display flex
       margin-left -8px // cancels out margin-right in .card-content or .card-comment
+      padding-right 6px
       height 32px
       // without buttons there's no .card-content padding-right to cancel out
       &:empty
