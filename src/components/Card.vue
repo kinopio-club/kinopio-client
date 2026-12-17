@@ -704,15 +704,21 @@ const connectorSpacerIsVisible = computed(() => {
   if (audioWrapConnectorClass.value) { return }
   // the right column is already reserved by the url button
   if (position.endsWith('-right') && urlButtonIsVisible.value) { return }
-  // the connector isn't next to the name's last line
-  const isBottom = position.startsWith('bottom-')
-  if (isBottom && (previewIsVisible.value || props.card.counterIsVisible)) { return }
+  if (connectorIsBelowName.value) { return }
   return true
+})
+// bottom connectors are beside the url preview or vote counter instead of the name's last line
+const connectorIsBelowName = computed(() => {
+  const isBottom = connectorPosition.value.startsWith('bottom-')
+  return isBottom && Boolean(previewIsVisible.value || props.card.counterIsVisible)
 })
 const cardContentWrapClasses = computed(() => {
   const classes = [connectorPositionClass.value]
   if (connectorSpacerIsVisible.value || audioWrapConnectorClass.value) {
     classes.push('has-connector-spacer')
+  }
+  if (connectorIsBelowName.value) {
+    classes.push('connector-is-below-name')
   }
   return classes
 })
@@ -2527,7 +2533,7 @@ const toggleVideoIsPaused = () => {
         .card-buttons-wrap:empty
           margin-left 0
       &.connector-top-right:not(.has-connector-spacer),
-      &.connector-bottom-right:not(.has-connector-spacer)
+      &.connector-bottom-right:not(.has-connector-spacer):not(.connector-is-below-name)
         .card-buttons-wrap
           margin-right 30px // .connector width
           .url-wrap:only-child
