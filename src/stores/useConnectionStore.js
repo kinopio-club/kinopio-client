@@ -56,10 +56,7 @@ export const useConnectionStore = defineStore('connections', {
       const globalStore = useGlobalStore()
       const themeStore = useThemeStore()
       const userId = userStore.id
-      let useLastColor = userStore.shouldUseLastConnectionColor
-      if (globalStore.currentConnectionShiftKeyIsActive) {
-        useLastColor = !useLastColor
-      }
+      const useLastColor = userStore.shouldUseLastConnectionColor
       if (useLastColor && this.getConnectionColors.length) {
         return this.getLastConnectionColor
       } else if (useLastColor) {

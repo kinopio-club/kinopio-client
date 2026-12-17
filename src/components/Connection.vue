@@ -480,6 +480,7 @@ const stopDraggingConnection = () => {
   if (!isDraggingCurrentPath.value) { return }
   globalStore.currentUserIsDraggingConnectionIdPath = ''
   if (!dragUpdates) { return } // cursor didn't move
+  connectionPathElement.value?.blur()
   connectionStore.updateConnections(dragUpdates)
   dragUpdates = undefined
 }

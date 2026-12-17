@@ -654,13 +654,14 @@ const handleMouseLeaveConnector = () => {
   top 0
   left 0
   z-index 2
-  padding 10px
+  padding 8px
   cursor grab
   transition left 0.2s var(--connector-easing), top 0.2s var(--connector-easing), transform 0.2s var(--connector-easing)
   @media (prefers-reduced-motion)
     transition none
   button
     z-index 1
+    cursor grab
   &.is-disabled
     opacity 0.5
     pointer-events none

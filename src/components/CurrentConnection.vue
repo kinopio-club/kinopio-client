@@ -87,14 +87,18 @@ const drawCurrentConnection = (event) => {
     clearCurrentConnection()
     return
   }
-  const end = utils.cursorPositionInSpace(event)
+  let end = utils.cursorPositionInSpace(event)
   let start = utils.connectorCoords(props.startItemId)
   start = utils.cursorPositionInSpace(null, start)
-  const controlPoint = userStore.defaultConnectionControlPoint
-  const path = connectionStore.getConnectionPathBetweenCoords(start, end, controlPoint)
+  let controlPoint = userStore.defaultConnectionControlPoint
   const endItemId = checkCurrentConnectionSuccess(event)
+  // shift-drag to a new card snaps the connection to straight or 45° lines
+  if (shouldSnapConnection(event, endItemId)) {
+    end = snappedEndPosition(start, end)
+    controlPoint = consts.straightLineConnectionPathControlPoint
+  }
+  const path = connectionStore.getConnectionPathBetweenCoords(start, end, controlPoint)
   const color = connectionStore.getNewConnectionColor
-  globalStore.currentConnectionShiftKeyIsActive = event.shiftKey
   state.currentConnectionPath = path
   globalStore.currentConnectionColor = color
   const updates = {
@@ -105,6 +109,36 @@ const drawCurrentConnection = (event) => {
     path
   }
   broadcastStore.update({ updates, action: 'updateRemoteCurrentConnection' })
+}
+
+// snap
+
+const shouldSnapConnection = (event, endItemId) => {
+  if (!event?.shiftKey) { return }
+  if (endItemId) { return }
+  return globalStore.currentConnectionStartItemIds.length === 1
+}
+// end position along the nearest 0°, 45° or 90° line from start
+const snappedEndPosition = (start, end) => {
+  const delta = {
+    x: end.x - start.x,
+    y: end.y - start.y
+  }
+  const snapAngle = Math.PI / 4
+  const angle = Math.round(Math.atan2(delta.y, delta.x) / snapAngle) * snapAngle
+  const direction = {
+    x: Math.round(Math.cos(angle)),
+    y: Math.round(Math.sin(angle))
+  }
+  // distance along the snapped direction, so diagonals stay exactly 45°
+  let distance = Math.max(Math.abs(delta.x), Math.abs(delta.y))
+  if (direction.x && direction.y) {
+    distance = (Math.abs(delta.x) + Math.abs(delta.y)) / 2
+  }
+  return {
+    x: Math.round(start.x + (direction.x * distance)),
+    y: Math.round(start.y + (direction.y * distance))
+  }
 }
 
 // connector position
@@ -260,7 +294,8 @@ const checkCurrentConnectionSuccess = (event) => {
 const addConnections = async (event) => {
   const currentConnectionSuccess = globalStore.currentConnectionSuccess
   const startItemIds = globalStore.currentConnectionStartItemIds
-  let endItemId, estimatedEndItemConnectorPosition
+  let endItemId, estimatedEndItemConnectorPosition, connectorPosition
+  let controlPoint = userStore.defaultConnectionControlPoint
   let position = utils.cursorPositionInSpace(event)
   const shouldPreventCreate = utils.isPositionOutsideOfSpace(position)
   if (shouldPreventCreate) {
@@ -276,16 +311,26 @@ const addConnections = async (event) => {
     const startItem = spaceStore.getSpaceItemById(startItemIds[0])
     const color = startItem.color || startItem.backgroundColor
     endItemId = nanoid()
-    const newCard = { position, id: endItemId, isParentCard: true, backgroundColor: color }
+    estimatedEndItemConnectorPosition = utils.estimatedNewCardConnectorPosition(position)
+    if (shouldSnapConnection(event)) {
+      // the new card's top-left connector is placed at the snapped cursor position,
+      // a left connector position doesn't depend on the card's rendered width
+      const start = utils.estimatedItemConnectorPosition(startItem)
+      const end = snappedEndPosition(start, position)
+      const offset = 15 // same as utils.estimatedItemConnectorPosition
+      position = { x: end.x - offset, y: end.y - offset }
+      connectorPosition = 'top-left'
+      estimatedEndItemConnectorPosition = end
+      controlPoint = consts.straightLineConnectionPathControlPoint
+    }
+    const newCard = { position, id: endItemId, isParentCard: true, backgroundColor: color, connectorPosition }
     cardStore.createCard(newCard)
     globalStore.childCardId = ''
-    estimatedEndItemConnectorPosition = utils.estimatedNewCardConnectorPosition(position)
   }
   // create connections to endItemId
   await nextTick()
   cardStore.updateCardsDimensions(startItemIds)
   startItemIds.forEach(startItemId => {
-    const controlPoint = userStore.defaultConnectionControlPoint
     const path = connectionStore.getConnectionPathBetweenItems({
       startItemId,
       endItemId,
