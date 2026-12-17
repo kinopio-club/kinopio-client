@@ -338,8 +338,9 @@ const pageCursor = computed(() => {
   return undefined
 })
 const isBendingConnection = computed(() => Boolean(globalStore.currentUserIsDraggingConnectionIdPath))
+const isDraggingConnectionLabel = computed(() => Boolean(globalStore.currentUserIsDraggingConnectionIdLabel))
 const isDraggingItem = computed(() => {
-  return isDraggingCard.value || isDraggingBox.value || isDraggingList.value || isDraggingLine.value || isDrawingConnection.value || isBendingConnection.value
+  return isDraggingCard.value || isDraggingBox.value || isDraggingList.value || isDraggingLine.value || isDrawingConnection.value || isBendingConnection.value || isDraggingConnectionLabel.value
 })
 const spaceZoomDecimal = computed(() => globalStore.getSpaceZoomDecimal)
 const isTouching = computed(() => globalStore.getIsTouchMoving)
