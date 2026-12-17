@@ -2468,7 +2468,6 @@ const toggleVideoIsPaused = () => {
     .url
       padding 8px
       align-self right
-      cursor cell
       button
         z-index 1
     .connector

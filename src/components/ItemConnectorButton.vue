@@ -201,7 +201,8 @@ const connectorGlowStyle = computed(() => {
     currentUserIsHoveringOverConnectedItemColor.value ||
     currentUserIsMultipleSelectedItemColor.value ||
     currentUserIsCreatingConnectionColor.value
-  return { background: color }
+  if (!color) { return }
+  return { background: `radial-gradient(circle closest-side, ${color} 30%, transparent 100%)` }
 })
 const connectionColor = (connection) => {
   if (!connection) { return }
@@ -467,7 +468,7 @@ const handleMouseLeaveConnector = () => {
   :class="connectorClasses"
 )
   .locking-circle(v-if="state.isLocking" :style="lockingCircleStyle")
-  .connector-glow(:style="connectorGlowStyle" tabindex="-1")
+  .connector-glow(:style="connectorGlowStyle" :class="{ 'is-glowing': Boolean(connectorGlowStyle) }" tabindex="-1")
   .connected-colors
     template(v-if="props.isConnectingTo || props.isConnectingFrom")
       .color(:style="{ background: currentConnectionColor}")
@@ -494,9 +495,10 @@ const handleMouseLeaveConnector = () => {
   z-index 2
   padding 8px
   align-self right
-  cursor cell
+  cursor grab
   button
     z-index 1
+    cursor grab
   &.is-disabled
     opacity 0.5
     pointer-events none
@@ -543,6 +545,10 @@ const handleMouseLeaveConnector = () => {
     left -1px
     border-radius 100px
     pointer-events none
+    &.is-glowing
+      animation connectorGlowPulse 2.4s ease-in-out infinite alternate
+      @media (prefers-reduced-motion)
+        animation none
   .connector-button
     background-color transparent
     border-radius 100px
@@ -582,4 +588,11 @@ const handleMouseLeaveConnector = () => {
     .color
       width 100%
 
+@keyframes connectorGlowPulse
+  from
+    transform scale(0.9)
+    opacity 0.75
+  to
+    transform scale(1.1)
+    opacity 1
 </style>
