@@ -338,7 +338,7 @@ const pageCursor = computed(() => {
   return undefined
 })
 const isDraggingItem = computed(() => {
-  return isDraggingCard.value || isDraggingBox.value || isDraggingList.value || isDraggingLine.value
+  return isDraggingCard.value || isDraggingBox.value || isDraggingList.value || isDraggingLine.value || isDrawingConnection.value
 })
 const spaceZoomDecimal = computed(() => globalStore.getSpaceZoomDecimal)
 const isTouching = computed(() => globalStore.getIsTouchMoving)
@@ -1355,7 +1355,7 @@ const shouldPrevent = computed(() => {
 .app.is-dragging-item
   &,
   *
-    cursor grab !important
+    cursor grabbing !important
 .is-not-interacting
   *
     pointer-events none !important
