@@ -27,7 +27,9 @@ let animationTimer, isMultiTouch, startCursor, currentCursor
 let dragConnectionIds, dragUpdates
 
 const connectionElement = ref(null)
+const connectionPathWrapElement = ref(null)
 const connectionPathElement = ref(null)
+const connectionPathPaddingElement = ref(null)
 const observerTarget = ref(null)
 
 onMounted(() => {
@@ -340,9 +342,8 @@ const controlPointPosition = ({ x, y }) => {
   return { x, y }
 }
 const updateElementPath = (path) => {
-  const element = connectionPathElement.value
-  if (!element) { return }
-  element.setAttribute('d', path)
+  const elements = [connectionPathPaddingElement.value, connectionPathElement.value]
+  elements.forEach(element => element?.setAttribute('d', path))
 }
 // line jiggling animation
 const animationFrame = () => {
@@ -480,7 +481,7 @@ const stopDraggingConnection = () => {
   if (!isDraggingCurrentPath.value) { return }
   globalStore.currentUserIsDraggingConnectionIdPath = ''
   if (!dragUpdates) { return } // cursor didn't move
-  connectionPathElement.value?.blur()
+  connectionPathWrapElement.value?.blur()
   connectionStore.updateConnections(dragUpdates)
   dragUpdates = undefined
 }
@@ -568,27 +569,11 @@ svg.connection(
   :data-rect-height="normalizedConnectionPathRect.height"
   ref="connectionElement"
 )
-  path.connection-path(
+  g.connection-path-wrap(
     v-if="visible"
-    fill="none"
-    :stroke="props.connection.color"
-    stroke-linecap="round"
-    stroke-width="5"
-    ref="connectionPathElement"
+    ref="connectionPathWrapElement"
     tabindex="0"
     :key="connection.id"
-    :d="connection.path"
-
-    :class="connectionPathClasses"
-    :style="connectionPathStyles"
-
-    :data-start-card="connection.startItemId"
-    :data-end-card="connection.endItemId"
-    :data-id="connection.id"
-    :data-is-hidden-by-comment-filter="isHiddenByCommentFilter"
-    :data-label-is-visible="connection.labelIsVisible"
-    :data-is-visible-in-viewport="state.isVisibleInViewport"
-    :data-d="connection.path"
 
     @mousedown.left="startDraggingConnection"
     @touchstart="startDraggingConnection"
@@ -603,6 +588,35 @@ svg.connection(
     @mouseleave="handleMouseLeave"
   )
     title {{props.connection.name}}
+    path.connection-path-padding(
+      fill="none"
+      stroke="transparent"
+      stroke-linecap="round"
+      stroke-width="11"
+      ref="connectionPathPaddingElement"
+      :class="{ 'is-hidden-by-opacity': isHiddenByCommentFilter }"
+      :d="connection.path"
+      :style="connectionPathStyles"
+    )
+    path.connection-path(
+      fill="none"
+      :stroke="props.connection.color"
+      stroke-linecap="round"
+      stroke-width="5"
+      ref="connectionPathElement"
+      :d="connection.path"
+
+      :class="connectionPathClasses"
+      :style="connectionPathStyles"
+
+      :data-start-card="connection.startItemId"
+      :data-end-card="connection.endItemId"
+      :data-id="connection.id"
+      :data-is-hidden-by-comment-filter="isHiddenByCommentFilter"
+      :data-label-is-visible="connection.labelIsVisible"
+      :data-is-visible-in-viewport="state.isVisibleInViewport"
+      :data-d="connection.path"
+    )
 
   defs(v-if="state.isVisibleInViewport")
     linearGradient(:id="gradientId")
@@ -633,16 +647,20 @@ svg.connection
   overflow visible
   min-width 5px
   min-height 5px
-  path.connection-path
-    pointer-events stroke // 'all' also hit-tests the fill area between a curved path and its chord
+  .connection-path-wrap
     cursor pointer
     touch-action manipulation
     outline none
     &:hover,
-    &.hover,
-    &.active,
     &:focus
-      outline none
+      path.connection-path
+        stroke-width 7
+  path.connection-path-padding // invisible, pads the 5px line by 3px on each side
+    pointer-events stroke
+  path.connection-path
+    pointer-events stroke // 'all' also hit-tests the fill area between a curved path and its chord
+    &.hover,
+    &.active
       stroke-width 7
     &.hide-connection-outline
       outline none
