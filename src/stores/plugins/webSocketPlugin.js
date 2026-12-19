@@ -392,6 +392,9 @@ export default function webSocketPlugin () {
       }
     } else if (name === 'updateSpaceClients') {
       spaceStore.updateSpaceClients()
+    } else if (name === 'userShouldSignOut') {
+      if (data.spaceId) { return } // messages relayed from other clients always have a spaceId
+      userStore.signOut()
     } else if (isAction) {
       const piniaStore = getPiniaStore(store, pinia)
       if (piniaStore) {
