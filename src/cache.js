@@ -11,21 +11,6 @@ const spaceNotCachedErrorMessage = '🚑 space is not cached'
 let showDebugMessages = false
 
 export default {
-  async migrateFromLocalStorage () {
-    const lsKeys = Object.keys(window.localStorage)
-    let idbKeys = await idb.keys()
-    if (idbKeys.length) { return }
-    // port keys
-    for (const lsKey of lsKeys) {
-      let lsValue = window.localStorage[lsKey]
-      if (utils.isStringJSON(lsValue)) {
-        lsValue = JSON.parse(lsValue)
-      }
-      await idb.set(lsKey, lsValue)
-    }
-    idbKeys = await idb.keys()
-    console.info('🥂 migrated from ls to idb', lsKeys, idbKeys)
-  },
   async saveLocal (key, value) {
     try {
       if (showDebugMessages) {
@@ -119,31 +104,36 @@ export default {
     await this.saveLocal('user', user)
   },
 
-  // Prev Space Page Position
+  // Space Prev Page Position
 
-  prunePrevSpacePagePositions (positions) {
-    const maxAge = 30 * 60 * 1000 // 30 minutes
-    const prunedPositions = {}
-    Object.keys(positions).forEach(spaceId => {
-      const position = positions[spaceId]
-      const isStale = Date.now() - position.updatedAt > maxAge
-      if (isStale) { return }
-      prunedPositions[spaceId] = position
-    })
-    return prunedPositions
-  },
-  async prevSpacePagePosition (spaceId) {
+  updateSpacePrevPagePosition (spaceId, position) {
     if (!spaceId) { return }
-    let positions = await this.getLocal('prevSpacePagePosition') || {} // { abc123S: {x,y, updatedAt}, … }
-    positions = this.prunePrevSpacePagePositions(positions)
-    return positions[spaceId]
-  },
-  async updatePrevSpacePagePosition (spaceId, position) {
-    if (!spaceId) { return }
-    let positions = await this.getLocal('prevSpacePagePosition') || {} // { abc123S: {x,y, updatedAt}, … }
-    positions = this.prunePrevSpacePagePositions(positions)
+    const positions = this.spacePrevPagePositions()
     positions[spaceId] = { ...position, updatedAt: Date.now() }
-    await this.saveLocal('prevSpacePagePosition', positions)
+    try {
+      // use ls because it saves synchronously, ios can suspend the page before an idb save finishes
+      window.localStorage.setItem('spacePrevPagePosition', JSON.stringify(positions))
+    } catch (error) {
+      console.warn('🚑 updateSpacePrevPagePosition', error)
+    }
+  },
+  spacePrevPagePositions () {
+    const maxAge = 24 * 60 * 60 * 1000 // 24 hours
+    let positions
+    try {
+      positions = JSON.parse(window.localStorage.getItem('spacePrevPagePosition'))
+    } catch (error) {
+      console.warn('🚑 spacePrevPagePositions', error)
+    }
+    positions = positions || {} // { spaceId-123: { x, y, zoom, offset, pageWidth, pageHeight, updatedAt }, … }
+    const recentPositions = Object.entries(positions).filter(([spaceId, position]) => {
+      return Date.now() - position?.updatedAt < maxAge
+    })
+    return Object.fromEntries(recentPositions)
+  },
+  spacePrevPagePosition (spaceId) {
+    if (!spaceId) { return }
+    return this.spacePrevPagePositions()[spaceId]
   },
 
   // Space

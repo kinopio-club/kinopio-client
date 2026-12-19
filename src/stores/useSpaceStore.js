@@ -483,21 +483,27 @@ export const useSpaceStore = defineStore('space', {
       if (remoteSpace.id !== this.id) { return }
       return utils.normalizeRemoteSpace(remoteSpace)
     },
-    async restorePrevPagePosition (space) {
+    async restoreSpacePrevPagePosition (space) {
       const globalStore = useGlobalStore()
-      const position = await cache.prevSpacePagePosition(space?.id)
-      if (position) {
-        globalStore.pageHeight = position.pageHeight
-        globalStore.pageWidth = position.pageWidth
-        await nextTick()
-        window.scroll({
-          left: position.x,
-          top: position.y,
-          behavior: 'instant'
-        })
-      } else {
+      const prevPosition = cache.spacePrevPagePosition(space.id)
+      // links to an item scroll to the item instead
+      const shouldFocusItem = globalStore.focusOnItemId || globalStore.loadSpaceFocusOnItemId
+      if (!prevPosition || shouldFocusItem || globalStore.isEmbedMode) {
         window.scrollTo(0, 0)
+        return
       }
+      const zoom = prevPosition.zoom || consts.spaceZoom.default
+      globalStore.spaceZoomPercent = Math.min(Math.max(zoom, consts.spaceZoom.min), consts.spaceZoom.max)
+      // wait for page size updates from restoreSpace, otherwise they can shrink the page before it's scrolled
+      await globalStore.updatePageSizes()
+      if (space.id !== this.id) { return }
+      globalStore.pageHeight = Math.max(globalStore.pageHeight, prevPosition.pageHeight)
+      globalStore.pageWidth = Math.max(globalStore.pageWidth, prevPosition.pageWidth)
+      const position = globalStore.clampSpacePositionToOutsideSpace({
+        x: prevPosition.x - prevPosition.offset.x,
+        y: prevPosition.y - prevPosition.offset.y
+      })
+      await globalStore.updateSpacePosition(position)
     },
     restoreSpaceLocal (space) {
       const historyStore = useHistoryStore()
@@ -505,7 +511,7 @@ export const useSpaceStore = defineStore('space', {
       this.restoreSpace(emptySpace)
       historyStore.reset()
       this.restoreSpace(space)
-      this.restorePrevPagePosition(space)
+      this.restoreSpacePrevPagePosition(space)
       console.info('🎑 local space', space)
       return space
     },
@@ -661,7 +667,7 @@ export const useSpaceStore = defineStore('space', {
           return
         }
         globalStore.updatePrevSpaceIdInSession(this.id)
-        globalStore.updatePrevSpacePagePosition(this.id)
+        globalStore.updateSpacePrevPagePosition(this.id)
         globalStore.clearAllInteractingWithAndSelected()
         console.info('🚟 Change space', space)
         globalStore.isLoadingSpace = true

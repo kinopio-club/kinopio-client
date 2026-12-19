@@ -819,14 +819,17 @@ export const useGlobalStore = defineStore('global', {
         this.prevSpaceIdInSession = value
       }
     },
-    async updatePrevSpacePagePosition (spaceId) {
+    updateSpacePrevPagePosition (spaceId) {
+      if (this.isEmbedMode) { return }
       const position = {
         x: window.scrollX,
         y: window.scrollY,
+        zoom: this.spaceZoomPercent,
+        offset: this.spaceZoomOffset,
         pageHeight: this.pageHeight,
         pageWidth: this.pageWidth
       }
-      await cache.updatePrevSpacePagePosition(spaceId, position)
+      cache.updateSpacePrevPagePosition(spaceId, position)
     },
     clearSearch () {
       if (this.searchIsVisible) { return }

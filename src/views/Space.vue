@@ -118,7 +118,7 @@ const init = async () => {
   apiStore.updateDateImage()
   globalStore.updateSessionDate()
   analyticsStore.event('pageview')
-  await cache.migrateFromLocalStorage() // legacy
+  cache.removeLocal('prevSpacePagePosition') // legacy, replaced by spacePrevPagePosition in localStorage
   await spaceStore.initializeSpace()
   // broadcastStore.connect()
   await groupStore.initializeGroups()
