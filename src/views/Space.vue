@@ -132,7 +132,7 @@ onMounted(async () => {
   console.info('🐸 kinopio-server URL', consts.apiHost())
   globalStore.spaceComponentIsMounted = true
   if (utils.isLinux()) {
-    utils.setCssVariable('sans-serif-font', '"Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif')
+    utils.setCssVariable('sans-serif-font', '"Liberation Sans", Arimo, Arial, sans-serif')
   }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', logSystemThemeChange)
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateSystemTheme)
