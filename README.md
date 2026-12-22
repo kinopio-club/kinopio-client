@@ -182,6 +182,7 @@ A [native](https://tauri.app) app wrapper around the website, it lives in `src-t
 | ------------- |-------------|
 | `src-tauri/tauri.conf.json` | App name, identifier, window size, dev and production URLs |
 | `src-tauri/src/lib.rs` | Creates windows and tabs, menu, opens external links in the system browser |
+| `src-tauri/src/updates.rs` | Checks for, downloads, and installs app updates |
 | `src-tauri/src/init.js` | Script injected into the website by the desktop app, handles link clicks and key events |
 | `src-tauri/dev.js` | Used by `npm run desktop` to open the dev app at your tailnet url |
 | `src-tauri/dev-runner.sh` | Used by `npm run desktop` to name the dev app `[DEV] Kinopio` in the dock |
@@ -255,7 +256,7 @@ The same private key at `~/.tauri/kinopio.key` needs to be on every machine that
 3. Upload the app dmg in `src-tauri/target/universal-apple-darwin/release/bundle/dmg`, and the update files in `src-tauri/target/update` to the `kinopio-updates/desktop` bucket
 4. Rename app to `kinopio.dmg` 
 
-The app checks `https://updates.kinopio.club/desktop/latest.json` when it launches, and every 6 hours after that. If the version there is newer than its own, it silently downloads and installs the update, which is used the next time the app is launched.
+The app checks `https://updates.kinopio.club/desktop/latest.json` when it launches, and every 6 hours after that. If the version there is newer than its own, it silently downloads and installs the update, which is used the next time the app is launched. **Check for Updates…** in the app menu does the same check right away, and shows its progress in the window.
 
 ## Icons
 
