@@ -242,6 +242,43 @@ const changeSpaceToChangelog = () => {
   globalStore.addNotification({ message: 'Changelog space opened', type: 'success' })
 }
 
+// desktop app update
+
+const desktopUpdateStatus = computed(() => {
+  if (!globalStore.desktopUpdateStatusIsVisible) { return }
+  return globalStore.desktopUpdateStatus
+})
+const desktopUpdateIsLoading = computed(() => ['checking', 'downloading', 'installing'].includes(desktopUpdateStatus.value?.state))
+const desktopUpdateMessage = computed(() => {
+  const { state, version, percent } = desktopUpdateStatus.value
+  if (state === 'checking') {
+    return 'Checking for app updates'
+  } else if (state === 'latest') {
+    return 'App is up to date'
+  } else if (state === 'downloading') {
+    const progress = Number.isFinite(percent) ? ` ${percent}%` : ''
+    return `Downloading app update (${progress}}`
+  } else if (state === 'installing') {
+    return 'Installing app update'
+  } else if (state === 'ready') {
+    return 'App update is ready, quit and reopen Kinopio to use'
+  } else if (state === 'unavailableInDev') {
+    return 'Dev app can\'t be updated'
+  } else {
+    return '🚑 Could not update Kinopio app, try again later'
+  }
+})
+const desktopUpdateClasses = computed(() => {
+  const state = desktopUpdateStatus.value.state
+  return {
+    success: state === 'latest' || state === 'ready',
+    danger: state === 'error'
+  }
+})
+const hideDesktopUpdateStatus = () => {
+  globalStore.desktopUpdateStatusIsVisible = false
+}
+
 // toggle notifications
 
 const removeNotifyThanks = () => {
@@ -515,6 +552,14 @@ aside.notifications(@click.left="closeAllDialogs")
         button(@click.left="updateChangelogAndRefreshBrowser")
           img.refresh.icon(src="@/assets/refresh.svg")
           span Update
+
+  .persistent-item.info(v-if="desktopUpdateStatus" :class="desktopUpdateClasses")
+    p
+      Loader(:visible="desktopUpdateIsLoading" :isSmall="true")
+      span {{desktopUpdateMessage}}
+    .row
+      button.small-button(@click="hideDesktopUpdateStatus")
+        img.icon.cancel(src="@/assets/add.svg")
 
   .persistent-item.danger(v-if="state.notifyCouldNotSave")
     p Error saving changes locally

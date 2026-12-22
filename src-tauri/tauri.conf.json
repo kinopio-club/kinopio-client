@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Kinopio",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "identifier": "club.kinopio.desktop",
   "build": {
     "frontendDist": "https://kinopio.club",

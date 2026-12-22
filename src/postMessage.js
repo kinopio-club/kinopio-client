@@ -4,9 +4,11 @@ import cache from '@/cache.js'
 import debounce from 'lodash-es/debounce'
 
 const showDebugMessages = false
+const desktopUpdateStatusName = 'desktopUpdateStatus'
 
 if (!consts.isStaticPrerenderingPage) {
   window.addEventListener('message', (event) => {
+    if (event.data?.name === desktopUpdateStatusName) { return }
     console.info('🛫 received postmessage', event)
     const isAddPage = window.location.pathname === '/add'
     if (isAddPage) {
@@ -48,6 +50,15 @@ const self = {
     const name = utils.capitalizeFirstLetter(body.name)
     body.name = `on${name}Feedback`
     debouncedSendHaptics(body)
+  },
+
+  // sent by the desktop app during Check for Updates, see src-tauri/src/updates.rs
+  onDesktopUpdateStatus (callback) {
+    window.addEventListener('message', (event) => {
+      if (event.origin !== window.location.origin) { return }
+      if (event.data?.name !== desktopUpdateStatusName) { return }
+      callback(event.data.value)
+    })
   },
 
   logSend (body) {

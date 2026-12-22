@@ -326,6 +326,8 @@ export const useGlobalStore = defineStore('global', {
     itemSnappingIsReady: false,
     itemSnappingIsWaiting: false,
     notifySpaceOutOfSync: false,
+    desktopUpdateStatus: null, // { state, version, percent } from the desktop app
+    desktopUpdateStatusIsVisible: false,
 
     // notifications with position
     notificationsWithPosition: [],
@@ -1775,6 +1777,14 @@ export const useGlobalStore = defineStore('global', {
     },
     removeNotificationById (id) {
       this.notifications = this.notifications.filter(notification => notification.id !== id)
+    },
+    updateDesktopUpdateStatus (status) {
+      // if it's closed while downloading, it stays closed until the download is done
+      const isStillDownloading = this.desktopUpdateStatus?.state === 'downloading' && status.state === 'downloading'
+      if (!isStillDownloading) {
+        this.desktopUpdateStatusIsVisible = true
+      }
+      this.desktopUpdateStatus = status
     },
     clearAllNotifications () {
       this.notifyConnectionError = false
