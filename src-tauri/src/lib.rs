@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::utils::config::{FrontendDist, WebviewUrl};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, Url, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, LogicalPosition, Manager, Url, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 
@@ -18,14 +18,18 @@ const IN_APP_HOSTS: [&str; 2] = ["checkout.stripe.com", "billing.stripe.com"];
 const MAIN_WINDOW_LABEL: &str = "main";
 const HOME_PATH: &str = "/app";
 const TABBING_IDENTIFIER: &str = "kinopio";
+const NEW_WINDOW_MENU_ID: &str = "new-window";
 const NEW_TAB_MENU_ID: &str = "new-tab";
 const RELOAD_MENU_ID: &str = "reload";
 const BACK_MENU_ID: &str = "back";
 const FORWARD_MENU_ID: &str = "forward";
 const WEB_INSPECTOR_MENU_ID: &str = "web-inspector";
+// new windows are offset from the current one, so that they don't completely cover it
+const NEW_WINDOW_OFFSET: f64 = 28.0;
 const UPDATE_CHECK_INTERVAL: std::time::Duration = std::time::Duration::from_secs(60 * 60 * 6);
 
 static TAB_COUNT: AtomicUsize = AtomicUsize::new(0);
+static WINDOW_COUNT: AtomicUsize = AtomicUsize::new(0);
 // a link that launches the app can arrive before the main window is built
 static LAUNCH_URL: Mutex<Option<Url>> = Mutex::new(None);
 // links that arrive while the main window is loading its first page replace it, instead of opening a tab
@@ -226,18 +230,63 @@ fn focused_window(app: &AppHandle) -> Option<WebviewWindow> {
     .find(|window| window.is_focused().unwrap_or(false))
 }
 
+// the url a window is showing, or home if it's on another site, like stripe checkout
+fn current_app_url(app: &AppHandle, window: &WebviewWindow) -> Url {
+  match window.url() {
+    Ok(url) if is_app_url(&url) => url,
+    _ => home_url(app),
+  }
+}
+
 // new tab with the url of the current tab
 fn open_tab_from_focused_window(app: &AppHandle) {
   let Some(window) = focused_window(app) else {
     return;
   };
-  let mut url = home_url(app);
-  if let Ok(current_url) = window.url() {
-    if is_app_url(&current_url) {
-      url = current_url;
-    }
-  }
+  let url = current_app_url(app, &window);
   open_tab(app, url, window.label().to_string());
+}
+
+fn new_window_position(parent: &WebviewWindow) -> Option<LogicalPosition<f64>> {
+  if parent.is_fullscreen().ok()? || parent.is_maximized().ok()? {
+    return None;
+  }
+  let scale_factor = parent.scale_factor().ok()?;
+  let position = parent.outer_position().ok()?.to_logical::<f64>(scale_factor);
+  Some(LogicalPosition::new(position.x + NEW_WINDOW_OFFSET, position.y + NEW_WINDOW_OFFSET))
+}
+
+// new window with the url of the current window, or home if all windows are closed or minimized
+fn open_window_from_focused_window(app: &AppHandle) {
+  let mut url = home_url(app);
+  let mut position = None;
+  if let Some(parent) = focused_window(app) {
+    url = current_app_url(app, &parent);
+    position = new_window_position(&parent);
+  }
+  let app = app.clone();
+  // windows can't be built from inside an event handler on Windows, so build on another thread
+  std::thread::spawn(move || {
+    let count = WINDOW_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+    let label = format!("window-{}", count);
+    // hidden until it's positioned, so that it doesn't jump
+    let window = match build_window(&app, &label, Some(url), false) {
+      Ok(window) => window,
+      Err(error) => {
+        log::error!("could not open window {}", error);
+        return;
+      }
+    };
+    if let Some(position) = position {
+      if let Err(error) = window.set_position(position) {
+        log::error!("could not position window {}", error);
+      }
+    }
+    if let Err(error) = window.show() {
+      log::error!("could not show window {}", error);
+    }
+    let _ = window.set_focus();
+  });
 }
 
 // kinopio.club links clicked in other apps, which macOS sends here because of universal links.
@@ -299,9 +348,10 @@ fn about_menu_item(app: &AppHandle) -> tauri::Result<PredefinedMenuItem<tauri::W
   PredefinedMenuItem::about(app, None, Some(metadata))
 }
 
-// default menu, plus File → New Tab, and View → Reload, Back, Forward, Web Inspector
+// default menu, plus File → New Window, New Tab, and View → Reload, Back, Forward, Web Inspector
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
   let menu = Menu::default(app)?;
+  let new_window = MenuItem::with_id(app, NEW_WINDOW_MENU_ID, "New Window", true, Some("CmdOrCtrl+N"))?;
   let new_tab = MenuItem::with_id(app, NEW_TAB_MENU_ID, "New Tab", true, Some("CmdOrCtrl+T"))?;
   let reload = MenuItem::with_id(app, RELOAD_MENU_ID, "Reload Page", true, Some("CmdOrCtrl+R"))?;
   let back = MenuItem::with_id(app, BACK_MENU_ID, "Back", true, Some("CmdOrCtrl+["))?;
@@ -329,7 +379,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     };
     let text = submenu.text()?;
     if text == "File" {
-      submenu.insert(&new_tab, 0)?;
+      submenu.insert_items(&[&new_window, &new_tab], 0)?;
     }
     // the default View menu only exists on macOS, where it has Enter Full Screen
     if text == "View" {
@@ -351,6 +401,10 @@ fn eval_in_window(window: &WebviewWindow, script: &str) {
 }
 
 fn handle_menu_event(app: &AppHandle, id: &str) {
+  if id == NEW_WINDOW_MENU_ID {
+    open_window_from_focused_window(app);
+    return;
+  }
   if id == NEW_TAB_MENU_ID {
     open_tab_from_focused_window(app);
     return;
