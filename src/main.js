@@ -24,7 +24,6 @@ export const createApp = ViteSSG(
     app.use(pinia)
 
     if (isClient) {
-      // before views are mounted, because the desktop app sends its status when the page loads
       const globalStore = useGlobalStore()
       postMessage.onDesktopUpdateStatus(status => globalStore.updateDesktopUpdateStatus(status))
       const userStore = useUserStore()
