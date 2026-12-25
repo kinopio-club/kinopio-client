@@ -265,7 +265,7 @@ dialog.about
   .title-controls
     display flex
     .segmented-buttons
-      margin-right 6px
+      margin-right var(--distance-between-buttons)
   .funding-row
     align-items flex-start
     button

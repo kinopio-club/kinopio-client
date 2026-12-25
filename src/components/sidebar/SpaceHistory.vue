@@ -207,5 +207,5 @@ section.space-history
       vertical-align -4px
       margin-right 5px
   .refresh-button
-    margin-right 6px
+    margin-right var(--distance-between-buttons)
 </style>
