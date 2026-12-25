@@ -21,6 +21,7 @@
   --checkbox-entity-radius 3px
   --subsection-padding 5px
   --button-fixed-height 30px
+  --distance-between-buttons 6px
   --sans-serif-font "Helvetica Neue", Helvetica, Arial, sans-serif
   --mono-font Menlo, Monaco, monospace
   --serif-font georgia, serif
@@ -506,7 +507,7 @@ p
 .segmented-buttons + .segmented-buttons,
 .button-wrap + .button-wrap,
 .button-wrap + .segmented-buttons
-  margin-left 6px
+  margin-left var(--distance-between-buttons)
 .segmented-buttons
   > .button-wrap + .button-wrap
     margin-left 0
