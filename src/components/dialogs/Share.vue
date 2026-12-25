@@ -301,7 +301,7 @@ dialog.share
     p + .row
       margin-top 0
     label + label
-      margin-left 6px
+      margin-left var(--distance-between-buttons)
   dialog.privacy-picker,
   dialog.space-users
     top calc(100% - 4px)

@@ -471,7 +471,7 @@ span.space-list-wrap
               .preview-thumbnail-image-wrap(v-if="previewImage(space) && isOnline" :class="{wide: previewImageIsWide, 'full-size': props.previewImageIsFullSize}")
                 img.preview-thumbnail-image(loading="lazy" :src="previewImage(space)")
             //- groups
-            .group-labels(v-if="props.showSpaceGroups")
+            .group-labels(v-if="props.showSpaceGroups && spaceGroups(space).length")
               template(v-for="group in spaceGroups(space)" :key="group.id")
                 GroupLabel(:group="group")
             //- template category
