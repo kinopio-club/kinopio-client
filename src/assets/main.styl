@@ -9,26 +9,32 @@
   --text-link-on-light-background #143997
   --text-link-on-dark-background #788cc9
   --dark-background-tint-on-light-background rgba(0,0,0,0.3)
+  
   --hover-shadow 3px 3px 0 var(--heavy-shadow)
   --active-shadow 5px 5px 0 var(--light-shadow)
   --active-inset-shadow inset 0 2px 3px var(--light-shadow)
   --button-hover-shadow 2px 2px 0 var(--heavy-shadow)
   --button-active-inset-shadow inset 0 1px 2px var(--heavy-shadow)
   --max-z 999999
-  --entity-radius 10px
-  --small-entity-radius calc(var(--entity-radius)-(var(--entity-radius)/6))
+
+  --entity-radius 6px
+  --small-entity-radius var(--entity-radius) // calc(var(--entity-radius)-(var(--entity-radius)/2))
   --small-user-avatar-radius 5px
   --checkbox-entity-radius 3px
   --subsection-padding 5px
+
   --button-fixed-height 30px
   --distance-between-buttons 5px
+  --vertical-distance-between-rows 10px
+  --is-checked-opacity 0.6
+  --focus-padding 20px
+  --small-focus-padding 16px
+
   --sans-serif-font "Helvetica Neue", Helvetica, Arial, sans-serif
   --mono-font Menlo, Monaco, monospace
   --serif-font georgia, serif
   --glyphs-font GoodGlyphs, wingdings
-  --is-checked-opacity 0.6
-  --focus-padding 20px
-  --small-focus-padding 16px
+
   --snap-guide-width 5px
   --snap-guide-ready-duration 0.4s
 
@@ -526,7 +532,7 @@ dialog
   background-color var(--primary-background)
   border 1px solid var(--primary-border)
   box-shadow var(--hover-shadow)
-  border-radius var(--entity-radius)
+  border-radius var(--dialog-radius)
   overscroll-behavior-y contain
   cursor auto
   p,
@@ -572,7 +578,7 @@ dialog
   button + .segmented-buttons
     margin-top 10px
   .row
-    margin-bottom var(--distance-between-buttons)
+    margin-bottom var(--vertical-distance-between-rows)
     display flex
     align-items center
     position relative
@@ -596,11 +602,6 @@ dialog
       user-select text
       &:first-child
         margin-top 0
-  .small-button
-    min-width 22px
-    min-height 20px
-    display flex
-    justify-content center
   section + section
     border-top 1px solid var(--primary-border)
   section.subsection + section,
