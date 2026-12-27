@@ -21,8 +21,9 @@
   --small-entity-radius var(--entity-radius) // calc(var(--entity-radius)-(var(--entity-radius)/2))
   --small-user-avatar-radius 3px
   --checkbox-entity-radius 3px
-  --subsection-padding 5px
+  --dialog-radius 8px
 
+  --subsection-padding 5px
   --button-fixed-height 30px
   --distance-between-buttons 5px
   --vertical-distance-between-rows 10px
@@ -532,7 +533,7 @@ dialog
   background-color var(--primary-background)
   border 1px solid var(--primary-border)
   box-shadow var(--hover-shadow)
-  border-radius 6px
+  border-radius var(--dialog-radius)
   overscroll-behavior-y contain
   cursor auto
   p,
@@ -569,6 +570,8 @@ dialog
     align-items center
   .title-section
     background-color var(--secondary-background)
+    border-top-left-radius var(--dialog-radius)
+    border-top-right-radius var(--dialog-radius)
 
   p + button,
   button + p,
@@ -593,11 +596,11 @@ dialog
     user-select text
   > section
     &:first-child
-      border-top-left-radius calc(var(--entity-radius) - 1px)
-      border-top-right-radius calc(var(--entity-radius) - 1px)
+      border-top-left-radius calc(var(--dialog-radius) - 1px)
+      border-top-right-radius calc(var(--dialog-radius) - 1px)
     &:last-child
-      border-bottom-left-radius calc(var(--entity-radius) - 1px)
-      border-bottom-right-radius calc(var(--entity-radius) - 1px)
+      border-bottom-left-radius calc(var(--dialog-radius) - 1px)
+      border-bottom-right-radius calc(var(--dialog-radius) - 1px)
     p
       user-select text
       &:first-child

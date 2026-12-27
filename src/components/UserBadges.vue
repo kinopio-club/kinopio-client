@@ -47,6 +47,7 @@ const cardsCreatedCount = computed(() => {
 
 <template lang="pug">
 .row.user-badges(v-if="isBadges")
+  span.card-count {{cardsCreatedCount}} Cards
   //- Spectator
   .badge.button-badge.status(v-if="user.isSpectator" @click.stop="toggleDescription('Spectators')" :class="{active: state.name === 'Spectators'}")
     span Spectator
@@ -70,14 +71,17 @@ const cardsCreatedCount = computed(() => {
   span(v-html="state.description")
 
 //- card count
-.row
+//- .row
   //- img.icon.amount(src="@/assets/amount.svg")
-  span {{cardsCreatedCount}} Cards
+
 </template>
 
 <style lang="stylus">
 .user-badges
+  align-items baseline
   flex-wrap wrap
+  .card-count
+    margin-right var(--distance-between-buttons)
   .badge
     margin-top 10px
     span
