@@ -60,9 +60,9 @@ const cardsCreatedCount = computed(() => {
   .badge.button-badge.info.badge-moderator(v-if="user.isModerator" @click.stop="toggleDescription('Moderator')" :class="{active: state.name === 'Moderator'}")
     span Moderator
   //- Ambassador
-  .badge.button-badge.success.badge-ambassador(v-if="user.isAmbassador" @click.stop="toggleDescription('Ambassador')" :class="{active: state.name === 'Ambassador'}")
-    //- img.icon.heart(src="@/assets/heart.svg")
-    span Ambassador
+  //- .badge.button-badge.success.badge-ambassador(v-if="user.isAmbassador" @click.stop="toggleDescription('Ambassador')" :class="{active: state.name === 'Ambassador'}")
+  //-   //- img.icon.heart(src="@/assets/heart.svg")
+  //-   span Ambassador
 
 //- badge description
 .row(v-if="state.description")
@@ -91,6 +91,6 @@ const cardsCreatedCount = computed(() => {
   background var(--badge-upgraded) !important
 .badge-moderator
   background var(--info-background) !important
-.badge-ambassador
-  background var(--secondary-background) !important
+// .badge-ambassador
+//   background var(--secondary-background) !important
 </style>
