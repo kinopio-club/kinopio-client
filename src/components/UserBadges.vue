@@ -66,14 +66,13 @@ const cardsCreatedCount = computed(() => {
 
 //- badge description
 .row(v-if="state.description")
-  section.subsection
-    span(v-html="state.description")
+  //- section.subsection
+  span(v-html="state.description")
 
 //- card count
 .row
-  .badge.secondary
-    img.icon.card(src="@/assets/card.svg")
-    span {{cardsCreatedCount}} Cards Created
+  img.icon.amount(src="@/assets/amount.svg")
+  span {{cardsCreatedCount}} Cards
 </template>
 
 <style lang="stylus">
@@ -91,7 +90,7 @@ const cardsCreatedCount = computed(() => {
 .badge-upgraded
   background var(--badge-upgraded) !important
 .badge-moderator
-  background var(--secondary-background) !important
+  background var(--info-background) !important
 .badge-ambassador
   background var(--secondary-background) !important
 </style>

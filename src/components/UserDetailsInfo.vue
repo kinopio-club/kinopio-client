@@ -114,8 +114,8 @@ const updateUserColor = (newValue) => {
         p(v-if="!websiteUrl") {{user.website}}
         a(:href="websiteUrl" v-if="websiteUrl")
           span {{user.website}}
-      .other-user-info(v-if="props.showUserBadges")
-        UserBadges(:user="user" :isCurrentUser="isCurrentUser")
+      section.subsection(v-if="props.showUserBadges")
+          UserBadges(:user="user" :isCurrentUser="isCurrentUser")
   //- Current User
   template(v-if="isCurrentUser")
     section.current-user
@@ -135,8 +135,9 @@ const updateUserColor = (newValue) => {
         a(:href="websiteUrl" v-if="websiteUrl")
           button.inline-button
             img.icon.visit.arrow-icon(src="@/assets/visit.svg")
-      //- badges
-      UserBadges(:user="user" :isCurrentUser="isCurrentUser")
+      section.subsection
+        //- badges
+        UserBadges(:user="user" :isCurrentUser="isCurrentUser")
 
   ItemDetailsDebug(:item="props.user")
 </template>
@@ -190,11 +191,6 @@ const updateUserColor = (newValue) => {
     .user
       margin-right 6px
 
-  .other-user-info
-    max-height 200px
-    // overflow scroll
-    margin-bottom -8px
-    padding-bottom 8px
   .explore-spaces-section
     max-height 120px
 </style>
