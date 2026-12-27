@@ -18,7 +18,7 @@ const state = reactive({
 })
 
 const isBadges = computed(() => {
-  const badges = ['isSpectator', 'isUpgraded', 'isModerator', 'isDonor', 'isAmbassador']
+  const badges = ['isSpectator', 'isUpgraded', 'isModerator', 'isDonor']
   return badges.find(badge => props.user[badge])
 })
 
@@ -71,7 +71,7 @@ const cardsCreatedCount = computed(() => {
 
 //- card count
 .row
-  img.icon.amount(src="@/assets/amount.svg")
+  //- img.icon.amount(src="@/assets/amount.svg")
   span {{cardsCreatedCount}} Cards
 </template>
 

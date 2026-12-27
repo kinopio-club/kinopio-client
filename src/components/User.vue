@@ -182,7 +182,7 @@ const closeChildDialogs = () => {
 button
   .user
     margin 0
-    margin-right 6px
+    margin-right var(--distance-between-buttons)
     vertical-align middle
     border-radius var(--small-user-avatar-radius)
     .user-avatar

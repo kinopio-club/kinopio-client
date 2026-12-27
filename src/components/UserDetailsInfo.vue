@@ -101,7 +101,7 @@ const updateUserColor = (newValue) => {
 </script>
 
 <template lang="pug">
-.user-details-info(@click.stop="closeDialogs")
+.user-details-info.title-section(@click.stop="closeDialogs")
   //- Other User
   section(v-if="!isCurrentUser")
     .user-info
@@ -114,8 +114,7 @@ const updateUserColor = (newValue) => {
         p(v-if="!websiteUrl") {{user.website}}
         a(:href="websiteUrl" v-if="websiteUrl")
           span {{user.website}}
-      section.subsection(v-if="props.showUserBadges")
-          UserBadges(:user="user" :isCurrentUser="isCurrentUser")
+      UserBadges(v-if="props.showUserBadges" :user="user" :isCurrentUser="isCurrentUser")
   //- Current User
   template(v-if="isCurrentUser")
     section.current-user
@@ -135,9 +134,8 @@ const updateUserColor = (newValue) => {
         a(:href="websiteUrl" v-if="websiteUrl")
           button.inline-button
             img.icon.visit.arrow-icon(src="@/assets/visit.svg")
-      section.subsection
-        //- badges
-        UserBadges(:user="user" :isCurrentUser="isCurrentUser")
+      //- badges
+      UserBadges(:user="user" :isCurrentUser="isCurrentUser")
 
   ItemDetailsDebug(:item="props.user")
 </template>
