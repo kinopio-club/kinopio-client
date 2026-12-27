@@ -78,12 +78,11 @@ const cardsCreatedCount = computed(() => {
 
 <style lang="stylus">
 .user-badges
+  margin-top var(--vertical-distance-between-rows)
   align-items baseline
   flex-wrap wrap
-  .card-count
-    margin-right var(--distance-between-buttons)
+  gap 6px
   .badge
-    margin-top 10px
     span
       color var(--primary)
 .status
