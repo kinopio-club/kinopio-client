@@ -216,7 +216,6 @@ dialog.about.narrow(v-if="visible" :open="visible" @click.left.stop="closeDialog
       .row
         .button-wrap(v-if="!isSecureAppContextIOS")
           button(@click.left.stop="triggerDonateIsVisible")
-            .badge.donate-badge.badge-in-button
             span Donate
     //- .row
     //-   WhoMakesKinopio
@@ -265,7 +264,7 @@ dialog.about
   .title-controls
     display flex
     .segmented-buttons
-      margin-right 6px
+      margin-right var(--distance-between-buttons)
   .funding-row
     align-items flex-start
     button

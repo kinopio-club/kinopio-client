@@ -61,7 +61,7 @@ const closeChildDialogs = () => {
 section.subsection.cards-created-progress(@click="closeChildDialogs")
   .row
     p
-      img.icon.card(src="@/assets/card.svg")
+      img.icon.amount(src="@/assets/amount.svg")
       span {{cardsCreatedCount}}/{{freeCardsCreatedLimit}} free cards created
     .button-wrap
       button.small-button(@click.stop="toggleFreeLimitFAQIsVisible" :class="{active: state.freeLimitFAQIsVisible}")

@@ -353,7 +353,7 @@ dialog.narrow.color-picker(v-if="props.visible" :open="props.visible" ref="dialo
   .segmented-buttons
     margin-top 0
   .luminosity-picker
-    margin-left 6px
+    margin-left var(--distance-between-buttons)
   .full-width-color-badge
     width 100%
     margin 0

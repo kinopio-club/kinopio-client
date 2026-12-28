@@ -24,6 +24,6 @@ button.small-button.item-visibility-button(
 
 <style lang="stylus">
 .item-visibility-button
-  margin-right 5px
+  margin-right var(--distance-between-buttons)
   z-index 1
 </style>

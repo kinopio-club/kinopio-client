@@ -788,6 +788,7 @@ const clearFocus = () => {
   z-index 1
   border-radius 4px
   border-bottom-right-radius var(--entity-radius)
+  border-top-left-radius var(--entity-radius)
   display flex
   align-items center
   width max-content

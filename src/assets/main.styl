@@ -9,25 +9,34 @@
   --text-link-on-light-background #143997
   --text-link-on-dark-background #788cc9
   --dark-background-tint-on-light-background rgba(0,0,0,0.3)
+  
   --hover-shadow 3px 3px 0 var(--heavy-shadow)
   --active-shadow 5px 5px 0 var(--light-shadow)
   --active-inset-shadow inset 0 2px 3px var(--light-shadow)
   --button-hover-shadow 2px 2px 0 var(--heavy-shadow)
   --button-active-inset-shadow inset 0 1px 2px var(--heavy-shadow)
   --max-z 999999
+
   --entity-radius 6px
-  --small-entity-radius 3px
-  --small-user-avatar-radius 5px
+  --small-entity-radius var(--entity-radius) // calc(var(--entity-radius)-(var(--entity-radius)/2))
+  --small-user-avatar-radius 3px
+  --checkbox-entity-radius 3px
+  --dialog-radius 8px
+
   --subsection-padding 5px
   --button-fixed-height 30px
+  --distance-between-buttons 5px
+  --vertical-distance-between-rows 10px
+  --is-checked-opacity 0.6
+  --focus-padding 20px
+  --small-focus-padding 16px
+
   --sans-serif-font "Helvetica Neue", Helvetica, Arial, sans-serif
   --mono-font Menlo, Monaco, monospace
   --serif-font georgia, serif
   --glyphs-font GoodGlyphs, wingdings
-  --is-checked-opacity 0.6
-  --focus-padding 20px
-  --small-focus-padding 16px
-  --snap-guide-width 6px
+
+  --snap-guide-width 5px
   --snap-guide-ready-duration 0.4s
 
 @font-face
@@ -312,6 +321,7 @@ label // used for checkbox buttons
   &.small-button
     height fit-content
     padding 0px 4px
+    border-radius var(--small-entity-radius)
     input[type="checkbox"]
       width 10px
       height 10px
@@ -504,7 +514,7 @@ p
 .segmented-buttons + .segmented-buttons,
 .button-wrap + .button-wrap,
 .button-wrap + .segmented-buttons
-  margin-left 6px
+  margin-left var(--distance-between-buttons)
 .segmented-buttons
   > .button-wrap + .button-wrap
     margin-left 0
@@ -523,7 +533,7 @@ dialog
   background-color var(--primary-background)
   border 1px solid var(--primary-border)
   box-shadow var(--hover-shadow)
-  border-radius var(--entity-radius)
+  border-radius var(--dialog-radius)
   overscroll-behavior-y contain
   cursor auto
   p,
@@ -549,7 +559,7 @@ dialog
   .button-wrap + label,
   .segmented-buttons + .button-wrap,
   .button-wrap + .segmented-buttons
-    margin-left 6px
+    margin-left var(--distance-between-buttons)
   .title-row
     display flex
     justify-content space-between
@@ -560,6 +570,8 @@ dialog
     align-items center
   .title-section
     background-color var(--secondary-background)
+    border-top-left-radius var(--dialog-radius)
+    border-top-right-radius var(--dialog-radius)
 
   p + button,
   button + p,
@@ -569,7 +581,7 @@ dialog
   button + .segmented-buttons
     margin-top 10px
   .row
-    margin-bottom 10px
+    margin-bottom var(--vertical-distance-between-rows)
     display flex
     align-items center
     position relative
@@ -584,11 +596,11 @@ dialog
     user-select text
   > section
     &:first-child
-      border-top-left-radius calc(var(--entity-radius) - 1px)
-      border-top-right-radius calc(var(--entity-radius) - 1px)
+      border-top-left-radius calc(var(--dialog-radius) - 1px)
+      border-top-right-radius calc(var(--dialog-radius) - 1px)
     &:last-child
-      border-bottom-left-radius calc(var(--entity-radius) - 1px)
-      border-bottom-right-radius calc(var(--entity-radius) - 1px)
+      border-bottom-left-radius calc(var(--dialog-radius) - 1px)
+      border-bottom-right-radius calc(var(--dialog-radius) - 1px)
     p
       user-select text
       &:first-child
@@ -864,6 +876,7 @@ li
     border 1px solid var(--primary)
     border-radius var(--small-entity-radius)
     background-color var(--primary-background)
+    border-radius var(--checkbox-entity-radius)
     &:checked
       background-color var(--secondary-active-background)
       background-image url('checkmark.svg')
@@ -1028,13 +1041,6 @@ code
     color var(--primary-on-light-background)
   &.is-background-dark
     color var(--primary-on-dark-background)
-  &.donate-badge
-    background var(--badge-donor) !important
-    height 12px
-    display inline-block
-    min-height auto
-    min-width auto
-    padding 0 6px !important
 
   input
     margin 0

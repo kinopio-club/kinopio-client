@@ -54,12 +54,18 @@ const closeDialogs = () => {
 // user info
 
 const isDevelopment = computed(() => consts.isDevelopment())
-const userColor = computed(() => props.user.color)
-const userIsUpgraded = computed(() => props.user.isUpgraded)
 const isCurrentUser = computed(() => userStore.getUserIsCurrentUser(props.user))
+const user = computed(() => {
+  if (isCurrentUser.value) {
+    return userStore
+  }
+  return props.user
+})
+const userColor = computed(() => user.value.color)
+const userIsUpgraded = computed(() => props.user.isUpgraded)
 const userName = computed({
   get () {
-    return props.user.name
+    return user.value.name
   },
   set (newValue) {
     updateUser({ name: newValue })
@@ -67,7 +73,7 @@ const userName = computed({
 })
 const userDescription = computed({
   get () {
-    return props.user.description
+    return user.value.description
   },
   set (newValue) {
     updateUser({ description: newValue })
@@ -76,7 +82,7 @@ const userDescription = computed({
 })
 const userWebsite = computed({
   get () {
-    return props.user.website
+    return user.value.website
   },
   set (newValue) {
     updateUser({ website: newValue })
@@ -101,7 +107,7 @@ const updateUserColor = (newValue) => {
 </script>
 
 <template lang="pug">
-.user-details-info(@click.stop="closeDialogs")
+.user-details-info.title-section(@click.stop="closeDialogs")
   //- Other User
   section(v-if="!isCurrentUser")
     .user-info
@@ -114,8 +120,7 @@ const updateUserColor = (newValue) => {
         p(v-if="!websiteUrl") {{user.website}}
         a(:href="websiteUrl" v-if="websiteUrl")
           span {{user.website}}
-      .other-user-info(v-if="props.showUserBadges")
-        UserBadges(:user="user" :isCurrentUser="isCurrentUser")
+      UserBadges(v-if="props.showUserBadges" :user="user" :isCurrentUser="isCurrentUser")
   //- Current User
   template(v-if="isCurrentUser")
     section.current-user
@@ -143,10 +148,8 @@ const updateUserColor = (newValue) => {
 
 <style lang="stylus">
 .user-details-info
-  .user-badges
-    margin-top -10px
   .user-details-name
-    margin-left 6px
+    margin-left var(--distance-between-buttons)
   .error-message
     margin-top 10px
   .upgrade
@@ -160,7 +163,7 @@ const updateUserColor = (newValue) => {
     margin-bottom 0
 
   .inline-button
-    margin-left 6px
+    margin-left var(--distance-between-buttons)
     background-color var(--primary-background)
     cursor pointer
     &:hover
@@ -190,11 +193,6 @@ const updateUserColor = (newValue) => {
     .user
       margin-right 6px
 
-  .other-user-info
-    max-height 200px
-    // overflow scroll
-    margin-bottom -8px
-    padding-bottom 8px
   .explore-spaces-section
     max-height 120px
 </style>

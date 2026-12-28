@@ -200,7 +200,6 @@ const removeCollaboratorFromSpace = () => {
       //- donate
       .button-wrap(v-if="userIsUpgraded && !isSecureAppContextIOS")
         button(@click.left.stop="triggerDonateIsVisible")
-          .badge.donate-badge.badge-in-button
           span Donate
   //- leave space
   section(v-if="currentUserIsSpaceCollaborator")

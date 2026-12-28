@@ -144,6 +144,7 @@ dialog.pricing(v-if="visible" :open="visible" @click.left.stop="closeDialogs" re
           UpgradeFAQ(:visible="state.upgradeFAQIsVisible")
     p.badge.success(v-if="studentDiscountIsAvailable") Your account qualifies for a student discount
     DiscountRow
+    CardsCreatedProgress(v-if="!props.parentIsPage")
     table
       tbody
         tr.table-header
@@ -166,7 +167,6 @@ dialog.pricing(v-if="visible" :open="visible" @click.left.stop="closeDialogs" re
                 span ?
     AboutGroups(:visible="state.aboutGroupsIsVisible")
     template(v-if="!props.parentIsPage")
-      CardsCreatedProgress
       //- free cards from space member
       section.subsection(v-if="spaceCreatorIsUpgraded")
         p
@@ -178,6 +178,7 @@ dialog.pricing(v-if="visible" :open="visible" @click.left.stop="closeDialogs" re
 
 <style lang="stylus">
 dialog.pricing
+  overflow auto
   left initial
   right 8px
   max-height calc(100vh - 25px)
