@@ -54,12 +54,18 @@ const closeDialogs = () => {
 // user info
 
 const isDevelopment = computed(() => consts.isDevelopment())
-const userColor = computed(() => props.user.color)
-const userIsUpgraded = computed(() => props.user.isUpgraded)
 const isCurrentUser = computed(() => userStore.getUserIsCurrentUser(props.user))
+const user = computed(() => {
+  if (isCurrentUser.value) {
+    return userStore
+  }
+  return props.user
+})
+const userColor = computed(() => user.value.color)
+const userIsUpgraded = computed(() => props.user.isUpgraded)
 const userName = computed({
   get () {
-    return props.user.name
+    return user.value.name
   },
   set (newValue) {
     updateUser({ name: newValue })
@@ -67,7 +73,7 @@ const userName = computed({
 })
 const userDescription = computed({
   get () {
-    return props.user.description
+    return user.value.description
   },
   set (newValue) {
     updateUser({ description: newValue })
@@ -76,7 +82,7 @@ const userDescription = computed({
 })
 const userWebsite = computed({
   get () {
-    return props.user.website
+    return user.value.website
   },
   set (newValue) {
     updateUser({ website: newValue })
