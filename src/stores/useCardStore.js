@@ -263,16 +263,16 @@ export const useCardStore = defineStore('cards', {
     },
     /**
      * @param {string} cardId
-     * @param {number} [deltaHeight=0]
+     * @param {number} [prevHeight] the card's height before it changed, defaults to its current height
      * @return {Card[]}
      */
-    getVerticallyAlignedCardsBelow (cardId, deltaHeight = 0) {
+    getVerticallyAlignedCardsBelow (cardId, prevHeight) {
       let cards = this.getAllCardsSortedByX
       let parentCard = this.byId[cardId]
       parentCard = {
         y: parentCard.y,
         x: parentCard.x,
-        height: parentCard.height - deltaHeight
+        height: prevHeight ?? parentCard.height
       }
       cards = cards.filter(card => {
         const isAlignedX = card.x === parentCard.x
@@ -287,7 +287,8 @@ export const useCardStore = defineStore('cards', {
         /** @type {Card} */
         const parent = prevAlignedCard || parentCard
         const match = cards.find(card => {
-          const isAlignedY = parent.y + parent.height + consts.spaceBetweenCards === card.y
+          const alignedY = parent.y + parent.height + consts.spaceBetweenCards
+          const isAlignedY = Math.abs(alignedY - card.y) <= 1 // tolerate sub-pixel positions
           return isAlignedY
         })
         if (match) {
@@ -950,7 +951,7 @@ export const useCardStore = defineStore('cards', {
           const prevCardElement = utils.cardElement(prevCard)
           const prevCardRect = prevCardElement.getBoundingClientRect()
           const prevCardHeight = prevCardRect.height || prevCard.height
-          card.y = prevCard.y + (prevCardHeight * zoom) + consts.spaceBetweenCards
+          card.y = prevCard.y + Math.round(prevCardHeight * zoom) + consts.spaceBetweenCards
           prevCard = card
         }
         const rect = utils.cardRectFromId(card.id)
@@ -980,7 +981,8 @@ export const useCardStore = defineStore('cards', {
           continue
         }
         // distributeVertically aligned cards below
-        const alignedCards = this.getVerticallyAlignedCardsBelow(card.id, deltaHeight)
+        // use the prevHeight measured for this update, card.height may have since been changed by a concurrent update
+        const alignedCards = this.getVerticallyAlignedCardsBelow(card.id, update.prevHeight)
         if (!alignedCards.length) { continue }
         alignedCards.unshift(card)
         await this.distributeCardsVertically(alignedCards)
