@@ -22,6 +22,9 @@ const apiStore = useApiStore()
 
 let unsubscribes
 
+const startX = 60
+const startY = 120
+
 onMounted(() => {
   const globalActionUnsubscribe = globalStore.$onAction(
     ({ name, args }) => {
@@ -170,11 +173,10 @@ const createSpace = async (channel) => {
   space.name = channel.title
   const metaCard = {
     id: nanoid(),
-    x: 40,
-    y: 100,
+    x: startX,
+    y: startY,
     z: channel.contents.length + 1,
-    name: trimName(state.channelUrl),
-    frameId: 2
+    name: trimName(state.channelUrl)
   }
   space.cards.push(metaCard)
   channel.contents.forEach(block => {
@@ -237,8 +239,6 @@ const createCard = (block, position) => {
 }
 const cardPositions = ({ currentIndex, lastCard }) => {
   let x, y
-  const startX = 40
-  const startY = 50
   const cardWidth = 235
   const cardHeight = 235
   const cardMargin = 20
