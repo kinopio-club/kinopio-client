@@ -114,7 +114,7 @@ span.user-label-inline-wrap(:title="title")
     vertical-align 1px
     &.should-hide-name
       width 11px
-      vertical-align 4.5px
+      vertical-align 2.5px
   .user-name
     margin-left 6px
     color var(--primary-on-light-background)

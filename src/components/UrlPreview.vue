@@ -7,6 +7,7 @@ import { useUserStore } from '@/stores/useUserStore'
 import { useSpaceStore } from '@/stores/useSpaceStore'
 
 import Loader from '@/components/Loader.vue'
+import UrlPreviewOptions from '@/components/UrlPreviewOptions.vue'
 import utils from '@/utils.js'
 
 import { nanoid } from 'nanoid'
@@ -67,7 +68,6 @@ const description = computed(() => {
 // preview image
 
 const shouldLoadUrlPreviewImage = computed(() => props.card.urlPreviewImage && state.imageCanLoad)
-const previewHasImage = computed(() => Boolean(props.card.urlPreviewImage))
 const updateImageCanLoad = () => {
   state.imageCanLoad = true
 }
@@ -80,70 +80,13 @@ const previewImageHover = (value) => {
 
 // show options
 
-const toggleUrlIsVisible = () => {
-  const value = props.card.urlIsVisible
-  const update = {
-    id: props.card.id,
-    urlIsVisible: !value
-  }
-  cardStore.updateCard(update)
-}
 const toggleMoreOptionsIsVisible = () => {
   const value = !state.moreOptionsIsVisible
   state.moreOptionsIsVisible = value
 }
 const shouldHideInfo = computed(() => props.card.shouldHideUrlPreviewInfo)
 const shouldHideImage = computed(() => props.card.shouldHideUrlPreviewImage)
-const isShowAll = computed(() => {
-  if (isShowNone.value) { return }
-  return !shouldHideImage.value && !shouldHideInfo.value
-})
-const isShowImage = computed(() => {
-  if (isShowNone.value) { return }
-  return shouldHideInfo.value && !shouldHideImage.value
-})
-const isShowInfo = computed(() => {
-  if (isShowNone.value) { return }
-  return shouldHideImage.value && !shouldHideInfo.value
-})
 const isShowNone = computed(() => !props.card.urlPreviewIsVisible)
-const showAll = () => {
-  const update = {
-    id: props.card.id,
-    urlPreviewIsVisible: true,
-    shouldHideUrlPreviewInfo: false,
-    shouldHideUrlPreviewImage: false
-  }
-  cardStore.updateCard(update)
-}
-const showImage = () => {
-  const update = {
-    id: props.card.id,
-    urlPreviewIsVisible: true,
-    shouldHideUrlPreviewInfo: true,
-    shouldHideUrlPreviewImage: false
-  }
-  cardStore.updateCard(update)
-}
-const showInfo = () => {
-  const update = {
-    id: props.card.id,
-    urlPreviewIsVisible: true,
-    shouldHideUrlPreviewInfo: false,
-    shouldHideUrlPreviewImage: true
-  }
-  cardStore.updateCard(update)
-}
-const showNone = async () => {
-  const update = {
-    id: props.card.id,
-    urlPreviewIsVisible: false,
-    shouldHideUrlPreviewInfo: false,
-    shouldHideUrlPreviewImage: false
-  }
-  cardStore.updateCard(update)
-  globalStore.removeUrlPreviewLoadingForCardIds(props.card.id)
-}
 </script>
 
 <template lang="pug">
@@ -153,32 +96,10 @@ const showNone = async () => {
     .preview-content(:style="{background: selectedColor}" :class="{'no-padding': shouldHideInfo && !shouldHideImage, 'is-no-info': !previewHasInfo, 'min-height': state.moreOptionsIsVisible }")
       //- card details buttons
       .content-buttons(v-if="canEditCard")
-        .row
-          //- hide url
-          .button-wrap(v-if="state.moreOptionsIsVisible")
-            button.small-button(@click="toggleUrlIsVisible" :class="{active: props.card.urlIsVisible}")
-              img.icon(src="@/assets/view.svg")
-              span Show URL
+        UrlPreviewOptions(:visible="state.moreOptionsIsVisible" :cards="[card]")
           .button-wrap
             button.small-button(@click.stop="toggleMoreOptionsIsVisible" :class="{active: state.moreOptionsIsVisible}")
               img.icon.down-arrow(src="@/assets/down-arrow.svg")
-        //- all, image, text, none
-        .row(v-if="previewHasInfo && state.moreOptionsIsVisible")
-          .segmented-buttons
-            button(v-if="previewHasImage && previewHasInfo" @click="showAll" :class="{active : isShowAll}")
-              span All
-            button(v-if="previewHasImage" @click="showImage" :class="{active : isShowImage}")
-              span Image
-            button(v-if="previewHasInfo" @click="showInfo" :class="{active : isShowInfo}")
-              span Text
-            button(@click="showNone" :class="{active : isShowNone}")
-              span None
-        .row(v-else-if="!previewHasInfo && state.moreOptionsIsVisible")
-          .segmented-buttons
-            button(@click="showAll" :class="{active : isShowAll}")
-              span All
-            button(@click="showNone" :class="{active : isShowNone}")
-              span None
 
       //- image
       img.hidden(v-if="card.urlPreviewImage" :src="card.urlPreviewImage" @load="updateImageCanLoad")

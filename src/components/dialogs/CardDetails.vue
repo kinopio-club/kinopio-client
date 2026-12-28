@@ -105,6 +105,7 @@ onBeforeUnmount(() => {
 
 const state = reactive({
   lastSelectionStartPosition: 0,
+  nameSelectionBeforeCheckboxToggle: null,
   imagePickerIsVisible: false,
   itemTipsIsVisible: false,
   initialSearch: '',
@@ -815,6 +816,36 @@ const setSelectionRange = (start, end) => {
     nameElement.value.setSelectionRange(start, end)
   }
 }
+
+// checkbox toggle
+
+const saveNameSelectionBeforeCheckboxToggle = () => {
+  const element = nameElement.value
+  const isFocused = element && document.activeElement === element
+  if (!isFocused) {
+    state.nameSelectionBeforeCheckboxToggle = null
+    return
+  }
+  state.nameSelectionBeforeCheckboxToggle = {
+    start: element.selectionStart,
+    end: element.selectionEnd,
+    length: element.value.length
+  }
+}
+const restoreNameSelectionAfterCheckboxToggle = async () => {
+  const selection = state.nameSelectionBeforeCheckboxToggle
+  state.nameSelectionBeforeCheckboxToggle = null
+  if (!selection) { return }
+  await nextTick()
+  const element = nameElement.value
+  if (!element) { return }
+  // the checkbox prefix is added, changed, or removed at the start of the name, so shift the selection by the length change
+  const delta = element.value.length - selection.length
+  const start = Math.max(0, selection.start + delta)
+  const end = Math.max(0, selection.end + delta)
+  utils.focusTextarea(element)
+  element.setSelectionRange(start, end)
+}
 const hidePickers = () => {
   hideTagPicker()
   hideSpacePicker()
@@ -1188,7 +1219,6 @@ const splitCards = (event, isPreview) => {
   addSplitCards(newCards)
 }
 const addSplitCards = async (newCards) => {
-  const spaceBetweenCards = 12
   let prevCard = utils.clone(card.value)
   globalStore.closeAllDialogs()
   cardStore.createCards(newCards)
@@ -1214,7 +1244,7 @@ const addSplitCards = async (newCards) => {
     for (const newCard of newCards) {
       const element = document.querySelector(`.card-wrap [data-card-id="${prevCard.id}"]`)
       const prevCardRect = element.getBoundingClientRect()
-      newCard.y = prevCard.y + (prevCardRect.height * globalStore.getSpaceCounterZoomDecimal) + spaceBetweenCards
+      newCard.y = prevCard.y + (prevCardRect.height * globalStore.getSpaceCounterZoomDecimal) + consts.spaceBetweenCards
       cardStore.updateCard(newCard)
       globalStore.triggerUpdateUrlPreview(newCard.id)
       prevCard = newCard
@@ -1695,7 +1725,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
               img.icon.remove(src="@/assets/remove.svg")
               //- span Remove
           //- [·]
-          ItemDetailsCheckboxButton(:cards="[card]" :isDisabled="!canEditCard")
+          ItemDetailsCheckboxButton(:cards="[card]" :isDisabled="!canEditCard" @pointerdown="saveNameSelectionBeforeCheckboxToggle" @toggled="restoreNameSelectionAfterCheckboxToggle")
           //- Image
           .button-wrap
             button(@click.left.stop="toggleImagePickerIsVisible" :class="{active : state.imagePickerIsVisible}" title="Add or Upload Image")
@@ -1711,7 +1741,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
             span Share
           ShareItem(:visible="state.shareItemIsVisible" :item="card" type="card" :isReadOnly="!canEditCard")
 
-      CardActions(:visible="shouldShowItemActions && canEditCard" :cards="[card]" @closeDialogs="closeDialogs" :class="{ 'last-row': !rowIsBelowItemActions }" :tagsInCard="tagsInCard" :backgroundColorIsFromTheme="true")
+      CardActions(:visible="shouldShowItemActions && canEditCard" :cards="[card]" @closeDialogs="closeDialogs" :class="{ 'last-row': !rowIsBelowItemActions }" :tagsInCard="tagsInCard" :backgroundColorIsFromTheme="true" :parentIsCardDetails="true")
       CardCollaborationInfo(:visible="shouldShowItemActions || isComment || isAtMentions" :createdByUser="createdByUser" :updatedByUser="updatedByUser" :card="card" :parentElement="parentElement" @closeDialogs="closeDialogs" :isComment="isComment")
 
       .row(v-if="nameMetaRowIsVisible && canEditCard")
@@ -1804,7 +1834,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
         button(@click.left="triggerUpgradeUserIsVisible") Upgrade for Unlimited
       template(v-if="state.error.unknownUploadError")
         .badge.danger (シ_ _)シ Something went wrong, Please try again or contact support
-      ItemDetailsDebug(:item="card" :keys="['connectorPosition']")
+      ItemDetailsDebug(:item="card" :keys="['userId']")
     CardDetailsResize
 </template>
 

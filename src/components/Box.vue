@@ -324,7 +324,7 @@ const shrink = () => {
     return
   }
   const rect = utils.boundaryRectFromItems(items)
-  const padding = consts.spaceBetweenCards * 2
+  const padding = consts.boxPadding * 2
   const paddingTop = 25 + padding
   const update = { id: props.box.id }
   update.x = rect.x - padding
@@ -788,6 +788,7 @@ const clearFocus = () => {
   z-index 1
   border-radius 4px
   border-bottom-right-radius var(--entity-radius)
+  border-top-left-radius var(--entity-radius)
   display flex
   align-items center
   width max-content

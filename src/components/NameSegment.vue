@@ -15,8 +15,7 @@ import fonts from '@/data/fonts.js'
 
 import smartquotes from 'smartquotes'
 import dayjs from 'dayjs'
-import microfuzz from '@nozbe/microfuzz'
-const createFuzzySearch = microfuzz.default || microfuzz
+import createFuzzySearch from '@/libs/fuzzySearch.js'
 
 const globalStore = useGlobalStore()
 const userStore = useUserStore()
@@ -105,23 +104,9 @@ const date = (segment) => {
 
 const matchIndexes = (name) => {
   if (!name) { return [] }
-  const nameObject = [{ name }]
-  const fuzzySearch = createFuzzySearch(nameObject, {
-    getText: (item) => [item.name, item.urlPreviewTitle, item.urlPreviewDescription]
-  })
+  const fuzzySearch = createFuzzySearch([name], (item) => [item])
   const results = fuzzySearch(props.search)
-  let matchIndexes = []
-  results.forEach(result => {
-    result.matches = result.matches.filter(match => Boolean(match))
-    result.matches.forEach(match => {
-      match.forEach(matchRange => {
-        // match = [0, 2]
-        const range = utils.generateRange(matchRange[0], matchRange[1]) // [0,1,2]
-        matchIndexes = matchIndexes.concat(range)
-      })
-    })
-  })
-  return matchIndexes || []
+  return results[0]?.nameMatchIndexes || []
 }
 
 // click

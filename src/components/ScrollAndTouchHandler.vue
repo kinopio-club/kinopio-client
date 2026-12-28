@@ -44,6 +44,8 @@ onMounted(() => {
   setTimeout(() => {
     window.addEventListener('scroll', scroll)
   }, 100)
+  document.addEventListener('visibilitychange', updateSpacePrevPagePositionOnHidden)
+  window.addEventListener('pagehide', updateSpacePrevPagePosition)
   window.addEventListener('touchstart', touchStart)
   window.addEventListener('touchmove', touchMove, { passive: false })
   window.addEventListener('touchend', touchEnd)
@@ -55,6 +57,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   utils.enablePinchZoom()
   window.removeEventListener('wheel', handleMouseWheelEvents, { passive: false })
+  document.removeEventListener('visibilitychange', updateSpacePrevPagePositionOnHidden)
+  window.removeEventListener('pagehide', updateSpacePrevPagePosition)
   window.removeEventListener('touchstart', touchStart)
   window.removeEventListener('touchmove', touchMove, { passive: false })
   window.removeEventListener('touchend', touchEnd)
@@ -163,14 +167,23 @@ const resizeItemsWithScroll = (event) => {
 // scroll
 
 const scroll = () => {
-  updatePrevSpacePagePosition()
+  debouncedUpdateSpacePrevPagePosition()
   if (globalStore.userHasScrolled) { return }
   globalStore.userHasScrolled = true
 }
-const updatePrevSpacePagePosition = debounce(() => {
+const updateSpacePrevPagePosition = () => {
+  if (!isSpacePage.value) { return }
   if (globalStore.isLoadingSpace) { return }
-  globalStore.updatePrevSpacePagePosition(spaceStore.id)
-}, 250)
+  globalStore.updateSpacePrevPagePosition(spaceStore.id)
+}
+const debouncedUpdateSpacePrevPagePosition = debounce(updateSpacePrevPagePosition, 250)
+const updateSpacePrevPagePositionOnHidden = () => {
+  if (document.visibilityState !== 'hidden') { return }
+  updateSpacePrevPagePosition()
+}
+watch(() => [globalStore.spaceZoomPercent, globalStore.spaceZoomOffset], () => {
+  debouncedUpdateSpacePrevPagePosition()
+})
 
 // touch start
 

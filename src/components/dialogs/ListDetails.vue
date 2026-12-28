@@ -316,7 +316,7 @@ dialog.narrow.link-details(v-if="visible" :open="visible" :style="styles" @click
         .row
           button.danger(@click="removeListAndCards")
             img.icon(src="@/assets/remove.svg")
-            span Remove List and Cards
+            span Remove with Cards
 
       ListActions(
         :visible="true"

@@ -40,11 +40,6 @@ const toggleShouldUseLastConnectionColor = () => {
       p(v-if="shouldUseLastConnectionColor")
        span New connection color will be from connection last created, edited, or clicked on.
       p(v-else) New connection color will be random.
-      p
-        img.icon.connector-icon(src="@/assets/connector-open.svg")
-        span Shift-Drag to use{{' '}}
-        span(v-if="shouldUseLastConnectionColor") random color
-        span(v-if="!shouldUseLastConnectionColor") last color
 </template>
 
 <style lang="stylus">

@@ -773,15 +773,6 @@ header(v-if="isVisible" :style="state.position" :class="{'fade-out': isFadingOut
 
       .right
         DateAndTimeSettings(:visible="state.dateAndTimeSettingsIsVisible")
-        //- Modal test
-        .button-wrap
-          button(@click.left.stop="globalStore.newBlankModalIsVisible = true")
-            span Modal
-        //- Pricing
-        .button-wrap.pricing-button-wrap(v-if="!isUpgraded")
-          button(@click.left.stop="togglePricingIsVisible" :class="{active: pricingIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")
-            span Pricing
-          Pricing(:visible="pricingIsVisible")
         //- Sign Up or In
         .button-wrap(v-if="!currentUserIsSignedIn && isOnline")
           button(@click.left.stop="toggleSignUpOrInIsVisible" :class="{active: state.signUpOrInIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")
@@ -793,7 +784,6 @@ header(v-if="isVisible" :style="state.position" :class="{'fade-out': isFadingOut
           button(@click.left.stop="toggleUpgradeUserIsVisible" :class="{active: state.upgradeUserIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")
             span Upgrade
           UpgradeUser(:visible="state.upgradeUserIsVisible" @closeDialog="closeAllDialogs")
-
         //- Sidebar
         .button-wrap
           button(@click.left.stop="toggleSidebarIsVisible" :class="{active: state.sidebarIsVisible, 'translucent-button': !shouldIncreaseUIContrast}" title="Sidebar")
@@ -803,6 +793,20 @@ header(v-if="isVisible" :style="state.position" :class="{'fade-out': isFadingOut
             .label-badge(v-if="isSpaceNote")
               img.icon.note(src="@/assets/note.svg")
           Sidebar(:visible="state.sidebarIsVisible")
+
+    //- 3rd row
+    .row(v-if="!isUpgraded")
+      .left
+      .right
+        //- Pricing
+        .button-wrap.pricing-button-wrap
+          button(@click.left.stop="togglePricingIsVisible" :class="{active: pricingIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")
+            span Pricing
+          Pricing(:visible="pricingIsVisible")
+        //- Modal test
+        .button-wrap
+          button(@click.left.stop="globalStore.newBlankModalIsVisible = true")
+            span Modal
 
   Toolbar(:visible="toolbarIsVisible")
   SelectAllBelow
@@ -850,6 +854,10 @@ header
 
   dialog.date-and-time-settings
     left initial
+
+  .pricing-button-wrap
+    dialog.pricing
+      right 8px
 
   nav
     display flex

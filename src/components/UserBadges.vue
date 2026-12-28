@@ -18,7 +18,7 @@ const state = reactive({
 })
 
 const isBadges = computed(() => {
-  const badges = ['isSpectator', 'isUpgraded', 'isModerator', 'isDonor', 'isAmbassador']
+  const badges = ['isSpectator', 'isUpgraded', 'isModerator', 'isDonor']
   return badges.find(badge => props.user[badge])
 })
 
@@ -47,6 +47,7 @@ const cardsCreatedCount = computed(() => {
 
 <template lang="pug">
 .row.user-badges(v-if="isBadges")
+  span.card-count {{cardsCreatedCount}} Cards
   //- Spectator
   .badge.button-badge.status(v-if="user.isSpectator" @click.stop="toggleDescription('Spectators')" :class="{active: state.name === 'Spectators'}")
     span Spectator
@@ -60,27 +61,28 @@ const cardsCreatedCount = computed(() => {
   .badge.button-badge.info.badge-moderator(v-if="user.isModerator" @click.stop="toggleDescription('Moderator')" :class="{active: state.name === 'Moderator'}")
     span Moderator
   //- Ambassador
-  .badge.button-badge.success.badge-ambassador(v-if="user.isAmbassador" @click.stop="toggleDescription('Ambassador')" :class="{active: state.name === 'Ambassador'}")
-    //- img.icon.heart(src="@/assets/heart.svg")
-    span Ambassador
+  //- .badge.button-badge.success.badge-ambassador(v-if="user.isAmbassador" @click.stop="toggleDescription('Ambassador')" :class="{active: state.name === 'Ambassador'}")
+  //-   //- img.icon.heart(src="@/assets/heart.svg")
+  //-   span Ambassador
 
 //- badge description
 .row(v-if="state.description")
-  section.subsection
-    span(v-html="state.description")
+  //- section.subsection
+  span(v-html="state.description")
 
 //- card count
-.row
-  .badge.secondary
-    img.icon.card(src="@/assets/card.svg")
-    span {{cardsCreatedCount}} Cards Created
+//- .row
+  //- img.icon.amount(src="@/assets/amount.svg")
+
 </template>
 
 <style lang="stylus">
 .user-badges
+  margin-top var(--vertical-distance-between)
+  align-items baseline
   flex-wrap wrap
+  gap 6px
   .badge
-    margin-top 10px
     span
       color var(--primary)
 .status
@@ -91,7 +93,7 @@ const cardsCreatedCount = computed(() => {
 .badge-upgraded
   background var(--badge-upgraded) !important
 .badge-moderator
-  background var(--secondary-background) !important
-.badge-ambassador
-  background var(--secondary-background) !important
+  background var(--info-background) !important
+// .badge-ambassador
+//   background var(--secondary-background) !important
 </style>

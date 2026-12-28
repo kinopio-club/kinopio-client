@@ -11,6 +11,7 @@ import { useSpaceStore } from '@/stores/useSpaceStore'
 import { useBroadcastStore } from '@/stores/useBroadcastStore'
 
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 import { nanoid } from 'nanoid'
 
@@ -22,6 +23,8 @@ const listStore = useListStore()
 const userStore = useUserStore()
 const spaceStore = useSpaceStore()
 const broadcastStore = useBroadcastStore()
+
+let startConnectorPosition
 
 let unsubscribes
 
@@ -84,14 +87,18 @@ const drawCurrentConnection = (event) => {
     clearCurrentConnection()
     return
   }
-  const end = utils.cursorPositionInSpace(event)
+  let end = utils.cursorPositionInSpace(event)
   let start = utils.connectorCoords(props.startItemId)
   start = utils.cursorPositionInSpace(null, start)
-  const controlPoint = userStore.defaultConnectionControlPoint
-  const path = connectionStore.getConnectionPathBetweenCoords(start, end, controlPoint)
+  let controlPoint = userStore.defaultConnectionControlPoint
   const endItemId = checkCurrentConnectionSuccess(event)
+  // shift-drag to a new card snaps the connection to straight or 45° lines
+  if (shouldSnapConnection(event, endItemId)) {
+    end = snappedEndPosition(start, end)
+    controlPoint = consts.straightLineConnectionPathControlPoint
+  }
+  const path = connectionStore.getConnectionPathBetweenCoords(start, end, controlPoint)
   const color = connectionStore.getNewConnectionColor
-  globalStore.currentConnectionShiftKeyIsActive = event.shiftKey
   state.currentConnectionPath = path
   globalStore.currentConnectionColor = color
   const updates = {
@@ -102,6 +109,36 @@ const drawCurrentConnection = (event) => {
     path
   }
   broadcastStore.update({ updates, action: 'updateRemoteCurrentConnection' })
+}
+
+// snap
+
+const shouldSnapConnection = (event, endItemId) => {
+  if (!event?.shiftKey) { return }
+  if (endItemId) { return }
+  return globalStore.currentConnectionStartItemIds.length === 1
+}
+// end position along the nearest 0°, 45° or 90° line from start
+const snappedEndPosition = (start, end) => {
+  const delta = {
+    x: end.x - start.x,
+    y: end.y - start.y
+  }
+  const snapAngle = Math.PI / 4
+  const angle = Math.round(Math.atan2(delta.y, delta.x) / snapAngle) * snapAngle
+  const direction = {
+    x: Math.round(Math.cos(angle)),
+    y: Math.round(Math.sin(angle))
+  }
+  // distance along the snapped direction, so diagonals stay exactly 45°
+  let distance = Math.max(Math.abs(delta.x), Math.abs(delta.y))
+  if (direction.x && direction.y) {
+    distance = (Math.abs(delta.x) + Math.abs(delta.y)) / 2
+  }
+  return {
+    x: Math.round(start.x + (direction.x * distance)),
+    y: Math.round(start.y + (direction.y * distance))
+  }
 }
 
 // connector position
@@ -123,37 +160,71 @@ const startItemWithType = () => {
   const list = listStore.getList(id)
   if (list) { return { item: list, itemType: 'list' } }
 }
-const startConnectorItemElement = () => {
+const startItemConnectorElement = () => {
   const start = startItemWithType()
   if (!start || start.item.isLocked) { return }
   const selector = connectorAreaSelectors[start.itemType]
   return document.querySelector(`${selector}[data-${start.itemType}-id="${start.item.id}"]`)
 }
+const isInsideRect = (rect, position) => {
+  if (!rect) { return }
+  const isInsideX = position.x >= rect.left && position.x <= rect.right
+  const isInsideY = position.y >= rect.top && position.y <= rect.bottom
+  return isInsideX && isInsideY
+}
 const cursorIsOverStartItem = (event) => {
   if (!event) { return }
-  const element = startConnectorItemElement()
+  const element = startItemConnectorElement()
   if (!element) { return }
   const position = utils.cursorPositionInViewport(event)
   const elements = document.elementsFromPoint(position.x, position.y)
   const isOverElement = elements.some(elementAtCursor => element.contains(elementAtCursor))
-  if (!isOverElement) { return }
-  return true
+  if (isOverElement) { return true }
+  // moving the connector can change the item size (e.g. card name rewraps),
+  // so also check against the item's area from when the drag started to prevent jitter
+  return isInsideRect(startConnectorPosition?.areaRect, position)
+}
+const updateConnectorPosition = ({ item, itemType, connectorPosition }) => {
+  const isSamePosition = utils.connectorPosition(item, itemType) === utils.connectorPosition({ connectorPosition }, itemType)
+  if (isSamePosition) { return }
+  const update = { id: item.id, connectorPosition }
+  if (itemType === 'card') {
+    cardStore.updateCard(update)
+  } else if (itemType === 'box') {
+    boxStore.updateBox(update)
+  } else {
+    listStore.updateList(update)
+  }
 }
 const updateStartConnectorPosition = (event) => {
   if (!event) { return }
-  const element = startConnectorItemElement()
+  const element = startItemConnectorElement()
   if (!element) { return }
   const { item, itemType } = startItemWithType()
   let rectElement = element
   if (itemType === 'card') {
     rectElement = element.querySelector('.card')
   }
-  const rect = rectElement.getBoundingClientRect()
+  if (startConnectorPosition?.itemId !== item.id) {
+    startConnectorPosition = {
+      itemId: item.id,
+      connectorPosition: item.connectorPosition || null,
+      areaRect: element.getBoundingClientRect(),
+      rect: rectElement.getBoundingClientRect(),
+      canBeBottom: itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+    }
+  }
+  if (!cursorIsOverStartItem(event)) {
+    updateConnectorPosition({ item, itemType, connectorPosition: startConnectorPosition.connectorPosition })
+    return
+  }
+  // use the rect from drag start so connector position changes that resize the item don't move the center
+  const rect = startConnectorPosition.rect
   const position = utils.cursorPositionInViewport(event)
   const centerX = rect.x + (rect.width / 2)
   const centerY = rect.y + (rect.height / 2)
   // get position
-  const canBeBottom = itemType === 'card' && !utils.cardHeightIsSingleLine(item)
+  const canBeBottom = startConnectorPosition.canBeBottom
   let vertical = 'top'
   if (canBeBottom && position.y > centerY) {
     vertical = 'bottom'
@@ -163,16 +234,7 @@ const updateStartConnectorPosition = (event) => {
     horizontal = 'left'
   }
   const connectorPosition = `${vertical}-${horizontal}`
-  // update item
-  if (utils.connectorPosition(item, itemType) === connectorPosition) { return }
-  const update = { id: item.id, connectorPosition }
-  if (itemType === 'card') {
-    cardStore.updateCard(update)
-  } else if (itemType === 'box') {
-    boxStore.updateBox(update)
-  } else {
-    listStore.updateList(update)
-  }
+  updateConnectorPosition({ item, itemType, connectorPosition })
 }
 
 // connect to item
@@ -229,7 +291,8 @@ const checkCurrentConnectionSuccess = (event) => {
 const addConnections = async (event) => {
   const currentConnectionSuccess = globalStore.currentConnectionSuccess
   const startItemIds = globalStore.currentConnectionStartItemIds
-  let endItemId, estimatedEndItemConnectorPosition
+  let endItemId, estimatedEndItemConnectorPosition, connectorPosition
+  let controlPoint = userStore.defaultConnectionControlPoint
   let position = utils.cursorPositionInSpace(event)
   const shouldPreventCreate = utils.isPositionOutsideOfSpace(position)
   if (shouldPreventCreate) {
@@ -245,16 +308,26 @@ const addConnections = async (event) => {
     const startItem = spaceStore.getSpaceItemById(startItemIds[0])
     const color = startItem.color || startItem.backgroundColor
     endItemId = nanoid()
-    const newCard = { position, id: endItemId, isParentCard: true, backgroundColor: color }
+    estimatedEndItemConnectorPosition = utils.estimatedNewCardConnectorPosition(position)
+    if (shouldSnapConnection(event)) {
+      // the new card's top-left connector is placed at the snapped cursor position,
+      // a left connector position doesn't depend on the card's rendered width
+      const start = utils.estimatedItemConnectorPosition(startItem)
+      const end = snappedEndPosition(start, position)
+      const offset = 15 // same as utils.estimatedItemConnectorPosition
+      position = { x: end.x - offset, y: end.y - offset }
+      connectorPosition = 'top-left'
+      estimatedEndItemConnectorPosition = end
+      controlPoint = consts.straightLineConnectionPathControlPoint
+    }
+    const newCard = { position, id: endItemId, isParentCard: true, backgroundColor: color, connectorPosition }
     cardStore.createCard(newCard)
     globalStore.childCardId = ''
-    estimatedEndItemConnectorPosition = utils.estimatedNewCardConnectorPosition(position)
   }
   // create connections to endItemId
   await nextTick()
   cardStore.updateCardsDimensions(startItemIds)
   startItemIds.forEach(startItemId => {
-    const controlPoint = userStore.defaultConnectionControlPoint
     const path = connectionStore.getConnectionPathBetweenItems({
       startItemId,
       endItemId,
@@ -282,6 +355,7 @@ const stopInteractions = (event) => {
   }
   globalStore.updateCurrentUserIsDrawingConnection(false)
   state.currentConnectionPath = undefined
+  startConnectorPosition = undefined
 }
 
 // styles and position

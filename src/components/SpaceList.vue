@@ -312,10 +312,6 @@ const parentDialog = computed(() => {
   return parentDialog
 })
 const updateFilter = async (filter, isClearFilter) => {
-  const parentIsNew = parentDialog.value !== globalStore.spaceListFilterInfo.parentDialog
-  if (parentIsNew) {
-    filter = ''
-  }
   state.filter = filter
   if (!isClearFilter) {
     globalStore.spaceListFilterInfo = {
@@ -417,6 +413,7 @@ span.space-list-wrap
     :parentIsPinned="parentIsPinned"
     :showCreateNewSpaceFromSearch="showCreateNewSpaceFromSearch"
     :isInitialValueFromSpaceListFilterInfo="true"
+    :spaceListParentDialog="parentDialog"
     @updateFilter="updateFilter"
     @updateFilteredItems="updateFilteredSpaces"
     @focusNextItem="focusNextItemFromFilter"
@@ -474,7 +471,7 @@ span.space-list-wrap
               .preview-thumbnail-image-wrap(v-if="previewImage(space) && isOnline" :class="{wide: previewImageIsWide, 'full-size': props.previewImageIsFullSize}")
                 img.preview-thumbnail-image(loading="lazy" :src="previewImage(space)")
             //- groups
-            .group-labels(v-if="props.showSpaceGroups")
+            .group-labels(v-if="props.showSpaceGroups && spaceGroups(space).length")
               template(v-for="group in spaceGroups(space)" :key="group.id")
                 GroupLabel(:group="group")
             //- template category
@@ -484,7 +481,7 @@ span.space-list-wrap
               SpaceTodayBadge(:space="space")
             //- space details
             .name
-              span(v-if="state.filter")
+              span(v-if="state.filter || props.search")
                 NameMatch(:name="space.name" :indexes="space.matchIndexes")
               span(v-else)
                 span {{space.name}}

@@ -10,11 +10,10 @@ import utils from '@/utils.js'
 import timezones from '@/data/timezones.json'
 import ResultsFilter from '@/components/ResultsFilter.vue'
 
-import microfuzz from '@nozbe/microfuzz'
+import createFuzzySearch from '@/libs/fuzzySearch.js'
 import dayjs from 'dayjs'
 import timezone from 'dayjs/plugin/timezone'
 dayjs.extend(timezone)
-const createFuzzySearch = microfuzz.default || microfuzz
 
 const globalStore = useGlobalStore()
 // const cardStore = useCardStore()
@@ -126,7 +125,7 @@ const updateFilteredTimezones = (timezones) => {
 const matchingAliases = (timezone) => {
   const aliases = timezone.aliases || []
   if (!state.filter || !aliases.length) { return [] }
-  const fuzzySearch = createFuzzySearch(aliases)
+  const fuzzySearch = createFuzzySearch(aliases, (alias) => [alias])
   return fuzzySearch(state.filter).map(result => result.item)
 }
 

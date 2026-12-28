@@ -234,11 +234,15 @@ ul.results-list.item-list(v-if="allItems.length" :class="{ 'item-list-border': p
 </template>
 
 <style lang="stylus">
+:root
+  --box-toc-entity-radius 6px
+
 .item-list
   .box-badge
     padding 1px 4px
     overflow hidden
     margin-top -1px
+    border-radius var(--box-toc-entity-radius)
     .box-fill
       top 0
       left 0

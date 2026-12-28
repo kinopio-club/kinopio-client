@@ -22,6 +22,9 @@ const apiStore = useApiStore()
 
 let unsubscribes
 
+const startX = 60
+const startY = 120
+
 onMounted(() => {
   const globalActionUnsubscribe = globalStore.$onAction(
     ({ name, args }) => {
@@ -43,7 +46,7 @@ let arena = {}
 if (consts.isDevelopment()) {
   arena = {
     clientId: '19f13b17093a5f1c9b227426cbb50571c18ffe50855a7e5f98dafb71f10d71f8',
-    redirectUri: 'urn:ietf:wg:oauth:2.0:oob'
+    redirectUri: `${consts.kinopioDomain()}/update-arena-access-token` // must match the arena app and kinopio-server
   }
 } else {
   arena = {
@@ -83,7 +86,14 @@ const arenaAccessToken = computed(() => userStore.arenaAccessToken)
 const isAuthenticatingWithArena = computed(() => globalStore.isAuthenticatingWithArena)
 const authorizeUrl = computed(() => {
   if (isAuthenticatingWithArena.value) { return }
-  return `http://dev.are.na/oauth/authorize?client_id=${arena.clientId}&redirect_uri=${arena.redirectUri}&response_type=code`
+  // https://www.are.na/developers/explore/authentication
+  const params = new URLSearchParams({
+    client_id: arena.clientId,
+    redirect_uri: arena.redirectUri,
+    response_type: 'code',
+    scope: 'read'
+  })
+  return `https://www.are.na/oauth/authorize?${params}`
 })
 
 const forgetArenaAccessToken = () => {
@@ -99,7 +109,8 @@ const importChannel = async () => {
     state.loading = false
     return
   }
-  const channel = await getChannelContents(channelPath)
+  const channel = await getChannel(channelPath)
+  if (!channel) { return }
   await createSpace(channel)
   if (state.error.cardsCreatedIsOverLimit) {
     state.loading = false
@@ -126,20 +137,22 @@ const channelPathFromUrl = () => {
   const index = url.lastIndexOf('/') + 1
   return url.slice(index, url.length)
 }
-const getChannelContents = async (channel) => {
+const fetchArena = async (path) => {
+  const headers = new Headers({ Authorization: `Bearer ${arenaAccessToken.value}` })
+  const response = await fetch(`https://api.are.na/v3/${path}`, { method: 'GET', headers })
+  if (response.status !== 200) {
+    throw { response, status: response.status }
+  }
+  return response.json()
+}
+const getChannel = async (channel) => {
   try {
     const maxBlocks = 100
-    const headers = new Headers({ 'Content-Type': 'application/x-www-form-urlencoded' })
-    headers.append('Authorization', `Bearer ${arenaAccessToken.value}`)
-    const options = {
-      method: 'GET',
-      headers
-    }
-    const response = await fetch(`https://api.are.na/v2/channels/${channel}?per=${maxBlocks}&sort=position&direction=desc`, options)
-    if (response.status !== 200) {
-      throw { response, status: response.status }
-    }
-    return response.json()
+    const [{ title }, { data }] = await Promise.all([
+      fetchArena(`channels/${channel}`),
+      fetchArena(`channels/${channel}/contents?per=${maxBlocks}&sort=position_desc`)
+    ])
+    return { title, contents: data }
   } catch (error) {
     console.error('🚒', error)
     if (error.status === 404) {
@@ -160,11 +173,10 @@ const createSpace = async (channel) => {
   space.name = channel.title
   const metaCard = {
     id: nanoid(),
-    x: 40,
-    y: 100,
+    x: startX,
+    y: startY,
     z: channel.contents.length + 1,
-    name: trimName(state.channelUrl),
-    frameId: 2
+    name: trimName(state.channelUrl)
   }
   space.cards.push(metaCard)
   channel.contents.forEach(block => {
@@ -177,7 +189,7 @@ const createSpace = async (channel) => {
 }
 const importSpace = async (space) => {
   console.info('🌳 importSpace', space)
-  if (userStore.getUserCardsCreatedWillBeOverLimitFromSpace(space)) {
+  if (userStore.getUserCardsCreatedWillBeOverLimitFromNewSpace(space)) {
     state.error.cardsCreatedIsOverLimit = true
     return
   }
@@ -197,27 +209,26 @@ const triggerUpgradeUserIsVisible = () => {
 }
 const createCard = (block, position) => {
   const card = { id: nanoid() }
-  const type = block.class
+  const type = block.type
   const title = block.title
+  const imageUrl = block.image?.src || block.image?.large.src
+  const sourceUrl = block.source?.url
+  const joinName = (items, separator) => items.filter(Boolean).join(separator)
   console.info('**', block, type)
   if (type === 'Link') {
-    let url = block.image.display.url
-    if (!utils.urlIsImage(url)) {
-      url = block.image.original.url
-    }
-    card.name = `${url} ${block.source.url}`
+    card.name = joinName([imageUrl, sourceUrl], ' ')
   } else if (type === 'Text') {
-    card.name = `${title} – ${block.content}`
-  } else if (type === 'Media') {
-    card.name = `${title} – ${block.image.original.url}`
+    card.name = joinName([title, block.content.markdown], ' – ')
+  } else if (type === 'Embed') {
+    card.name = joinName([title, imageUrl || sourceUrl], ' – ')
   } else if (type === 'Attachment') {
     card.name = block.attachment.url
   } else if (type === 'Channel') {
-    card.name = `${title} – https://are.na/${block.owner_slug}/${block.slug}`
+    card.name = `${title} – https://www.are.na/${block.owner.slug}/${block.slug}`
   } else if (type === 'Image') {
-    card.name = block.image.original.url
+    card.name = imageUrl
   } else {
-    card.name = `${title} ${type}`
+    card.name = joinName([title, type], ' ')
   }
   card.name = trimName(card.name)
   const { x, y, z } = cardPositions(position)
@@ -228,8 +239,6 @@ const createCard = (block, position) => {
 }
 const cardPositions = ({ currentIndex, lastCard }) => {
   let x, y
-  const startX = 40
-  const startY = 50
   const cardWidth = 235
   const cardHeight = 235
   const cardMargin = 20

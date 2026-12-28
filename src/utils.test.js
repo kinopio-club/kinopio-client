@@ -260,6 +260,15 @@ describe('urlIsSpace', () => {
     expect(utils.urlIsSpace('https://kinopio.club/blog/some-post')).toBeFalsy()
     expect(utils.urlIsSpace('https://kinopio.club/app')).toBeFalsy()
     expect(utils.urlIsSpace('https://kinopio.club/explore')).toBeFalsy()
+    expect(utils.urlIsSpace('https://kinopio.club/api')).toBeFalsy()
+    expect(utils.urlIsSpace('https://kinopio.club/About')).toBeFalsy()
+    expect(utils.urlIsSpace('https://kinopio.club/about?ref=x')).toBeFalsy()
+    expect(utils.urlIsSpace('https://kinopio.club/about#team')).toBeFalsy()
+  })
+
+  it('passes for spaces whose url starts with a static page name', () => {
+    expect(utils.urlIsSpace('https://kinopio.club/apple-pie-abcdefghijklmnopqrstu')).toBe(true)
+    expect(utils.urlIsSpace('https://kinopio.club/help-wanted-abcdefghijklmnopqrstu')).toBe(true)
   })
 
   it('fails for other domains', () => {

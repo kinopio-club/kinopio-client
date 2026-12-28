@@ -150,7 +150,7 @@ const yIsDistributed = computed(() => {
       const rect = utils.cardElementDimensions({ id: previousItem.id }) || utils.boxElementDimensions({ id: previousItem.id }) || previousItem
       const previousBottomSide = previousItem.y + rect.height
       const yDelta = item.y - previousBottomSide
-      if (!utils.isBetween({ value: Math.abs(yDelta), min: consts.spaceBetweenCards - 1, max: consts.spaceBetweenCards + 1 })) {
+      if (!utils.isSpaceBetweenCards(Math.abs(yDelta), 1)) {
         isDistributed = false
       }
     }
@@ -167,7 +167,7 @@ const xIsDistributed = computed(() => {
       const rect = utils.cardElementDimensions({ id: previousItem.id }) || utils.boxElementDimensions({ id: previousItem.id }) || previousItem
       const previousRightSide = previousItem.x + rect.width
       const xDelta = item.x - previousRightSide
-      if (!utils.isBetween({ value: Math.abs(xDelta), min: consts.spaceBetweenCards - 1, max: consts.spaceBetweenCards + 1 })) {
+      if (!utils.isSpaceBetweenCards(Math.abs(xDelta), 1)) {
         isDistributed = false
       }
     }

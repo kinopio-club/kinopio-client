@@ -1,11 +1,12 @@
+mod updates;
+
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::utils::config::{FrontendDist, WebviewUrl};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, Url, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, LogicalPosition, Manager, Url, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
-use tauri_plugin_updater::UpdaterExt;
 
 const APP_HOSTS: [&str; 1] = ["kinopio.club"];
 // in dev, the app runs at your tailnet url (e.g. your-computer.tailXXXX.ts.net)
@@ -18,14 +19,18 @@ const IN_APP_HOSTS: [&str; 2] = ["checkout.stripe.com", "billing.stripe.com"];
 const MAIN_WINDOW_LABEL: &str = "main";
 const HOME_PATH: &str = "/app";
 const TABBING_IDENTIFIER: &str = "kinopio";
+const NEW_WINDOW_MENU_ID: &str = "new-window";
 const NEW_TAB_MENU_ID: &str = "new-tab";
+const CHECK_FOR_UPDATES_MENU_ID: &str = "check-for-updates";
 const RELOAD_MENU_ID: &str = "reload";
 const BACK_MENU_ID: &str = "back";
 const FORWARD_MENU_ID: &str = "forward";
 const WEB_INSPECTOR_MENU_ID: &str = "web-inspector";
-const UPDATE_CHECK_INTERVAL: std::time::Duration = std::time::Duration::from_secs(60 * 60 * 6);
+// new windows are offset from the current one, so that they don't completely cover it
+const NEW_WINDOW_OFFSET: f64 = 28.0;
 
 static TAB_COUNT: AtomicUsize = AtomicUsize::new(0);
+static WINDOW_COUNT: AtomicUsize = AtomicUsize::new(0);
 // a link that launches the app can arrive before the main window is built
 static LAUNCH_URL: Mutex<Option<Url>> = Mutex::new(None);
 // links that arrive while the main window is loading its first page replace it, instead of opening a tab
@@ -149,6 +154,7 @@ fn build_window(
         if window.label() == MAIN_WINDOW_LABEL {
           IS_MAIN_WINDOW_LOADED.store(true, Ordering::Relaxed);
         }
+        updates::restore_status(&window);
         return;
       }
       // fallback for navigations that init.js can't see, like redirects.
@@ -226,18 +232,63 @@ fn focused_window(app: &AppHandle) -> Option<WebviewWindow> {
     .find(|window| window.is_focused().unwrap_or(false))
 }
 
+// the url a window is showing, or home if it's on another site, like stripe checkout
+fn current_app_url(app: &AppHandle, window: &WebviewWindow) -> Url {
+  match window.url() {
+    Ok(url) if is_app_url(&url) => url,
+    _ => home_url(app),
+  }
+}
+
 // new tab with the url of the current tab
 fn open_tab_from_focused_window(app: &AppHandle) {
   let Some(window) = focused_window(app) else {
     return;
   };
-  let mut url = home_url(app);
-  if let Ok(current_url) = window.url() {
-    if is_app_url(&current_url) {
-      url = current_url;
-    }
-  }
+  let url = current_app_url(app, &window);
   open_tab(app, url, window.label().to_string());
+}
+
+fn new_window_position(parent: &WebviewWindow) -> Option<LogicalPosition<f64>> {
+  if parent.is_fullscreen().ok()? || parent.is_maximized().ok()? {
+    return None;
+  }
+  let scale_factor = parent.scale_factor().ok()?;
+  let position = parent.outer_position().ok()?.to_logical::<f64>(scale_factor);
+  Some(LogicalPosition::new(position.x + NEW_WINDOW_OFFSET, position.y + NEW_WINDOW_OFFSET))
+}
+
+// new window with the url of the current window, or home if all windows are closed or minimized
+fn open_window_from_focused_window(app: &AppHandle) {
+  let mut url = home_url(app);
+  let mut position = None;
+  if let Some(parent) = focused_window(app) {
+    url = current_app_url(app, &parent);
+    position = new_window_position(&parent);
+  }
+  let app = app.clone();
+  // windows can't be built from inside an event handler on Windows, so build on another thread
+  std::thread::spawn(move || {
+    let count = WINDOW_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+    let label = format!("window-{}", count);
+    // hidden until it's positioned, so that it doesn't jump
+    let window = match build_window(&app, &label, Some(url), false) {
+      Ok(window) => window,
+      Err(error) => {
+        log::error!("could not open window {}", error);
+        return;
+      }
+    };
+    if let Some(position) = position {
+      if let Err(error) = window.set_position(position) {
+        log::error!("could not position window {}", error);
+      }
+    }
+    if let Err(error) = window.show() {
+      log::error!("could not show window {}", error);
+    }
+    let _ = window.set_focus();
+  });
 }
 
 // kinopio.club links clicked in other apps, which macOS sends here because of universal links.
@@ -299,9 +350,17 @@ fn about_menu_item(app: &AppHandle) -> tauri::Result<PredefinedMenuItem<tauri::W
   PredefinedMenuItem::about(app, None, Some(metadata))
 }
 
-// default menu, plus File → New Tab, and View → Reload, Back, Forward, Web Inspector
+// default menu, plus Check for Updates, File → New Window, New Tab, and View → Reload, Back, Forward, Web Inspector
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
   let menu = Menu::default(app)?;
+  let check_for_updates = MenuItem::with_id(
+    app,
+    CHECK_FOR_UPDATES_MENU_ID,
+    "Check for Updates…",
+    true,
+    None::<&str>,
+  )?;
+  let new_window = MenuItem::with_id(app, NEW_WINDOW_MENU_ID, "New Window", true, Some("CmdOrCtrl+N"))?;
   let new_tab = MenuItem::with_id(app, NEW_TAB_MENU_ID, "New Tab", true, Some("CmdOrCtrl+T"))?;
   let reload = MenuItem::with_id(app, RELOAD_MENU_ID, "Reload Page", true, Some("CmdOrCtrl+R"))?;
   let back = MenuItem::with_id(app, BACK_MENU_ID, "Back", true, Some("CmdOrCtrl+["))?;
@@ -320,7 +379,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
   #[cfg(target_os = "macos")]
   if let Some(app_menu) = menu.items()?.first().and_then(|item| item.as_submenu()) {
     app_menu.remove_at(0)?;
-    app_menu.insert(&about_menu_item(app)?, 0)?;
+    app_menu.insert_items(&[&about_menu_item(app)?, &check_for_updates], 0)?;
   }
   let mut has_view_menu = false;
   for item in menu.items()? {
@@ -329,7 +388,12 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     };
     let text = submenu.text()?;
     if text == "File" {
-      submenu.insert(&new_tab, 0)?;
+      submenu.insert_items(&[&new_window, &new_tab], 0)?;
+    }
+    // on other platforms there's no app menu, and About is in Help
+    #[cfg(not(target_os = "macos"))]
+    if text == "Help" {
+      submenu.append(&check_for_updates)?;
     }
     // the default View menu only exists on macOS, where it has Enter Full Screen
     if text == "View" {
@@ -351,6 +415,18 @@ fn eval_in_window(window: &WebviewWindow, script: &str) {
 }
 
 fn handle_menu_event(app: &AppHandle, id: &str) {
+  if id == NEW_WINDOW_MENU_ID {
+    open_window_from_focused_window(app);
+    return;
+  }
+  if id == CHECK_FOR_UPDATES_MENU_ID {
+    // progress is shown in the window
+    if app.webview_windows().is_empty() {
+      open_window_from_focused_window(app);
+    }
+    updates::check_from_menu(app);
+    return;
+  }
   if id == NEW_TAB_MENU_ID {
     open_tab_from_focused_window(app);
     return;
@@ -375,46 +451,6 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
   }
 }
 
-// downloads and installs a new version of the app if there is one, returns true if an update was installed
-async fn install_update(app: &AppHandle) -> bool {
-  let updater = match app.updater() {
-    Ok(updater) => updater,
-    Err(error) => {
-      log::error!("could not start updater {}", error);
-      return false;
-    }
-  };
-  let update = match updater.check().await {
-    Ok(Some(update)) => update,
-    Ok(None) => return false,
-    Err(error) => {
-      log::error!("could not check for update {}", error);
-      return false;
-    }
-  };
-  if let Err(error) = update.download_and_install(|_, _| {}, || {}).await {
-    log::error!("could not install update {}", error);
-    return false;
-  }
-  log::info!("installed update {}", update.version);
-  true
-}
-
-// silent updates: checks on launch and every few hours, an installed update is used the next time the app is launched
-fn start_update_checks(app: &AppHandle) {
-  if tauri::is_dev() {
-    return;
-  }
-  let app = app.clone();
-  std::thread::spawn(move || loop {
-    let is_updated = tauri::async_runtime::block_on(install_update(&app));
-    if is_updated {
-      break;
-    }
-    std::thread::sleep(UPDATE_CHECK_INTERVAL);
-  });
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -437,7 +473,7 @@ pub fn run() {
       }
       let launch_url = LAUNCH_URL.lock().unwrap().take();
       build_window(app.handle(), MAIN_WINDOW_LABEL, launch_url, true)?;
-      start_update_checks(app.handle());
+      updates::start_silent_checks(app.handle());
       Ok(())
     })
     .build(tauri::generate_context!())

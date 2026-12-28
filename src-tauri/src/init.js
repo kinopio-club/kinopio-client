@@ -19,16 +19,22 @@
 
   // Browsers on macOS don't send keyup for keys pressed while cmd is held, but the webview does.
   // Without this, cmd-t (new tab) would also trigger the app's 't' keyup shortcut.
+  // The same goes for ctrl-n (new window) and ctrl-t on Windows and Linux, where 'n' would create a new space.
+  const menuKeyCodes = ['KeyN', 'KeyT']
+  const isMenuShortcut = (event) => {
+    return (event.metaKey || event.ctrlKey) && menuKeyCodes.includes(event.code)
+  }
   const metaKeyCodes = new Set()
   window.addEventListener('keydown', (event) => {
-    if (event.metaKey) {
+    if (event.metaKey || isMenuShortcut(event)) {
       metaKeyCodes.add(event.code)
     } else {
       metaKeyCodes.delete(event.code)
     }
   }, true)
   window.addEventListener('keyup', (event) => {
-    if (!metaKeyCodes.has(event.code)) { return }
+    // the keydown is missed if the menu handled it, or if it was sent to the previous window
+    if (!metaKeyCodes.has(event.code) && !isMenuShortcut(event)) { return }
     metaKeyCodes.delete(event.code)
     event.stopImmediatePropagation()
   }, true)

@@ -8,8 +8,7 @@ import Loader from '@/components/Loader.vue'
 import utils from '@/utils.js'
 
 import dayjs from 'dayjs'
-import microfuzz from '@nozbe/microfuzz'
-const createFuzzySearch = microfuzz.default || microfuzz
+import createFuzzySearch from '@/libs/fuzzySearch.js'
 
 const globalStore = useGlobalStore()
 const spaceStore = useSpaceStore()
@@ -75,6 +74,7 @@ const props = defineProps({
   parentIsPinned: Boolean,
   showCreateNewSpaceFromSearch: Boolean,
   isInitialValueFromSpaceListFilterInfo: Boolean,
+  spaceListParentDialog: String,
   searchByAliases: Boolean,
   shouldNotAutofocus: Boolean
 })
@@ -113,6 +113,8 @@ const clearExpiredFilter = () => {
   const time = 60
   const info = globalStore.spaceListFilterInfo
   if (!info.filter) { return }
+  // only restore a filter that was typed in the same dialog
+  if (info.parentDialog !== props.spaceListParentDialog) { return }
   let isExpired = dayjs().diff(info.updatedAt, 'seconds')
   isExpired = isExpired > time
   if (!isExpired) {
@@ -154,33 +156,28 @@ const autoFocus = async () => {
 const updateFilter = (newValue) => {
   state.filter = newValue
   emit('updateFilter', state.filter)
-  const fuzzySearch = createFuzzySearch(props.items, {
-    getText: (item) => {
-      let name = ''
-      if (props.searchByAliases) {
-        name += item.aliases.join(' ')
-      } else {
-        name = item.name
-      }
-      return [name, item.urlPreviewTitle, item.urlPreviewDescription]
-    }
-  })
-  const results = fuzzySearch(state.filter)
+  const results = fuzzySearch.value(state.filter)
   const items = results.map(result => {
-    let matchIndexes = []
-    result.matches = result.matches.filter(match => Boolean(match))
-    result.matches.forEach(match => {
-      match.forEach(matchRange => {
-        // match = [0, 2]
-        const range = utils.generateRange(matchRange[0], matchRange[1]) // [0,1,2]
-        matchIndexes = matchIndexes.concat(range)
-      })
-    })
-    result.item.matchIndexes = matchIndexes
+    result.item.matchIndexes = props.searchByAliases ? [] : result.nameMatchIndexes
     return result.item
   })
   emit('updateFilteredItems', items)
 }
+// long descriptions slow down matching without improving results much
+const maxDescriptionLength = 300
+// built once per items change, instead of on every keystroke
+const fuzzySearch = computed(() => {
+  return createFuzzySearch(props.items || [], (item) => {
+    let name
+    if (props.searchByAliases) {
+      name = item.aliases?.join(' ')
+    } else {
+      name = item.name
+    }
+    const description = item.urlPreviewDescription?.slice(0, maxDescriptionLength)
+    return [name, item.urlPreviewTitle, description]
+  })
+})
 const focusFilterInput = () => {
   const element = filterInputElement.value
   if (!element) { return }
@@ -240,8 +237,8 @@ const selectItem = (event) => {
     ref="filterInputElement"
     @focus="focus"
     @blur="blur"
-    @keydown.down.exact="focusNextItem"
-    @keydown.up.exact="focusPreviousItem"
+    @keydown.down.exact.prevent="focusNextItem"
+    @keydown.up.exact.prevent="focusPreviousItem"
     @keydown.enter.exact.stop="selectItem"
     @keyup.space.prevent
     @keyup.backspace.stop

@@ -7,7 +7,7 @@ import utils from '@/utils.js'
 import cache from '@/cache.js'
 import ResultsFilter from '@/components/ResultsFilter.vue'
 
-import fuzzy from '@/libs/fuzzy.js'
+import createFuzzySearch from '@/libs/fuzzySearch.js'
 
 const apiStore = useApiStore()
 
@@ -99,30 +99,29 @@ const isCurrentFocus = (emoji) => {
 const updateFilter = (newValue) => {
   state.filter = newValue.toLowerCase()
 }
+// built once per emoji list, instead of on every keystroke
+const emojiFuzzySearch = computed(() => {
+  const items = []
+  state.emojis.forEach(category => {
+    category.emojis.forEach(emoji => items.push({ category, emoji }))
+  })
+  return createFuzzySearch(items, (item) => [item.emoji.name])
+})
 const updateFilteredEmojis = () => {
   if (!state.filter) {
     state.filteredEmojis = state.emojis
   } else {
-    // fuzzy
-    let emojis = utils.clone(state.emojis)
-    emojis = emojis.map(category => {
-      let filteredCategoryEmojis = fuzzy.filter(
-        state.filter,
-        category.emojis,
-        {
-          extract: (emoji) => {
-            return emoji.name
-          }
-        }
-      )
-      filteredCategoryEmojis = filteredCategoryEmojis.map(item => item.original)
-      category.emojis = filteredCategoryEmojis
-      return category
+    // group matches by category, best matches first within each category
+    const results = emojiFuzzySearch.value(state.filter)
+    const emojisByCategory = new Map()
+    results.forEach(({ item }) => {
+      const categoryEmojis = emojisByCategory.get(item.category) || []
+      categoryEmojis.push(item.emoji)
+      emojisByCategory.set(item.category, categoryEmojis)
     })
-    // remove empty
-    emojis = emojis.filter(category => category.emojis.length)
-    // update
-    state.filteredEmojis = emojis
+    state.filteredEmojis = state.emojis
+      .filter(category => emojisByCategory.has(category))
+      .map(category => ({ ...category, emojis: emojisByCategory.get(category) }))
   }
 }
 watch(() => state.filter, (value, prevValue) => {

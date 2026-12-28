@@ -26,6 +26,9 @@ const isPresentationMode = computed(() => globalStore.isPresentationMode)
 
 // both
 
+const editableCardIds = (cardIds) => {
+  return cardIds.filter(id => userStore.getUserCanEditCard(cardStore.getCard(id)))
+}
 const start = (event, action) => {
   if (utils.isMultiTouch(event)) { return }
   globalStore.closeAllDialogs()
@@ -34,7 +37,7 @@ const start = (event, action) => {
   let cardIds = [props.card.id]
   const multipleCardsSelectedIds = globalStore.multipleCardsSelectedIds
   if (multipleCardsSelectedIds.includes(props.card.id)) {
-    cardIds = multipleCardsSelectedIds
+    cardIds = editableCardIds(multipleCardsSelectedIds)
   } else {
     globalStore.clearMultipleSelected()
   }
@@ -62,7 +65,7 @@ const startResizing = (cardIds, updates, dimension) => {
 const remove = (action) => {
   let cardIds = [props.card.id]
   if (globalStore.multipleCardsSelectedIds.length) {
-    cardIds = globalStore.multipleCardsSelectedIds
+    cardIds = editableCardIds(globalStore.multipleCardsSelectedIds)
   }
   if (action === 'resizeWidth') {
     const shouldRemoveResizeWidth = true

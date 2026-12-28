@@ -16,6 +16,7 @@ import ColorPicker from '@/components/dialogs/ColorPicker.vue'
 import FontPicker from '@/components/dialogs/FontPicker.vue'
 import FramePicker from '@/components/dialogs/FramePicker.vue'
 import AtMentionPicker from '@/components/dialogs/AtMentionPicker.vue'
+import UrlPreviewOptions from '@/components/UrlPreviewOptions.vue'
 import utils from '@/utils.js'
 import consts from '@/consts.js'
 
@@ -63,6 +64,7 @@ const props = defineProps({
   tagsInCard: Array,
   backgroundColor: String,
   backgroundColorIsFromTheme: Boolean,
+  parentIsCardDetails: Boolean,
   cards: {
     type: Array,
     default () { return [] }
@@ -75,6 +77,7 @@ const state = reactive({
   fontPickerIsVisible: false,
   framePickerIsVisible: false,
   atMentionPickerIsVisible: false,
+  urlPreviewOptionsIsVisible: false,
   defaultColor: '#e3e3e3'
 })
 
@@ -112,6 +115,23 @@ const closeDialogs = (shouldPreventEmit) => {
   globalStore.userDetailsIsVisible = false
   if (shouldPreventEmit === true) { return }
   emit('closeDialogs')
+}
+
+// url preview
+
+// same logic as cardUrlPreviewIsVisible in CardDetails, minus urlPreviewIsVisible so hidden previews can be shown again
+const cardsWithUrlPreview = computed(() => {
+  return props.cards.filter(card => {
+    if (!card.urlPreviewUrl) { return }
+    const isErrorUrl = card.urlPreviewErrorUrl && card.urlPreviewUrl === card.urlPreviewErrorUrl
+    if (isErrorUrl) { return }
+    const name = utils.removeMarkdownCodeblocksFromString(card.name) || ''
+    const urls = utils.urlsFromString(name) || []
+    return urls.some(url => url?.includes(card.urlPreviewUrl))
+  })
+})
+const toggleUrlPreviewOptionsIsVisible = () => {
+  state.urlPreviewOptionsIsVisible = !state.urlPreviewOptionsIsVisible
 }
 
 // items (cards only)
@@ -471,6 +491,13 @@ section.subsection.style-actions(
     .button-wrap
       button(:class="{active: countersIsVisible}" :disabled="!canEditSpace" @click="toggleCounterIsVisible" title="Counter")
         span Vote
+    //- Url Preview
+    template(v-if="!props.parentIsCardDetails && cardsWithUrlPreview.length")
+      .button-wrap
+        button.small-button.toggle-url-preview-options(:disabled="!canEditAll" @click.stop="toggleUrlPreviewOptionsIsVisible" :class="{active: state.urlPreviewOptionsIsVisible}")
+          img.icon.down-arrow(src="@/assets/down-arrow.svg")
+          span URL
+        UrlPreviewOptions(v-if="state.urlPreviewOptionsIsVisible" :visible="state.urlPreviewOptionsIsVisible" :cards="cardsWithUrlPreview" :isAlignedLeft="true")
 </template>
 
 <style lang="stylus" scoped>
@@ -497,6 +524,10 @@ section.subsection.style-actions(
     margin-bottom var(--subsection-padding)
   .segmented-buttons
     display inline-flex
+  .url-preview-options
+    .icon.down-arrow
+      padding-right 3px
+      vertical-align 2px
   .header-buttons-wrap
     margin 0
     &.header-is-active
@@ -518,4 +549,9 @@ section.subsection.style-actions(
     span
       font-size 15px
       vertical-align initial
+  .toggle-url-preview-options
+    img.icon.down-arrow
+      vertical-align 2px
+  .url-preview-options
+    margin-top 6px
 </style>

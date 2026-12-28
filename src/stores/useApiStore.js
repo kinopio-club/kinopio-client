@@ -55,7 +55,7 @@ const mergeOperationBody = (prev, next) => {
 
 // try to to merge new item into matching prev one
 const addItemToQueue = (queue, newItem) => {
-  const shouldNotMergeOperations = ['createList', 'createCard', 'createBox', 'createConnection', 'createDrawingStroke', 'removeDrawingStroke', 'createUserNotification']
+  const shouldNotMergeOperations = ['createList', 'createCard', 'createBox', 'createConnection', 'createDrawingStroke', 'removeDrawingStroke', 'createUserNotification', 'updateFavoriteUser', 'updateFavoriteColor', 'updateFavoriteSpace']
   let isPrevItem
   const newQueue = queue.map(prevItem => {
     const isOperationName = prevItem.name === newItem.name
@@ -420,10 +420,14 @@ export const useApiStore = defineStore('api', {
       const userStore = useUserStore()
       const spaceStore = useSpaceStore()
       const globalStore = useGlobalStore()
-      if (!allowNonMember && !userStore.getUserCanEditSpace) { return }
+      const userOperations = ['updateUser', 'updateFavoriteUser', 'updateFavoriteColor', 'updateFavoriteSpace']
+      const isUserOperation = userOperations.includes(name)
+      if (!isUserOperation && !allowNonMember && !userStore.getUserCanEditSpace) { return }
       body = utils.clone(body)
       body.operationId = nanoid()
-      body.spaceId = spaceId || spaceStore.id
+      if (!isUserOperation) {
+        body.spaceId = spaceId || spaceStore.id
+      }
       body.userId = userStore.id
       body.clientCreatedAt = new Date()
       const isSignedIn = userStore.getUserIsSignedIn

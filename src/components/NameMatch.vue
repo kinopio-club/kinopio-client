@@ -14,15 +14,10 @@ export default {
   computed: {
     nameSegments () {
       // indexes [0, 1, 4] = highlight characters at 0, 1, and 4
-      let segments = this.name.split('')
-      segments = segments.map((character, index) => {
-        let isMatch
-        if (this.indexes.includes(index)) {
-          isMatch = true
-        }
-        return { character, isMatch }
+      const indexes = new Set(this.indexes || [])
+      return (this.name || '').split('').map((character, index) => {
+        return { character, isMatch: indexes.has(index) }
       })
-      return segments
     }
   }
 }
