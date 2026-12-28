@@ -180,7 +180,7 @@ const delistUser = async () => {
     clearErrors()
     clearState()
     state.loading.delistUser = true
-    const userId = spaceStore.getSpaceAllState.userId // not exposed as spaceStore.userId
+    const userId = spaceStore.userId
     if (!userId) { throw new Error('space is missing userId') }
     await apiStore.delistUser(userId)
     state.userIsDelisted = true
