@@ -47,7 +47,6 @@ export const useGlobalStore = defineStore('global', {
     isCommentMode: false,
     disableViewportOptimizations: false,
     pricingIsVisible: false,
-    newBlankModalIsVisible: false,
     userSettingsIsVisible: false,
     offlineIsVisible: false,
     isFadingOutDuringTouch: false,
@@ -58,6 +57,9 @@ export const useGlobalStore = defineStore('global', {
     currentSpaceIsUnavailableOffline: false,
     cardVotes: new Map(),
     spaceComponentIsMounted: false,
+
+    // modal dialogs
+    newBlankModalIsVisible: false,
 
     // zoom and scroll
     spaceZoomPercent: consts.spaceZoom.default,

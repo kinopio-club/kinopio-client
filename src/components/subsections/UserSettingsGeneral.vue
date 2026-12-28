@@ -196,8 +196,9 @@ const toggleIsDebugMode = () => {
       .button-wrap
         button(@click.left.stop="toggleModeratorActionsSettingsIsVisible" :class="{active: state.moderatorActionsSettingsIsVisible}")
           span Moderator
-          teleport(to="#settings-child-dialogs" defer)
-            ModeratorActions(:visible="state.moderatorActionsSettingsIsVisible")
+          //- modals are positioned relative to the page, not the settings dialog
+          teleport(to="body")
+            ModeratorActions(:visible="state.moderatorActionsSettingsIsVisible" @close="closeDialogs")
 
   //- Delete Account
   section.delete-account

@@ -14,19 +14,21 @@ const dialogElement = ref(null)
 
 onMounted(() => {
   window.addEventListener('resize', updateDialogHeight)
+  showModal()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateDialogHeight)
 })
 
-const emit = defineEmits(['updateCount'])
+const emit = defineEmits(['close'])
 
 const props = defineProps({
   visible: Boolean
 })
 const state = reactive({
   dialogHeight: null,
-  studentDiscountUser: undefined,
+  studentDiscountUser: null,
+  studentDiscountMessageIsCopied: false,
   loading: {
     studentDiscount: false
   },
@@ -37,16 +39,17 @@ const state = reactive({
     studentDiscount: {
       unknownServerError: false,
       emailIsMissing: false,
-      userNotFound: false
+      userNotFound: false,
+      copyMessage: false
     }
   }
 })
 
 watch(() => props.visible, (value, prevValue) => {
   if (value) {
-    updateDialogHeight()
     clearState()
     clearErrors()
+    showModal()
   }
 })
 
@@ -61,9 +64,48 @@ const clearErrors = () => {
   state.error.studentDiscount.unknownServerError = false
   state.error.studentDiscount.emailIsMissing = false
   state.error.studentDiscount.userNotFound = false
+  state.error.studentDiscount.copyMessage = false
 }
 const clearState = () => {
   state.studentDiscountUser = null
+  state.studentDiscountMessageIsCopied = false
+}
+
+// modal
+
+const showModal = async () => {
+  if (!props.visible) { return }
+  await nextTick()
+  const element = dialogElement.value
+  if (!element || element.open) { return }
+  element.showModal() // top layer, ::backdrop, inert page, esc fires cancel
+  updateDialogHeight()
+}
+const closeDialog = () => {
+  emit('close')
+}
+const isOutsideDialog = (event) => {
+  const element = dialogElement.value
+  if (event.target !== element) { return } // clicks on dialog content target its children
+  const rect = element.getBoundingClientRect()
+  const isOutsideX = event.clientX < rect.left || event.clientX > rect.right
+  const isOutsideY = event.clientY < rect.top || event.clientY > rect.bottom
+  return isOutsideX || isOutsideY
+}
+// only close if the click both starts and ends on the backdrop, so selecting text and releasing outside doesn't close
+let pointerDownIsOutside = false
+const handlePointerDown = (event) => {
+  pointerDownIsOutside = isOutsideDialog(event)
+}
+const handleClick = (event) => {
+  if (pointerDownIsOutside && isOutsideDialog(event)) {
+    closeDialog()
+  }
+  pointerDownIsOutside = false
+}
+const handleCancel = (event) => {
+  event.preventDefault() // let the parent own visibility
+  closeDialog()
 }
 
 // restart
@@ -85,6 +127,7 @@ const restartServer = async () => {
 const applyStudentDiscount = async (event) => {
   try {
     clearErrors()
+    clearState()
     state.loading.studentDiscount = true
     const email = event.target.elements[0].value
     if (!email) {
@@ -107,36 +150,34 @@ const applyStudentDiscount = async (event) => {
 const studentDiscountMessage = computed(() => {
   return `Hey ${state.studentDiscountUser.name},\n\nI just updated your account to use the student discount. Thanks for using Kinopio!`
 })
-const copyStudentDiscountMessage = async (event) => {
-  globalStore.clearNotificationsWithPosition()
-  const position = utils.cursorPositionInPage(event)
+// copy status is shown inline because notifications render underneath modals
+const copyStudentDiscountMessage = async () => {
+  state.studentDiscountMessageIsCopied = false
+  state.error.studentDiscount.copyMessage = false
   try {
     await navigator.clipboard.writeText(studentDiscountMessage.value)
-    globalStore.addNotificationWithPosition({ message: 'Copied', position, type: 'success', layer: 'app', icon: 'checkmark' })
+    state.studentDiscountMessageIsCopied = true
   } catch (error) {
     console.warn('🚑 copyText', error)
-    globalStore.addNotificationWithPosition({ message: 'Copy Error', position, type: 'danger', layer: 'app', icon: 'cancel' })
+    state.error.studentDiscount.copyMessage = true
   }
 }
 </script>
 
 <template lang="pug">
-dialog.narrow.moderator-actions(v-if="props.visible" :open="props.visible" @click.left.stop ref="dialogElement" :style="{'max-height': state.dialogHeight + 'px'}")
+dialog.modal-dialog.moderator-actions(
+  v-if="props.visible"
+  ref="dialogElement"
+  @pointerdown="handlePointerDown"
+  @click.left.stop="handleClick"
+  @cancel="handleCancel"
+  :style="{'max-height': state.dialogHeight + 'px'}"
+)
   section.title-section
-    p Moderator Actions
-  //- restart server
-  section
-    .row
-      button(@click="restartServer" :disabled="moderatorIsLoadingRestartServer")
-        span 🚒 Restart Server
-        Loader(:visible="moderatorIsLoadingRestartServer")
-    //- error
-    .row(v-if="moderatorIsLoadingRestartServer && !state.error.restartServer.unknownServerError")
-      .badge.info
-        span Server is Restarting. Refresh and try again in ~5 minutes.
-    .row(v-if="state.error.restartServer.unknownServerError")
-      .badge.danger
-        span (シ_ _)シ Something went wrong, Please try again or contact support
+    .row.title-row
+      span Moderator Actions
+      span.badge.secondary-on-dark-background Logged
+
   //- student discount
   section
     p Apply Student Discount
@@ -159,13 +200,44 @@ dialog.narrow.moderator-actions(v-if="props.visible" :open="props.visible" @clic
           button(@click.left="copyStudentDiscountMessage")
             img.icon.copy(src="@/assets/copy.svg")
             span Copy Message
+        p(v-if="state.studentDiscountMessageIsCopied")
+          span.badge.success Copied
+        p(v-if="state.error.studentDiscount.copyMessage")
+          span.badge.danger Copy Error
+
+  //- current space
   section
-    p All moderator actions are logged and will notify admins.
+    .row
+      p Spam
+    .row
+      button.danger
+        span Delist Current Space User
+      Loader(:visible="state.loading.studentDiscount")
+    .row
+      p Prevents user spaces from being listed on Explore, Everyone, Live
+    .row
+      .badge.success User delisted
+    .row
+      .badge.danger Server Error
+
+  //- restart server
+  section
+    .row
+      button.danger(@click="restartServer" :disabled="moderatorIsLoadingRestartServer")
+        span 🚒 Restart Server
+        Loader(:visible="moderatorIsLoadingRestartServer")
+    //- error
+    .row(v-if="moderatorIsLoadingRestartServer && !state.error.restartServer.unknownServerError")
+      .badge.info
+        span Server is Restarting. Refresh and try again in ~5 minutes.
+    .row(v-if="state.error.restartServer.unknownServerError")
+      .badge.danger
+        span (シ_ _)シ Something went wrong, Please try again or contact support
+
 </template>
 
 <style lang="stylus">
 dialog.moderator-actions
-  overflow auto
   form,
   section.subsection
     margin-top 10px

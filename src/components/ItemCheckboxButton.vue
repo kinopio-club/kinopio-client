@@ -140,7 +140,7 @@ const handleMouseLeaveCheckbox = () => {
     cursor default
   &:not(.is-disabled):hover
     label
-      box-shadow 3px 3px 0 var(--heavy-shadow)
+      box-shadow 3px 3px 0 var(--dark-shadow)
       background-color var(--secondary-hover-background)
       input
         background-color var(--secondary-hover-background)

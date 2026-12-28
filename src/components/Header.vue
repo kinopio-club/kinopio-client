@@ -773,10 +773,10 @@ header(v-if="isVisible" :style="state.position" :class="{'fade-out': isFadingOut
 
       .right
         DateAndTimeSettings(:visible="state.dateAndTimeSettingsIsVisible")
-        //- Modal test
-        .button-wrap
-          button(@click.left.stop="globalStore.newBlankModalIsVisible = true" :class="{active: globalStore.newBlankModalIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")
-            span Modal
+        //- //- Modal test
+        //- .button-wrap
+        //-   button(@click.left.stop="globalStore.newBlankModalIsVisible = true" :class="{active: globalStore.newBlankModalIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")
+        //-     span Modal
         //- Sign Up or In
         .button-wrap(v-if="!currentUserIsSignedIn && isOnline")
           button(@click.left.stop="toggleSignUpOrInIsVisible" :class="{active: state.signUpOrInIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")

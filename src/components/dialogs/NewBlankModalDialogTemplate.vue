@@ -124,17 +124,5 @@ dialog.modal-dialog.dialog-name(
 </template>
 
 <style lang="stylus">
-dialog.modal-dialog
-  width calc(100% - 16px)
-  max-width 600px
-  position fixed
-  top 48px
-  left 0
-  right 0
-  margin 0 auto // horizontally centered
-  overflow auto
-  &::backdrop
-    background-color var(--light-shadow)
-
 // dialog.dialog-name
 </style>

@@ -657,7 +657,7 @@ aside.notifications(@click.left="closeAllDialogs")
   .item,
   .persistent-item
     pointer-events all
-    box-shadow 3px 3px 0 var(--heavy-shadow)
+    box-shadow 3px 3px 0 var(--dark-shadow)
     border-radius var(--entity-radius)
     margin-bottom 10px
     margin-right 0
