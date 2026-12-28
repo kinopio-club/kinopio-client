@@ -1825,6 +1825,17 @@ export const useApiStore = defineStore('api', {
         throw new Error(error)
       }
     },
+    async delistUser (userId) {
+      try {
+        const body = { userId }
+        const options = await this.requestOptions({ body, method: 'PATCH' })
+        const response = await fetch(`${consts.apiHost()}/moderation/delist-user`, options)
+        return normalizeResponse(response)
+      } catch (error) {
+        console.error('🚒 delistUser', error)
+        throw new Error(error)
+      }
+    },
 
     // Affiliates
 

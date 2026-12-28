@@ -209,7 +209,7 @@ const liveSpacesCount = computed(() => {
   .segmented-buttons.space-functions-row
     //- Explore
     .button-wrap
-      button.small-button(:class="{active: state.exploreIsVisible, 'translucent-button': !shouldIncreaseUIContrast}" @click="toggleExploreIsVisible" title="Explore Spaces")
+      button.small-button(:class="{active: state.exploreIsVisible, 'translucent-button': !shouldIncreaseUIContrast}" @click="toggleExploreIsVisible" title="Community Spaces")
         img.icon.sunglasses(src="@/assets/sunglasses.svg" alt="explore icon")
         span(v-if="state.unreadSpacesCount") {{state.unreadSpacesCount}}
       Explore(

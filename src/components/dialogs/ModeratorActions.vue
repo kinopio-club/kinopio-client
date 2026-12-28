@@ -3,12 +3,14 @@ import { reactive, computed, onMounted, onBeforeUnmount, watch, ref, nextTick } 
 
 import { useApiStore } from '@/stores/useApiStore'
 import { useGlobalStore } from '@/stores/useGlobalStore'
+import { useSpaceStore } from '@/stores/useSpaceStore'
 import Loader from '@/components/Loader.vue'
 
 import utils from '@/utils.js'
 
 const globalStore = useGlobalStore()
 const apiStore = useApiStore()
+const spaceStore = useSpaceStore()
 
 const dialogElement = ref(null)
 
@@ -29,8 +31,10 @@ const state = reactive({
   dialogHeight: null,
   studentDiscountUser: null,
   studentDiscountMessageIsCopied: false,
+  userIsDelisted: false,
   loading: {
-    studentDiscount: false
+    studentDiscount: false,
+    delistUser: false
   },
   error: {
     restartServer: {
@@ -41,6 +45,9 @@ const state = reactive({
       emailIsMissing: false,
       userNotFound: false,
       copyMessage: false
+    },
+    delistUser: {
+      unknownServerError: false
     }
   }
 })
@@ -65,10 +72,12 @@ const clearErrors = () => {
   state.error.studentDiscount.emailIsMissing = false
   state.error.studentDiscount.userNotFound = false
   state.error.studentDiscount.copyMessage = false
+  state.error.delistUser.unknownServerError = false
 }
 const clearState = () => {
   state.studentDiscountUser = null
   state.studentDiscountMessageIsCopied = false
+  state.userIsDelisted = false
 }
 
 // modal
@@ -162,6 +171,25 @@ const copyStudentDiscountMessage = async () => {
     state.error.studentDiscount.copyMessage = true
   }
 }
+
+// delist spammers
+
+const delistUser = async () => {
+  if (state.loading.delistUser) { return }
+  try {
+    clearErrors()
+    clearState()
+    state.loading.delistUser = true
+    const userId = spaceStore.getSpaceAllState.userId // not exposed as spaceStore.userId
+    if (!userId) { throw new Error('space is missing userId') }
+    await apiStore.delistUser(userId)
+    state.userIsDelisted = true
+  } catch (error) {
+    console.error('🚒 delistUser', error)
+    state.error.delistUser.unknownServerError = true
+  }
+  state.loading.delistUser = false
+}
 </script>
 
 <template lang="pug">
@@ -205,19 +233,21 @@ dialog.modal-dialog.moderator-actions(
         p(v-if="state.error.studentDiscount.copyMessage")
           span.badge.danger Copy Error
 
-  //- current space
+  //- delist spammers
   section
     .row
       p Spam
     .row
-      button.danger
+      button.danger(@click.left="delistUser" :class="{active: state.loading.delistUser}")
         span Delist Current Space User
-      Loader(:visible="state.loading.studentDiscount")
+        Loader(:visible="state.loading.delistUser")
     .row
       p Prevents user spaces from being listed on Explore, Everyone, Live
-    .row
+    //- success
+    .row(v-if="state.userIsDelisted")
       .badge.success User delisted
-    .row
+    //- error
+    .row(v-if="state.error.delistUser.unknownServerError")
       .badge.danger Server Error
 
   //- restart server
