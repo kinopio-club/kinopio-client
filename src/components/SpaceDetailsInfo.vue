@@ -14,7 +14,7 @@ import PrivacyButton from '@/components/PrivacyButton.vue'
 import SpaceInfoBadges from '@/components/SpaceInfoBadges.vue'
 import FavoriteSpaceButton from '@/components/FavoriteSpaceButton.vue'
 import AddToGroup from '@/components/dialogs/AddToGroup.vue'
-import SpaceOptions from '@/components/SpaceOptions.vue'
+import SpaceOptions from '@/components/dialogs/SpaceOptions.vue'
 import cache from '@/cache.js'
 import utils from '@/utils.js'
 import consts from '@/consts.js'
@@ -69,7 +69,7 @@ onBeforeUnmount(() => {
   unsubscribes()
 })
 
-const emit = defineEmits(['closeDialogs', 'updateDialogHeight', 'addSpace', 'removeSpaceId'])
+const emit = defineEmits(['closeDialogs', 'removeSpaceId'])
 
 const props = defineProps({
   shouldHidePin: Boolean,
@@ -83,9 +83,6 @@ const state = reactive({
   addToGroupIsVisible: false
 })
 
-const addSpace = () => {
-  emit('addSpace')
-}
 const removeSpaceId = (value) => {
   emit('removeSpaceId', value)
 }
@@ -153,9 +150,6 @@ const toggleCurrentSpaceIsUserTemplate = async () => {
 // dialog
 
 const dialogIsPinned = computed(() => globalStore.spaceDetailsIsPinned)
-const updateDialogHeight = () => {
-  emit('updateDialogHeight')
-}
 const toggleDialogIsPinned = () => {
   const isPinned = !dialogIsPinned.value
   globalStore.spaceDetailsIsPinned = isPinned
@@ -174,7 +168,6 @@ const toggleOptionsIsVisible = () => {
   const isVisible = state.optionsIsVisible
   closeDialogsAndEmit()
   state.optionsIsVisible = !isVisible
-  emit('updateDialogHeight')
 }
 const toggleAddToGroupIsVisible = () => {
   const isVisible = state.addToGroupIsVisible
@@ -185,6 +178,7 @@ const closeDialogs = () => {
   state.backgroundIsVisible = false
   state.privacyPickerIsVisible = false
   state.addToGroupIsVisible = false
+  state.optionsIsVisible = false
 }
 const closeDialogsAndEmit = () => {
   closeDialogs()
@@ -279,47 +273,40 @@ const removeSpaceGroup = async (group) => {
     .button-wrap.title-row-small-button-wrap(@click.left="toggleDialogIsPinned" title="Pin dialog")
       button.small-button(:class="{active: dialogIsPinned}")
         img.icon.pin(src="@/assets/pin.svg")
-//- members
-template(v-if="isSpaceMember")
-  .row.title-row
-    .info-buttons-wrap
-      //- Privacy
-      PrivacyButton(:privacyPickerIsVisible="state.privacyPickerIsVisible" :showShortName="true" @togglePrivacyPickerIsVisible="togglePrivacyPickerIsVisible" @closeDialogs="closeDialogs" @updateLocalSpaces="updateLocalSpaces")
-        //- toggle space group | favorite
-      template(v-if="userGroups")
-        .button-wrap
-          .segmented-buttons
-            //- Group
-            button.group-button(title="Add to Group" :class="{active: state.addToGroupIsVisible || spaceGroups.length}" @click.left.prevent.stop="toggleAddToGroupIsVisible" @keydown.stop.enter="toggleAddToGroupIsVisible")
-              img.icon.group(src="@/assets/group.svg")
-            //- Template
-            button(:class="{ active: currentSpaceIsUserTemplate }" @click.left.prevent="toggleCurrentSpaceIsUserTemplate" @keydown.stop.enter="toggleCurrentSpaceIsUserTemplate" title="Mark as Template")
-              img.icon.templates(src="@/assets/templates.svg")
-            //- Favorite
-            FavoriteSpaceButton(:parentIsDialog="true" @updateLocalSpaces="updateLocalSpaces")
-          AddToGroup(:visible="state.addToGroupIsVisible" @selectGroup="toggleSpaceGroup" :groups="userGroups" :selectedGroups="spaceGroups" @closeDialogs="closeDialogs")
-      template(v-else)
-        //- Favorite
-        FavoriteSpaceButton(:parentIsDialog="true" @updateLocalSpaces="updateLocalSpaces")
-    //- Options
-    .button-wrap
-      button(@click="toggleOptionsIsVisible" :class="{active: state.optionsIsVisible}" title="Space Options")
-        span ⋯
-//- read only users
-.row(v-if="!isSpaceMember")
-  FavoriteSpaceButton(:parentIsDialog="true" @updateLocalSpaces="updateLocalSpaces")
+.row.title-row
+  //- members
+  .info-buttons-wrap(v-if="isSpaceMember")
+    //- Privacy
+    PrivacyButton(:privacyPickerIsVisible="state.privacyPickerIsVisible" :showShortName="true" @togglePrivacyPickerIsVisible="togglePrivacyPickerIsVisible" @closeDialogs="closeDialogs" @updateLocalSpaces="updateLocalSpaces")
+      //- toggle space group | favorite
+    template(v-if="userGroups")
+      .button-wrap
+        .segmented-buttons
+          //- Group
+          button.group-button(title="Add to Group" :class="{active: state.addToGroupIsVisible || spaceGroups.length}" @click.left.prevent.stop="toggleAddToGroupIsVisible" @keydown.stop.enter="toggleAddToGroupIsVisible")
+            img.icon.group(src="@/assets/group.svg")
+          //- Template
+          button(:class="{ active: currentSpaceIsUserTemplate }" @click.left.prevent="toggleCurrentSpaceIsUserTemplate" @keydown.stop.enter="toggleCurrentSpaceIsUserTemplate" title="Mark as Template")
+            img.icon.templates(src="@/assets/templates.svg")
+          //- Favorite
+          FavoriteSpaceButton(:parentIsDialog="true" @updateLocalSpaces="updateLocalSpaces")
+        AddToGroup(:visible="state.addToGroupIsVisible" @selectGroup="toggleSpaceGroup" :groups="userGroups" :selectedGroups="spaceGroups" @closeDialogs="closeDialogs")
+    template(v-else)
+      //- Favorite
+      FavoriteSpaceButton(:parentIsDialog="true" @updateLocalSpaces="updateLocalSpaces")
+  //- read only users
+  FavoriteSpaceButton(v-else :parentIsDialog="true" @updateLocalSpaces="updateLocalSpaces")
+  //- Options
   .button-wrap
-    button(@click="toggleOptionsIsVisible" :class="{active: state.optionsIsVisible}")
-      span Options
-
-SpaceOptions(
-  :visible="state.optionsIsVisible"
-  :isSpaceMember="isSpaceMember"
-  :currentSpaceIsHidden="props.currentSpaceIsHidden"
-  @closeDialogsAndEmit="closeDialogsAndEmit"
-  @updateLocalSpaces="updateLocalSpaces"
-  @removeSpaceId="removeSpaceId"
-)
+    button.small-button(@click.left.stop="toggleOptionsIsVisible" :class="{active: state.optionsIsVisible}" title="Space Options")
+      span ⋯
+    SpaceOptions(
+      :visible="state.optionsIsVisible"
+      :isSpaceMember="isSpaceMember"
+      :currentSpaceIsHidden="props.currentSpaceIsHidden"
+      @updateLocalSpaces="updateLocalSpaces"
+      @removeSpaceId="removeSpaceId"
+    )
 
 SpaceInfoBadges
 ItemDetailsDebug(:item="currentSpace")

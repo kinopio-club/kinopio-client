@@ -9,7 +9,7 @@ import UserList from '@/components/UserList.vue'
 import DateList from '@/components/DateList.vue'
 import utils from '@/utils.js'
 
-import fuzzy from '@/libs/fuzzy.js'
+import createFuzzySearch from '@/libs/fuzzySearch.js'
 import uniqBy from 'lodash-es/uniqBy'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
@@ -141,16 +141,8 @@ const isMultipleAvailableUsers = computed(() => availableUsers.value.length > 1)
 const filteredUsers = computed(() => {
   let users = availableUsers.value
   if (!props.search) { return users }
-  const options = {
-    pre: '',
-    post: '',
-    extract: (item) => {
-      const name = item.name || ''
-      return name
-    }
-  }
-  const filtered = fuzzy.filter(props.search, users, options)
-  users = filtered.map(item => item.original)
+  const fuzzySearch = createFuzzySearch(users, (user) => [user.name])
+  users = fuzzySearch(props.search).map(result => result.item)
   return users.slice(0, 5)
 })
 const selectUser = (event, user) => {

@@ -59,6 +59,9 @@ const showLabelsIsVisible = () => {
       id: connection.id,
       labelIsVisible: value
     }
+    if (value && !connection.name) {
+      update.name = 'Connection Label'
+    }
     connectionStore.updateConnection(update)
   })
 }

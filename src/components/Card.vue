@@ -702,17 +702,21 @@ const connectorSpacerIsVisible = computed(() => {
   const position = connectorPosition.value
   if (isLocked.value || isComment.value || isVisualCard.value) { return }
   if (audioWrapConnectorClass.value) { return }
-  // the right column is already reserved by the url button
   if (position.endsWith('-right') && urlButtonIsVisible.value) { return }
-  // the connector isn't next to the name's last line
-  const isBottom = position.startsWith('bottom-')
-  if (isBottom && (previewIsVisible.value || props.card.counterIsVisible)) { return }
+  if (connectorIsBottom.value) { return }
   return true
+})
+const connectorIsBottom = computed(() => {
+  const isBottom = connectorPosition.value.startsWith('bottom-')
+  return isBottom && Boolean(previewIsVisible.value || props.card.counterIsVisible)
 })
 const cardContentWrapClasses = computed(() => {
   const classes = [connectorPositionClass.value]
   if (connectorSpacerIsVisible.value || audioWrapConnectorClass.value) {
     classes.push('has-connector-spacer')
+  }
+  if (connectorIsBottom.value) {
+    classes.push('connector-bottom')
   }
   return classes
 })
@@ -2468,7 +2472,6 @@ const toggleVideoIsPaused = () => {
     .url
       padding 8px
       align-self right
-      cursor cell
       button
         z-index 1
     .connector
@@ -2528,7 +2531,7 @@ const toggleVideoIsPaused = () => {
         .card-buttons-wrap:empty
           margin-left 0
       &.connector-top-right:not(.has-connector-spacer),
-      &.connector-bottom-right:not(.has-connector-spacer)
+      &.connector-bottom-right:not(.has-connector-spacer):not(.connector-bottom)
         .card-buttons-wrap
           margin-right 30px // .connector width
           .url-wrap:only-child

@@ -45,7 +45,6 @@ export const useUserStore = defineStore('user', {
     filterShowAbsoluteDates: false,
     filterUnchecked: false,
     filterComments: false,
-    shouldHideTutorialCards: false,
     shouldHideDateCards: false,
     shouldEmailNotifications: true,
     shouldEmailBulletin: true,
@@ -257,9 +256,8 @@ export const useUserStore = defineStore('user', {
     getUserIsCardCreator (card) {
       if (!card) { return }
       const isCreatedByUser = this.id === card.userId
-      const isUpdatedByUser = this.id === card.nameUpdatedByUserId
       const isNoUser = !card.userId && !card.nameUpdatedByUserId
-      return isCreatedByUser || isUpdatedByUser || isNoUser
+      return isCreatedByUser || isNoUser
     },
     getUserCanEditCard (card) {
       const isSpaceMember = this.getUserIsSpaceMember
@@ -590,6 +588,17 @@ export const useUserStore = defineStore('user', {
       const count = cards.filter(card => !card.isCreatedBySystem && !card.isRemoved).length
       if (!count) { return }
       return this.getUserCardsCreatedWillBeOverLimit(count)
+    },
+
+    // created spaces
+
+    async getUserHasCreatedSpace () {
+      const defaultSpaceNames = ['Hello Kinopio', 'Inbox']
+      const spaces = await cache.getAllSpaces() // only checks cached spaces, for speed
+      return spaces.some(space => {
+        if (defaultSpaceNames.includes(space.name)) { return false }
+        return space.userId === this.id
+      })
     },
 
     // inbox

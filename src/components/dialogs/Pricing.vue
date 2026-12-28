@@ -129,12 +129,12 @@ dialog.pricing(v-if="visible" :open="visible" @click.left.stop="closeDialogs" re
         p Kinopio is free for
           button.small-button(@click.stop="toggleFreeLimitFAQIsVisible" :class="{active: state.freeLimitFAQIsVisible}")
             span {{freeCardsCreatedLimit}} cards
-          span afterwards it's ${{monthlyPrice}}/month or ${{yearlyPrice}}/year.
+          span Afterwards it's ${{monthlyPrice}}/month or ${{yearlyPrice}}/year.
       template(v-else)
         p Kinopio is free for
           button.small-button(@click.stop="toggleFreeLimitFAQIsVisible" :class="{active: state.freeLimitFAQIsVisible}")
             span {{freeCardsCreatedLimit}} cards
-          span afterwards it's ${{monthlyPrice}}/month, ${{yearlyPrice}}/year, or ${{lifetimePrice}}/life.
+          span Afterwards it's ${{monthlyPrice}}/month, ${{yearlyPrice}}/year, or ${{lifetimePrice}}/life.
 
       FreeLimitFAQ(:visible="state.freeLimitFAQIsVisible")
 
@@ -144,6 +144,7 @@ dialog.pricing(v-if="visible" :open="visible" @click.left.stop="closeDialogs" re
           UpgradeFAQ(:visible="state.upgradeFAQIsVisible")
     p.badge.success(v-if="studentDiscountIsAvailable") Your account qualifies for a student discount
     DiscountRow
+    CardsCreatedProgress(v-if="!props.parentIsPage")
     table
       tbody
         tr.table-header
@@ -166,7 +167,6 @@ dialog.pricing(v-if="visible" :open="visible" @click.left.stop="closeDialogs" re
                 span ?
     AboutGroups(:visible="state.aboutGroupsIsVisible")
     template(v-if="!props.parentIsPage")
-      CardsCreatedProgress
       //- free cards from space member
       section.subsection(v-if="spaceCreatorIsUpgraded")
         p
@@ -178,6 +178,7 @@ dialog.pricing(v-if="visible" :open="visible" @click.left.stop="closeDialogs" re
 
 <style lang="stylus">
 dialog.pricing
+  overflow auto
   left initial
   right 8px
   max-height calc(100vh - 25px)

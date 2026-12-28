@@ -1059,7 +1059,7 @@ const containItemsInNewBox = async (cards) => {
   if (!isSpaceMember) { return }
   const rect = utils.boundaryRectFromItems(cards)
   // box size
-  const padding = consts.spaceBetweenCards
+  const padding = consts.boxPadding
   const paddingTop = 30 + padding
   // same as Box shrinkToMinBoxSize
   const box = {

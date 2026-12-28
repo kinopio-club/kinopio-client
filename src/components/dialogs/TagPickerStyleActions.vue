@@ -10,6 +10,7 @@ import { useApiStore } from '@/stores/useApiStore'
 import TagList from '@/components/TagList.vue'
 import cache from '@/cache.js'
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 import randomColor from 'randomcolor'
 
@@ -138,7 +139,7 @@ const updateResultsSectionHeight = async () => {
   if (!props.visible) { return }
   await nextTick()
   const element = resultsElement.value
-  state.resultsSectionHeight = utils.elementHeight(element, true)
+  state.resultsSectionHeight = utils.elementHeight(element) - consts.dialogBordersHeight
 }
 
 </script>

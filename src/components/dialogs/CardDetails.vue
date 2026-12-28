@@ -1219,7 +1219,6 @@ const splitCards = (event, isPreview) => {
   addSplitCards(newCards)
 }
 const addSplitCards = async (newCards) => {
-  const spaceBetweenCards = 12
   let prevCard = utils.clone(card.value)
   globalStore.closeAllDialogs()
   cardStore.createCards(newCards)
@@ -1245,7 +1244,7 @@ const addSplitCards = async (newCards) => {
     for (const newCard of newCards) {
       const element = document.querySelector(`.card-wrap [data-card-id="${prevCard.id}"]`)
       const prevCardRect = element.getBoundingClientRect()
-      newCard.y = prevCard.y + (prevCardRect.height * globalStore.getSpaceCounterZoomDecimal) + spaceBetweenCards
+      newCard.y = prevCard.y + (prevCardRect.height * globalStore.getSpaceCounterZoomDecimal) + consts.spaceBetweenCards
       cardStore.updateCard(newCard)
       globalStore.triggerUpdateUrlPreview(newCard.id)
       prevCard = newCard
@@ -1742,7 +1741,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
             span Share
           ShareItem(:visible="state.shareItemIsVisible" :item="card" type="card" :isReadOnly="!canEditCard")
 
-      CardActions(:visible="shouldShowItemActions && canEditCard" :cards="[card]" @closeDialogs="closeDialogs" :class="{ 'last-row': !rowIsBelowItemActions }" :tagsInCard="tagsInCard" :backgroundColorIsFromTheme="true")
+      CardActions(:visible="shouldShowItemActions && canEditCard" :cards="[card]" @closeDialogs="closeDialogs" :class="{ 'last-row': !rowIsBelowItemActions }" :tagsInCard="tagsInCard" :backgroundColorIsFromTheme="true" :parentIsCardDetails="true")
       CardCollaborationInfo(:visible="shouldShowItemActions || isComment || isAtMentions" :createdByUser="createdByUser" :updatedByUser="updatedByUser" :card="card" :parentElement="parentElement" @closeDialogs="closeDialogs" :isComment="isComment")
 
       .row(v-if="nameMetaRowIsVisible && canEditCard")
@@ -1835,7 +1834,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
         button(@click.left="triggerUpgradeUserIsVisible") Upgrade for Unlimited
       template(v-if="state.error.unknownUploadError")
         .badge.danger (シ_ _)シ Something went wrong, Please try again or contact support
-      ItemDetailsDebug(:item="card" :keys="['connectorPosition']")
+      ItemDetailsDebug(:item="card" :keys="['userId']")
     CardDetailsResize
 </template>
 

@@ -118,7 +118,7 @@ const init = async () => {
   apiStore.updateDateImage()
   globalStore.updateSessionDate()
   analyticsStore.event('pageview')
-  await cache.migrateFromLocalStorage() // legacy
+  cache.removeLocal('prevSpacePagePosition') // legacy, replaced by spacePrevPagePosition in localStorage
   await spaceStore.initializeSpace()
   // broadcastStore.connect()
   await groupStore.initializeGroups()
@@ -132,7 +132,7 @@ onMounted(async () => {
   console.info('🐸 kinopio-server URL', consts.apiHost())
   globalStore.spaceComponentIsMounted = true
   if (utils.isLinux()) {
-    utils.setCssVariable('sans-serif-font', '"Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif')
+    utils.setCssVariable('sans-serif-font', '"Liberation Sans", Arimo, Arial, sans-serif')
   }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', logSystemThemeChange)
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateSystemTheme)
@@ -336,6 +336,11 @@ const pageCursor = computed(() => {
     return 'crosshair'
   }
   return undefined
+})
+const isBendingConnection = computed(() => Boolean(globalStore.currentUserIsDraggingConnectionIdPath))
+const isDraggingConnectionLabel = computed(() => Boolean(globalStore.currentUserIsDraggingConnectionIdLabel))
+const isDraggingItem = computed(() => {
+  return isDraggingCard.value || isDraggingBox.value || isDraggingList.value || isDraggingLine.value || isDrawingConnection.value || isBendingConnection.value || isDraggingConnectionLabel.value
 })
 const spaceZoomDecimal = computed(() => globalStore.getSpaceZoomDecimal)
 const isTouching = computed(() => globalStore.getIsTouchMoving)
@@ -1264,7 +1269,7 @@ const shouldPrevent = computed(() => {
   @pointermove="broadcastUserLabelCursor"
   @touchstart="updateIsTouchDevice"
   :style="{ width: appPageWidth + 'px', height: appPageHeight + 'px', cursor: pageCursor }"
-  :class="{ 'no-background': !isSpacePage, 'is-dark-theme': isThemeDark }"
+  :class="{ 'no-background': !isSpacePage, 'is-dark-theme': isThemeDark, 'is-dragging-item': isDraggingItem }"
   :data-current-user-id="currentUserId"
 )
   //- page
@@ -1348,6 +1353,11 @@ const shouldPrevent = computed(() => {
 
 .is-interacting
   pointer-events all
+
+.app.is-dragging-item
+  &,
+  *
+    cursor grabbing !important
 .is-not-interacting
   *
     pointer-events none !important

@@ -11,6 +11,7 @@ import { useSpaceStore } from '@/stores/useSpaceStore'
 import ResultsFilter from '@/components/ResultsFilter.vue'
 import frames from '@/data/frames.js'
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 import FrameBadge from '@/components/FrameBadge.vue'
 
 import uniq from 'lodash-es/uniq'
@@ -26,10 +27,10 @@ const dialogElement = ref(null)
 const resultsElement = ref(null)
 
 onMounted(() => {
-  window.addEventListener('resize', updateDialogHeight)
+  window.addEventListener('resize', updateHeights)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateDialogHeight)
+  window.removeEventListener('resize', updateHeights)
 })
 
 const emit = defineEmits(['updateCount'])
@@ -46,8 +47,7 @@ const state = reactive({
 
 watch(() => props.visible, (value, prevValue) => {
   if (value) {
-    updateDialogHeight()
-    updateResultsSectionHeight()
+    updateHeights()
   }
 })
 
@@ -65,7 +65,7 @@ const updateResultsSectionHeight = async () => {
   if (!props.visible) { return }
   await nextTick()
   const element = resultsElement.value
-  state.resultsSectionHeight = utils.elementHeight(element, true)
+  state.resultsSectionHeight = utils.elementHeight(element) - consts.dialogBordersHeight
 }
 
 // items

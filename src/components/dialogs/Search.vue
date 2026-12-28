@@ -12,6 +12,7 @@ import SearchFilters from '@/components/SearchFilters.vue'
 import CardList from '@/components/CardList.vue'
 import SpaceCardList from '@/components/SpaceCardList.vue'
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 import dayjs from 'dayjs'
 import orderBy from 'lodash-es/orderBy'
@@ -273,7 +274,7 @@ const updateDialogHeight = async () => {
 const updateResultsSectionHeight = async () => {
   await nextTick()
   const element = resultsElement.value
-  state.resultsSectionHeight = utils.elementHeight(element) - 2
+  state.resultsSectionHeight = utils.elementHeight(element) - consts.dialogBordersHeight
 }
 const triggerSignUpOrInIsVisible = () => {
   globalStore.closeAllDialogs()

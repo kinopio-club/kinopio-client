@@ -179,7 +179,7 @@ nav.right-side-toc(v-if="isVisible")
   position fixed
   right 0
   left initial
-  top 100px
+  top 110px
   display flex
   flex-direction column
   align-content flex-end

@@ -379,7 +379,7 @@ main.add-page
       margin-bottom 0
 
   .button-wrap + .button-wrap
-    margin-left 6px
+    margin-left var(--horizontal-distance-between)
 
   // add card
 
@@ -409,7 +409,7 @@ main.add-page
         min-height 18px
 
     .button-wrap + .button-wrap
-      margin-left 6px
+      margin-left var(--horizontal-distance-between)
 
     .badge
       display inline-block

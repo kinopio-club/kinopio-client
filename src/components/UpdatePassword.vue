@@ -68,13 +68,14 @@ const handleErrors = async (response) => {
   state.error.tooManyAttempts = false
   state.error.unknownServerError = false
   state.error.passwordIsExposed = false
+  console.info('🚑 UpdatePassword handleErrors', response)
   if (!response) {
     state.error.unknownServerError = true
     return
   }
   if (response.status === 429) {
     state.error.tooManyAttempts = true
-  } else if (response.status === 400 && response.message === 'password is exposed') {
+  } else if (response.status === 400) {
     state.error.passwordIsExposed = true
   } else {
     state.error.unknownServerError = true
@@ -121,7 +122,7 @@ section
     .row(v-if="state.error.unknownServerError")
       .badge.danger (シ_ _)シ Something went wrong, Please try again or contact support
     .row(v-if="state.error.passwordIsExposed")
-      .badge.danger Password has been exposed in another company's data breach, try a different password
+      .badge.danger Password has been exposed in another company's data breach. For your security, use a new password
     .row
       button(type="submit" :class="{active : state.loading}")
         span Update Password

@@ -14,6 +14,7 @@ import utils from '@/utils.js'
 import consts from '@/consts.js'
 import cache from '@/cache.js'
 import postMessage from '@/postMessage.js'
+import { jumpNearScrollTarget } from '@/composables/useScrollJump.js'
 
 import { nanoid } from 'nanoid'
 import uniqBy from 'lodash-es/uniqBy'
@@ -256,7 +257,6 @@ export const useGlobalStore = defineStore('global', {
     remoteConnectionDetailsVisible: [],
     remoteCurrentConnections: [],
     currentItemConnections: [],
-    currentConnectionShiftKeyIsActive: false,
     // connection labels
     remoteUserDraggingConnectionLabel: [],
 
@@ -326,6 +326,8 @@ export const useGlobalStore = defineStore('global', {
     itemSnappingIsReady: false,
     itemSnappingIsWaiting: false,
     notifySpaceOutOfSync: false,
+    desktopUpdateStatus: null, // { state, version, percent } from the desktop app
+    desktopUpdateStatusIsVisible: false,
 
     // notifications with position
     notificationsWithPosition: [],
@@ -792,6 +794,9 @@ export const useGlobalStore = defineStore('global', {
       }
       // scroll page
       await nextTick()
+      if (behavior === 'smooth') {
+        jumpNearScrollTarget({ element, vertical, horizontal })
+      }
       element.scrollIntoView({
         behavior,
         block: vertical,
@@ -816,14 +821,17 @@ export const useGlobalStore = defineStore('global', {
         this.prevSpaceIdInSession = value
       }
     },
-    async updatePrevSpacePagePosition (spaceId) {
+    updateSpacePrevPagePosition (spaceId) {
+      if (this.isEmbedMode) { return }
       const position = {
         x: window.scrollX,
         y: window.scrollY,
+        zoom: this.spaceZoomPercent,
+        offset: this.spaceZoomOffset,
         pageHeight: this.pageHeight,
         pageWidth: this.pageWidth
       }
-      await cache.updatePrevSpacePagePosition(spaceId, position)
+      cache.updateSpacePrevPagePosition(spaceId, position)
     },
     clearSearch () {
       if (this.searchIsVisible) { return }
@@ -1769,6 +1777,14 @@ export const useGlobalStore = defineStore('global', {
     },
     removeNotificationById (id) {
       this.notifications = this.notifications.filter(notification => notification.id !== id)
+    },
+    updateDesktopUpdateStatus (status) {
+      // if it's closed while downloading, it stays closed until the download is done
+      const isStillDownloading = this.desktopUpdateStatus?.state === 'downloading' && status.state === 'downloading'
+      if (!isStillDownloading) {
+        this.desktopUpdateStatusIsVisible = true
+      }
+      this.desktopUpdateStatus = status
     },
     clearAllNotifications () {
       this.notifyConnectionError = false

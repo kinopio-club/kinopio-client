@@ -75,9 +75,6 @@ const groupDetailsIsVisible = (group) => {
   .badge.status(v-if="showInExplore")
     img.icon.sunglasses(src="@/assets/sunglasses.svg")
     span In Explore
-  .badge.secondary(v-if="isTemplate")
-    img.icon.templates(src="@/assets/templates.svg")
-    span Template
 
   .button-wrap(v-for="group in spaceGroups" :key="group.id" @click.stop)
     GroupLabel(

@@ -54,12 +54,18 @@ const closeDialogs = () => {
 // user info
 
 const isDevelopment = computed(() => consts.isDevelopment())
-const userColor = computed(() => props.user.color)
-const userIsUpgraded = computed(() => props.user.isUpgraded)
 const isCurrentUser = computed(() => userStore.getUserIsCurrentUser(props.user))
+const user = computed(() => {
+  if (isCurrentUser.value) {
+    return userStore
+  }
+  return props.user
+})
+const userColor = computed(() => user.value.color)
+const userIsUpgraded = computed(() => props.user.isUpgraded)
 const userName = computed({
   get () {
-    return props.user.name
+    return user.value.name
   },
   set (newValue) {
     updateUser({ name: newValue })
@@ -67,7 +73,7 @@ const userName = computed({
 })
 const userDescription = computed({
   get () {
-    return props.user.description
+    return user.value.description
   },
   set (newValue) {
     updateUser({ description: newValue })
@@ -76,7 +82,7 @@ const userDescription = computed({
 })
 const userWebsite = computed({
   get () {
-    return props.user.website
+    return user.value.website
   },
   set (newValue) {
     updateUser({ website: newValue })
@@ -101,9 +107,9 @@ const updateUserColor = (newValue) => {
 </script>
 
 <template lang="pug">
-.user-details-info(@click.stop="closeDialogs")
+section.user-details-info.title-section(@click.stop="closeDialogs")
   //- Other User
-  section(v-if="!isCurrentUser")
+  template(v-if="!isCurrentUser")
     .user-info
       .row
         User(:user="user" :isClickable="false" :detailsOnRight="false" :key="user.id")
@@ -114,39 +120,35 @@ const updateUserColor = (newValue) => {
         p(v-if="!websiteUrl") {{user.website}}
         a(:href="websiteUrl" v-if="websiteUrl")
           span {{user.website}}
-      .other-user-info(v-if="props.showUserBadges")
-        UserBadges(:user="user" :isCurrentUser="isCurrentUser")
+      UserBadges(v-if="props.showUserBadges" :user="user" :isCurrentUser="isCurrentUser")
   //- Current User
   template(v-if="isCurrentUser")
-    section.current-user
-      //- color and name
-      .row
-        .button-wrap
-          button.change-color(@click.left.stop="toggleColorPicker" :class="{active: state.colorPickerIsVisible}")
-            .current-color(:style="{ background: userColor }")
-          ColorPicker(:currentColor="userColor" :visible="state.colorPickerIsVisible" @selectedColor="updateUserColor")
-        input.name.user-details-name(placeholder="What's your name?" v-model="userName" name="Name" maxlength=100)
-      //- description
-      .row
-        textarea(ref="descriptionElement" placeholder="Describe yourself" v-model="userDescription" name="Description" maxlength=220 rows="1")
-      //- website
-      .row
-        input(ref="website" placeholder="Website" v-model="userWebsite" name="Website" maxlength=200 rows="1")
-        a(:href="websiteUrl" v-if="websiteUrl")
-          button.inline-button
-            img.icon.visit.arrow-icon(src="@/assets/visit.svg")
-      //- badges
-      UserBadges(:user="user" :isCurrentUser="isCurrentUser")
+    //- color and name
+    .row
+      .button-wrap
+        button.change-color(@click.left.stop="toggleColorPicker" :class="{active: state.colorPickerIsVisible}")
+          .current-color(:style="{ background: userColor }")
+        ColorPicker(:currentColor="userColor" :visible="state.colorPickerIsVisible" @selectedColor="updateUserColor")
+      input.name.user-details-name(placeholder="What's your name?" v-model="userName" name="Name" maxlength=100)
+    //- description
+    .row
+      textarea(ref="descriptionElement" placeholder="Describe yourself" v-model="userDescription" name="Description" maxlength=220 rows="1")
+    //- website
+    .row
+      input(ref="website" placeholder="Website" v-model="userWebsite" name="Website" maxlength=200 rows="1")
+      a(:href="websiteUrl" v-if="websiteUrl")
+        button.inline-button
+          img.icon.visit.arrow-icon(src="@/assets/visit.svg")
+    //- badges
+    UserBadges(:user="user" :isCurrentUser="isCurrentUser")
 
   ItemDetailsDebug(:item="props.user")
 </template>
 
 <style lang="stylus">
 .user-details-info
-  .user-badges
-    margin-top -10px
   .user-details-name
-    margin-left 6px
+    margin-left var(--horizontal-distance-between)
   .error-message
     margin-top 10px
   .upgrade
@@ -160,7 +162,7 @@ const updateUserColor = (newValue) => {
     margin-bottom 0
 
   .inline-button
-    margin-left 6px
+    margin-left var(--horizontal-distance-between)
     background-color var(--primary-background)
     cursor pointer
     &:hover
@@ -190,11 +192,6 @@ const updateUserColor = (newValue) => {
     .user
       margin-right 6px
 
-  .other-user-info
-    max-height 200px
-    // overflow scroll
-    margin-bottom -8px
-    padding-bottom 8px
   .explore-spaces-section
     max-height 120px
 </style>

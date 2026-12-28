@@ -113,34 +113,21 @@ export default {
       return false
     }
   },
-  elementHeightFromHeader (element, isChildElement) {
+  elementHeightFromHeader (element) {
     if (!element) { return }
     const viewport = this.visualViewport()
     const rect = element.getBoundingClientRect()
     let header = document.querySelector('header')
     if (!header) { return }
     header = header.getBoundingClientRect()
-    let height = viewport.height - header.bottom - (viewport.height - rect.bottom)
-    if (isChildElement) {
-      const dialog = element.closest('dialog')
-      const dialogRect = dialog.getBoundingClientRect()
-      height = height - (rect.y - dialogRect.y)
-    }
-    return height
+    return viewport.height - header.bottom - (viewport.height - rect.bottom)
   },
-  elementHeight (element, isChildElement) {
+  elementHeight (element) {
     if (!element) { return }
     const threshold = 10
     const rect = element.getBoundingClientRect()
-    let height
     const viewportHeight = this.visualViewport().height
-    height = viewportHeight - rect.y - threshold
-    if (isChildElement) {
-      const dialog = element.closest('dialog')
-      const dialogRect = dialog.getBoundingClientRect()
-      height = height - (rect.y - dialogRect.y)
-    }
-    return height
+    return viewportHeight - rect.y - threshold
   },
   dialogIsVisible () {
     const elements = document.querySelectorAll('dialog')
@@ -382,6 +369,10 @@ export default {
     // https://stackoverflow.com/a/9453447
     // returns 1.23
     return Math.round(number * 100) / 100
+  },
+  isSpaceBetweenCards (value, tolerance = 0) {
+    const spaces = [consts.spaceBetweenCards, consts.legacySpaceBetweenCards]
+    return spaces.some(space => this.isBetween({ value, min: space - tolerance, max: space + tolerance }))
   },
   roundToNearest (value, divider) {
     divider = divider || consts.spaceBetweenCards
@@ -2539,23 +2530,18 @@ export default {
   },
   urlIsSpace (url) {
     if (!url) { return }
+    if (this.urlIsKinopioRootOrStaticPage(url)) { return }
     if (this.urlIsGroupInvite(url)) { return }
     if (this.urlIsSpaceInvite(url)) { return }
-    let spaceUrlPattern
-    if (consts.isDevelopment()) {
-      // https://regexr.com/5hjc2
-      spaceUrlPattern = new RegExp(/(?:kinopio\.local:.*\/)(.*)\b/gi)
-    } else {
-      // https://regexr.com/60jvc
-      // 'https://kinopio.club/' (protocol required)
-      // no 'invite?' after 'club' (no invite links)
-      // alphanumber and '-' characters after
-      // until whitespace or end of string
-      spaceUrlPattern = new RegExp(/(https:\/\/kinopio\.club\/)(?:(?!invite\?).)(['A-Za-z0-9-]*)/gi)
-    }
+    // https://regexr.com/60jvc
+    // kinopio domain + '/' (protocol required)
+    // no 'invite?' after domain (no invite links)
+    // alphanumber and '-' characters after
+    // until whitespace or end of string
+    const domain = consts.kinopioDomain().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const spaceUrlPattern = new RegExp(`(${domain}\\/)(?:(?!invite\\?).)(['A-Za-z0-9-]*)`, 'gi')
     const isSpaceUrl = url.match(spaceUrlPattern)
     if (!isSpaceUrl) { return }
-    if (this.urlIsKinopioRootOrStaticPage(url)) { return }
     return true
   },
   urlIsKinopioRootOrStaticPage (url) {
