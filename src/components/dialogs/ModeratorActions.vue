@@ -78,7 +78,7 @@ const showModal = async () => {
   await nextTick()
   const element = dialogElement.value
   if (!element || element.open) { return }
-  element.showModal() // top layer, ::backdrop, inert page, esc fires cancel
+  element.showModal()
   updateDialogHeight()
 }
 const closeDialog = () => {
