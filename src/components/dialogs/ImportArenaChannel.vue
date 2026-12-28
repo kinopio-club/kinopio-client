@@ -187,7 +187,7 @@ const createSpace = async (channel) => {
 }
 const importSpace = async (space) => {
   console.info('🌳 importSpace', space)
-  if (userStore.getUserCardsCreatedWillBeOverLimitFromSpace(space)) {
+  if (userStore.getUserCardsCreatedWillBeOverLimitFromNewSpace(space)) {
     state.error.cardsCreatedIsOverLimit = true
     return
   }
