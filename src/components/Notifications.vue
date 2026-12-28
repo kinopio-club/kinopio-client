@@ -689,14 +689,14 @@ aside.notifications(@click.left="closeAllDialogs")
       &:first-child
         margin-left 0
   button
-    margin-left var(--distance-between-buttons)
+    margin-left var(--horizontal-distance-between)
   .button-only
     margin 0
 
   button + button,
   button + label,
   .button-wrap + .button-wrap
-    margin-left var(--distance-between-buttons)
+    margin-left var(--horizontal-distance-between)
 
   .hidden
     display none

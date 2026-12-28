@@ -45,7 +45,6 @@ export const useUserStore = defineStore('user', {
     filterShowAbsoluteDates: false,
     filterUnchecked: false,
     filterComments: false,
-    shouldHideTutorialCards: false,
     shouldHideDateCards: false,
     shouldEmailNotifications: true,
     shouldEmailBulletin: true,
@@ -589,6 +588,17 @@ export const useUserStore = defineStore('user', {
       const count = cards.filter(card => !card.isCreatedBySystem && !card.isRemoved).length
       if (!count) { return }
       return this.getUserCardsCreatedWillBeOverLimit(count)
+    },
+
+    // created spaces
+
+    async getUserHasCreatedSpace () {
+      const defaultSpaceNames = ['Hello Kinopio', 'Inbox']
+      const spaces = await cache.getAllSpaces() // only checks cached spaces, for speed
+      return spaces.some(space => {
+        if (defaultSpaceNames.includes(space.name)) { return false }
+        return space.userId === this.id
+      })
     },
 
     // inbox

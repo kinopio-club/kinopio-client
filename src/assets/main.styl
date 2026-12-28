@@ -25,8 +25,8 @@
 
   --subsection-padding 5px
   --button-fixed-height 30px
-  --distance-between-buttons 5px
-  --vertical-distance-between-rows 10px
+  --horizontal-distance-between 5px
+  --vertical-distance-between 10px
   --is-checked-opacity 0.6
   --focus-padding 20px
   --small-focus-padding 16px
@@ -514,7 +514,7 @@ p
 .segmented-buttons + .segmented-buttons,
 .button-wrap + .button-wrap,
 .button-wrap + .segmented-buttons
-  margin-left var(--distance-between-buttons)
+  margin-left var(--horizontal-distance-between)
 .segmented-buttons
   > .button-wrap + .button-wrap
     margin-left 0
@@ -559,7 +559,7 @@ dialog
   .button-wrap + label,
   .segmented-buttons + .button-wrap,
   .button-wrap + .segmented-buttons
-    margin-left var(--distance-between-buttons)
+    margin-left var(--horizontal-distance-between)
   .title-row
     display flex
     justify-content space-between
@@ -581,7 +581,7 @@ dialog
   button + .segmented-buttons
     margin-top 10px
   .row
-    margin-bottom var(--vertical-distance-between-rows)
+    margin-bottom var(--vertical-distance-between)
     display flex
     align-items center
     position relative

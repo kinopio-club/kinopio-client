@@ -149,7 +149,7 @@ const updateUserColor = (newValue) => {
 <style lang="stylus">
 .user-details-info
   .user-details-name
-    margin-left var(--distance-between-buttons)
+    margin-left var(--horizontal-distance-between)
   .error-message
     margin-top 10px
   .upgrade
@@ -163,7 +163,7 @@ const updateUserColor = (newValue) => {
     margin-bottom 0
 
   .inline-button
-    margin-left var(--distance-between-buttons)
+    margin-left var(--horizontal-distance-between)
     background-color var(--primary-background)
     cursor pointer
     &:hover

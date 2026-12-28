@@ -769,8 +769,8 @@ export const useSpaceStore = defineStore('space', {
       space.editedAt = new Date().toISOString()
       space.collaboratorKey = nanoid()
       space.readOnlyKey = nanoid()
-      const shouldHideTutorialCards = userStore.shouldHideTutorialCards
-      if (shouldHideTutorialCards) {
+      const userHasCreatedSpace = await userStore.getUserHasCreatedSpace()
+      if (userHasCreatedSpace) {
         space.connections = []
         space.cards = []
         space.boxes = []
