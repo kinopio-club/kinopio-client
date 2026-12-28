@@ -513,7 +513,7 @@ aside.notifications(@click.left="closeAllDialogs")
       button(@click.left="removeNotifySpaceNotFound")
         img.icon.cancel(src="@/assets/add.svg")
 
-  .persistent-item(v-if="notifySpaceIsRemoved")
+  .persistent-item.danger(v-if="notifySpaceIsRemoved")
     p This space is removed
     .row(v-if="currentUserIsSpaceCreator")
       button(@click.left="restoreSpace")

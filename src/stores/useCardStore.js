@@ -994,7 +994,7 @@ export const useCardStore = defineStore('cards', {
           const prevCardElement = utils.cardElement(prevCard)
           const prevCardRect = prevCardElement.getBoundingClientRect()
           const prevCardHeight = prevCardRect.height || prevCard.height
-          card.y = prevCard.y + (prevCardHeight * zoom) + consts.spaceBetweenCards
+          card.y = prevCard.y + Math.round(prevCardHeight * zoom) + consts.spaceBetweenCards
           prevCard = card
         }
         const rect = utils.cardRectFromId(card.id)
