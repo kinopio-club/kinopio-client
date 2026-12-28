@@ -26,10 +26,10 @@ const resultsSectionsElement = ref(null)
 const shouldUseProduction = true
 
 onMounted(() => {
-  window.addEventListener('resize', updateDialogHeight)
+  window.addEventListener('resize', updateHeight)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateDialogHeight)
+  window.removeEventListener('resize', updateHeight)
 })
 
 const props = defineProps({
@@ -167,7 +167,7 @@ const updateResultsSectionsHeight = async () => {
   if (!props.visible) { return }
   await nextTick()
   const element = resultsSectionsElement.value
-  state.resultsSectionsHeight = utils.elementHeight(element, true)
+  state.resultsSectionsHeight = utils.elementHeight(element) - consts.dialogBordersHeight
 }
 const updateDialogHeight = async () => {
   if (!props.visible) { return }

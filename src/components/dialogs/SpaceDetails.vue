@@ -13,6 +13,7 @@ import SpaceFilters from '@/components/dialogs/SpaceFilters.vue'
 import SpaceList from '@/components/SpaceList.vue'
 import AddSpaceButton from '@/components/AddSpaceButton.vue'
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 import debounce from 'lodash-es/debounce'
 import uniqBy from 'lodash-es/uniqBy'
@@ -142,7 +143,7 @@ const updateDialogHeight = async () => {
 const updateResultsSectionHeight = async () => {
   await nextTick()
   const element = resultsElement.value
-  state.resultsSectionHeight = utils.elementHeight(element) - 2
+  state.resultsSectionHeight = utils.elementHeight(element) - consts.dialogBordersHeight
 }
 
 // filters
