@@ -129,12 +129,12 @@ dialog.pricing(v-if="visible" :open="visible" @click.left.stop="closeDialogs" re
         p Kinopio is free for
           button.small-button(@click.stop="toggleFreeLimitFAQIsVisible" :class="{active: state.freeLimitFAQIsVisible}")
             span {{freeCardsCreatedLimit}} cards
-          span afterwards it's ${{monthlyPrice}}/month or ${{yearlyPrice}}/year.
+          span Afterwards it's ${{monthlyPrice}}/month or ${{yearlyPrice}}/year.
       template(v-else)
         p Kinopio is free for
           button.small-button(@click.stop="toggleFreeLimitFAQIsVisible" :class="{active: state.freeLimitFAQIsVisible}")
             span {{freeCardsCreatedLimit}} cards
-          span afterwards it's ${{monthlyPrice}}/month, ${{yearlyPrice}}/year, or ${{lifetimePrice}}/life.
+          span Afterwards it's ${{monthlyPrice}}/month, ${{yearlyPrice}}/year, or ${{lifetimePrice}}/life.
 
       FreeLimitFAQ(:visible="state.freeLimitFAQIsVisible")
 

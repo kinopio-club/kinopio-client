@@ -6,6 +6,7 @@ import { useUserStore } from '@/stores/useUserStore'
 import { useSpaceStore } from '@/stores/useSpaceStore'
 
 import FreeLimitFAQ from '@/components/dialogs/FreeLimitFAQ.vue'
+import UserLabelInline from '@/components/UserLabelInline.vue'
 import consts from '@/consts.js'
 
 const globalStore = useGlobalStore()
@@ -36,6 +37,7 @@ const state = reactive({
 
 const cardsCreatedCount = computed(() => userStore.cardsCreatedCount || 0)
 const freeCardsCreatedLimit = computed(() => consts.freeCardsCreatedLimit)
+const currentUser = computed(() => userStore.getUserAllState)
 
 const triggerUpgradeUserIsVisible = () => {
   const currentUserIsSignedIn = userStore.getUserIsSignedIn
@@ -60,8 +62,8 @@ const closeChildDialogs = () => {
 <template lang="pug">
 section.subsection.cards-created-progress(@click="closeChildDialogs")
   .row
-    p
-      img.icon.amount(src="@/assets/amount.svg")
+    .row
+      UserLabelInline(:user="currentUser" :shouldHideName="true")
       span {{cardsCreatedCount}}/{{freeCardsCreatedLimit}} free cards created
     .button-wrap
       button.small-button(@click.stop="toggleFreeLimitFAQIsVisible" :class="{active: state.freeLimitFAQIsVisible}")
