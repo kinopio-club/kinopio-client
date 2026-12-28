@@ -160,7 +160,7 @@ dialog.narrow.space-options(v-if="props.visible" :open="props.visible" @click.le
     .row(v-if="!props.isSpaceMember")
       .button-wrap
         button.danger(@click.left.stop="toggleReportSpamIsVisible" title="Report this Space as Spam" :class="{active: state.reportSpamIsVisible}")
-          span Report
+          span Report Spam
         ReportSpamConfirmation(:visible="state.reportSpamIsVisible" @closeDialog="closeReportSpam")
     //- Card Count
     template(v-if="state.cardsCreatedIsOverLimit")
@@ -187,7 +187,14 @@ dialog.narrow.space-options(v-if="props.visible" :open="props.visible" @click.le
 
 <style lang="stylus">
 dialog.space-options
+  top 16px
+  // same as SpaceFilters
   left initial
-  top 14px
-  right 6px
+  right -212px
+  @media(max-width 560px)
+    right -100px
+  @media(max-width 430px)
+    right -50px
+  @media(max-width 370px)
+    right -0px
 </style>
