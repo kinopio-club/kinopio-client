@@ -7,11 +7,11 @@ export default {
         name: 'All',
         color: ''
       },
-      {
-        id: 3,
-        name: "Fran's Picks",
-        color: 'pink'
-      },
+      // {
+      //   id: 3,
+      //   name: "Fran's Picks",
+      //   color: 'pink'
+      // },
       {
         id: 1,
         name: 'Life',
