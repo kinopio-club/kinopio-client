@@ -570,9 +570,6 @@ dialog
     align-items center
   .title-section
     background-color var(--secondary-background)
-    border-top-left-radius var(--dialog-radius)
-    border-top-right-radius var(--dialog-radius)
-
   p + button,
   button + p,
   p + .button-wrap,
@@ -595,6 +592,9 @@ dialog
     padding 8px
     user-select text
   > section
+    &.title-section
+      border-top-left-radius var(--dialog-radius)
+      border-top-right-radius var(--dialog-radius)
     &:first-child
       border-top-left-radius calc(var(--dialog-radius) - 1px)
       border-top-right-radius calc(var(--dialog-radius) - 1px)

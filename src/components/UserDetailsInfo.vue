@@ -107,9 +107,9 @@ const updateUserColor = (newValue) => {
 </script>
 
 <template lang="pug">
-.user-details-info.title-section(@click.stop="closeDialogs")
+section.user-details-info.title-section(@click.stop="closeDialogs")
   //- Other User
-  section(v-if="!isCurrentUser")
+  template(v-if="!isCurrentUser")
     .user-info
       .row
         User(:user="user" :isClickable="false" :detailsOnRight="false" :key="user.id")
@@ -123,25 +123,24 @@ const updateUserColor = (newValue) => {
       UserBadges(v-if="props.showUserBadges" :user="user" :isCurrentUser="isCurrentUser")
   //- Current User
   template(v-if="isCurrentUser")
-    section.current-user
-      //- color and name
-      .row
-        .button-wrap
-          button.change-color(@click.left.stop="toggleColorPicker" :class="{active: state.colorPickerIsVisible}")
-            .current-color(:style="{ background: userColor }")
-          ColorPicker(:currentColor="userColor" :visible="state.colorPickerIsVisible" @selectedColor="updateUserColor")
-        input.name.user-details-name(placeholder="What's your name?" v-model="userName" name="Name" maxlength=100)
-      //- description
-      .row
-        textarea(ref="descriptionElement" placeholder="Describe yourself" v-model="userDescription" name="Description" maxlength=220 rows="1")
-      //- website
-      .row
-        input(ref="website" placeholder="Website" v-model="userWebsite" name="Website" maxlength=200 rows="1")
-        a(:href="websiteUrl" v-if="websiteUrl")
-          button.inline-button
-            img.icon.visit.arrow-icon(src="@/assets/visit.svg")
-      //- badges
-      UserBadges(:user="user" :isCurrentUser="isCurrentUser")
+    //- color and name
+    .row
+      .button-wrap
+        button.change-color(@click.left.stop="toggleColorPicker" :class="{active: state.colorPickerIsVisible}")
+          .current-color(:style="{ background: userColor }")
+        ColorPicker(:currentColor="userColor" :visible="state.colorPickerIsVisible" @selectedColor="updateUserColor")
+      input.name.user-details-name(placeholder="What's your name?" v-model="userName" name="Name" maxlength=100)
+    //- description
+    .row
+      textarea(ref="descriptionElement" placeholder="Describe yourself" v-model="userDescription" name="Description" maxlength=220 rows="1")
+    //- website
+    .row
+      input(ref="website" placeholder="Website" v-model="userWebsite" name="Website" maxlength=200 rows="1")
+      a(:href="websiteUrl" v-if="websiteUrl")
+        button.inline-button
+          img.icon.visit.arrow-icon(src="@/assets/visit.svg")
+    //- badges
+    UserBadges(:user="user" :isCurrentUser="isCurrentUser")
 
   ItemDetailsDebug(:item="props.user")
 </template>
