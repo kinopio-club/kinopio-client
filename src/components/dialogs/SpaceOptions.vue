@@ -140,7 +140,7 @@ const closeReportSpam = () => {
 </script>
 
 <template lang="pug">
-dialog.wide.space-options(v-if="props.visible" :open="props.visible" @click.left.stop="closeChildDialogs" ref="dialogElement" :style="{'max-height': state.dialogHeight + 'px'}")
+dialog.narrow.space-options(v-if="props.visible" :open="props.visible" @click.left.stop="closeChildDialogs" ref="dialogElement" :style="{'max-height': state.dialogHeight + 'px'}")
   section.title-section
     p Space Options
   section
@@ -148,13 +148,14 @@ dialog.wide.space-options(v-if="props.visible" :open="props.visible" @click.left
       //- AskToAddToExplore
       AddToExplore
     .row
-      //- Import / Export
-      ImportExportButton(ref="importExportButtonElement" @childDialogIsVisible="closeReportSpam")
       //- Duplicate
       .button-wrap
         button(@click.left="duplicateSpace" title="Duplicate this Space")
           img.icon.duplicate(src="@/assets/duplicate.svg")
           span Duplicate
+    .row
+      //- Import / Export
+      ImportExportButton(ref="importExportButtonElement" @childDialogIsVisible="closeReportSpam")
     //- Report Spam
     .row(v-if="!props.isSpaceMember")
       .button-wrap
@@ -186,9 +187,7 @@ dialog.wide.space-options(v-if="props.visible" :open="props.visible" @click.left
 
 <style lang="stylus">
 dialog.space-options
-  @media(max-width 600px)
-    left initial
-    right -100px
-  @media(max-width 430px)
-    right 0
+  left initial
+  top 14px
+  right 6px
 </style>
