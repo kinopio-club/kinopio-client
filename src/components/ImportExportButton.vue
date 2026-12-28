@@ -53,6 +53,8 @@ const toggleImportIsVisible = () => {
   emitChildDialogIsVisible(state.importIsVisible)
 }
 
+defineExpose({ closeDialogs })
+
 </script>
 
 <template lang="pug">

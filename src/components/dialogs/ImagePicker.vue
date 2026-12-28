@@ -364,16 +364,18 @@ const scrollIntoView = () => {
 }
 const updateDialogHeight = async () => {
   if (!props.visible) { return }
-  await nextTick()
-  const element = dialogElement.value
-  const dialogHeight = utils.elementHeight(element)
   updateResultsSectionHeight()
 }
 const updateResultsSectionHeight = async () => {
   if (!props.visible) { return }
   await nextTick()
+  const dialog = dialogElement.value
   const element = resultsSectionElement.value
-  state.resultsSectionHeight = utils.elementHeight(element, true)
+  if (!dialog || !element) { return }
+  const maxDialogHeight = utils.visualViewport().height * 0.7 // matches dialog max-height
+  const dialogHeight = Math.min(utils.elementHeight(dialog), maxDialogHeight)
+  const offset = element.offsetTop
+  state.resultsSectionHeight = dialogHeight - offset - consts.dialogBordersHeight
 }
 </script>
 

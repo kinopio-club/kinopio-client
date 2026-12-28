@@ -13,6 +13,7 @@ import SpaceFilters from '@/components/dialogs/SpaceFilters.vue'
 import SpaceList from '@/components/SpaceList.vue'
 import AddSpaceButton from '@/components/AddSpaceButton.vue'
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 import debounce from 'lodash-es/debounce'
 import uniqBy from 'lodash-es/uniqBy'
@@ -91,6 +92,9 @@ const spaceName = computed(() => spaceStore.name)
 // dialog
 
 const spaceDetailsIsPinned = computed(() => globalStore.spaceDetailsIsPinned)
+watch(spaceDetailsIsPinned, () => {
+  updateHeights()
+})
 const style = computed(() => {
   return { maxHeight: state.dialogHeight + 'px' }
 })
@@ -139,7 +143,7 @@ const updateDialogHeight = async () => {
 const updateResultsSectionHeight = async () => {
   await nextTick()
   const element = resultsElement.value
-  state.resultsSectionHeight = utils.elementHeight(element) - 2
+  state.resultsSectionHeight = utils.elementHeight(element) - consts.dialogBordersHeight
 }
 
 // filters
@@ -399,8 +403,8 @@ const updateCachedSpacesWithRemoteSpaces = async (remoteSpaces) => {
 
 <template lang="pug">
 dialog.space-details.is-pinnable.wide(v-if="props.visible" :open="props.visible" @click.left="closeDialogs" ref="dialogElement" :style="style" :data-is-pinned="spaceDetailsIsPinned" :class="{'is-pinned': spaceDetailsIsPinned, 'back-button-is-visible': backButtonIsVisible}")
-  section
-    SpaceDetailsInfo(@removeSpaceId="removeSpaceFromSpaces" @closeDialogs="closeDialogs" @updateDialogHeight="updateHeights" :currentSpaceIsHidden="currentSpaceIsHidden" @addSpace="addSpace")
+  section.title-section
+    SpaceDetailsInfo(@removeSpaceId="removeSpaceFromSpaces" @closeDialogs="closeDialogs" :currentSpaceIsHidden="currentSpaceIsHidden")
   section.results-actions
     .row.title-row
       div
@@ -446,7 +450,7 @@ dialog.space-details.is-pinnable.wide(v-if="props.visible" :open="props.visible"
 <style lang="stylus">
 dialog.space-details
   &.back-button-is-visible
-    left -18px
+    left -19px
   button.disabled
     opacity 0.5
     pointer-events none
@@ -461,8 +465,10 @@ dialog.space-details
     border-radius 100px
     margin-left 3px
   &.is-pinned
-    left -40px
+    left -38px
     top -36px
+    &.back-button-is-visible
+      left -65px
   .space-list
     .inline-favorite-wrap
       padding-top 4px

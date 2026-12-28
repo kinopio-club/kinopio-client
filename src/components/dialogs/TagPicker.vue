@@ -9,6 +9,7 @@ import { useApiStore } from '@/stores/useApiStore'
 import cache from '@/cache.js'
 import Tag from '@/components/Tag.vue'
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 import createFuzzySearch from '@/libs/fuzzySearch.js'
 import last from 'lodash-es/last'
@@ -229,7 +230,7 @@ const updateResultsSectionHeight = async () => {
   if (!props.visible) { return }
   await nextTick()
   const element = resultsElement.value
-  state.resultsSectionHeight = utils.elementHeight(element, true)
+  state.resultsSectionHeight = utils.elementHeight(element) - consts.dialogBordersHeight
 }
 </script>
 
