@@ -7,6 +7,7 @@ import { useSpaceStore } from '@/stores/useSpaceStore'
 import SpaceList from '@/components/SpaceList.vue'
 import Loader from '@/components/Loader.vue'
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 
 const globalStore = useGlobalStore()
 const spaceStore = useSpaceStore()
@@ -15,10 +16,10 @@ const dialogElement = ref(null)
 const resultsElement = ref(null)
 
 onMounted(() => {
-  window.addEventListener('resize', updateDialogHeight)
+  window.addEventListener('resize', updateHeights)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateDialogHeight)
+  window.removeEventListener('resize', updateHeights)
 })
 
 const props = defineProps({
@@ -33,11 +34,17 @@ const state = reactive({
 
 watch(() => props.visible, (value, prevValue) => {
   if (value) {
-    updateDialogHeight()
-    updateResultsSectionHeight()
+    updateHeights()
   }
 })
+watch(() => props.spaces, () => {
+  updateHeights()
+})
 
+const updateHeights = async () => {
+  await updateDialogHeight()
+  updateResultsSectionHeight()
+}
 const updateDialogHeight = async () => {
   if (!props.visible) { return }
   await nextTick()
@@ -48,7 +55,9 @@ const updateResultsSectionHeight = async () => {
   if (!props.visible) { return }
   await nextTick()
   const element = resultsElement.value
-  state.resultsSectionHeight = utils.elementHeightFromHeader(element, true)
+  if (!element || !state.dialogHeight) { return }
+  const offset = element.offsetTop
+  state.resultsSectionHeight = state.dialogHeight - offset - consts.dialogBordersHeight
 }
 
 const parentDialog = computed(() => 'live')
@@ -58,7 +67,7 @@ const changeSpace = (space) => {
 </script>
 
 <template lang="pug">
-dialog.live(v-if="props.visible" :open="props.visible" ref="dialog" :style="{'max-height': state.dialogHeight + 'px'}")
+dialog.live(v-if="props.visible" :open="props.visible" ref="dialogElement" :style="{'max-height': state.dialogHeight + 'px'}")
   section.title-section
     .row.title-row
       span
@@ -71,7 +80,7 @@ dialog.live(v-if="props.visible" :open="props.visible" ref="dialog" :style="{'ma
     p No public spaces are currently being edited, check back soon
     img.placeholder(src="@/assets/cat-book.jpg")
 
-  section.results-section.results-section-border-top(v-if="props.spaces.length" ref="results" :style="{'max-height': state.resultsSectionHeight + 'px'}")
+  section.results-section.results-section-border-top(v-if="props.spaces.length" ref="resultsElement" :style="{'max-height': state.resultsSectionHeight + 'px'}")
     SpaceList(
       :spaces="props.spaces"
       :showOtherUsers="true"

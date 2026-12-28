@@ -12,6 +12,7 @@ import ColorPicker from '@/components/dialogs/ColorPicker.vue'
 import SpaceCardList from '@/components/SpaceCardList.vue'
 import Loader from '@/components/Loader.vue'
 import utils from '@/utils.js'
+import consts from '@/consts.js'
 import cache from '@/cache.js'
 
 import uniqBy from 'lodash-es/uniqBy'
@@ -137,7 +138,7 @@ const updateResultsSectionHeight = async () => {
   if (!visible.value) { return }
   await nextTick()
   const element = resultsElement.value
-  state.resultsSectionHeight = utils.elementHeight(element) - 2
+  state.resultsSectionHeight = utils.elementHeight(element) - consts.dialogBordersHeight
 }
 const updateDialogHeight = async () => {
   await nextTick()

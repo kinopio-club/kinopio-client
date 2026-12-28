@@ -38,6 +38,7 @@ export default {
     return { width: this.defaultCardWidth, height: 32 }
   },
   defaultDialogWidth: 250,
+  dialogBordersHeight: 2, // top + bottom border
   minBoxSize: 70,
   defaultBoxWidth: 224,
   defaultBoxHeight: 105,
