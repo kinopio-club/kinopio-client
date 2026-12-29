@@ -188,6 +188,15 @@ const focusName = async () => {
   if (!element) { return }
   element.focus()
 }
+
+// focus
+
+const focusOnStartItem = () => {
+  globalStore.updateFocusOnItemId(currentConnection.value.startItemId)
+}
+const focusOnEndItem = () => {
+  globalStore.updateFocusOnItemId(currentConnection.value.endItemId)
+}
 </script>
 
 <template lang="pug">
@@ -202,18 +211,24 @@ dialog.connection-details.narrow(v-if="visible" :open="visible" :style="styles" 
         ColorPicker(:currentColor="color" :visible="state.colorPickerIsVisible" @selectedColor="updateColor" :recentColors="recentColors")
       input.connection-name(:disabled="!canEditConnection" placeholder="Connection Name" v-model="name" ref="nameElement" @blur="blur" :class="{'is-dark': colorisDark}" @keyup.enter.prevent="closeAllDialogs")
 
-    .row.title-row(v-if="canEditConnection")
-      div
+    .row.title-row
+      .left-side
         //- Remove
-        button.danger(@click.left="removeConnection")
+        button.danger(v-if="canEditConnection" @click.left="removeConnection" title="Remove Connection")
           img.icon(src="@/assets/remove.svg")
-      div
+        //- focus
+        .segmented-buttons
+          button(@click.left="focusOnStartItem" title="Focus on Start Item")
+            img.icon.left-arrow(src="@/assets/down-arrow.svg")
+          button(@click.left="focusOnEndItem" title="Focus on End Item")
+            img.icon.right-arrow(src="@/assets/right-arrow.svg")
+      .right-side
         //- Filter
-        button.small-button(@click.left.prevent="toggleFilteredInSpace" @keydown.stop.enter="toggleFilteredInSpace" :class="{active: isFilteredInSpace}")
+        button.small-button(@click.left.prevent="toggleFilteredInSpace" @keydown.stop.enter="toggleFilteredInSpace" :class="{active: isFilteredInSpace}" title="Filter Connected Items")
           img.icon(src="@/assets/filter.svg")
         //- Settings
         .button-wrap
-          button.small-button(@click.left.stop="toggleConnectionsSettingsIsVisible" @keydown.stop.enter="toggleConnectionsSettingsIsVisible" :class="{active: state.connectionsSettingsIsVisible}")
+          button.small-button(@click.left.stop="toggleConnectionsSettingsIsVisible" @keydown.stop.enter="toggleConnectionsSettingsIsVisible" :class="{active: state.connectionsSettingsIsVisible}" title="Connection Settings")
             img.icon(src="@/assets/settings.svg")
         UserSettingsConnections(:visible="state.connectionsSettingsIsVisible")
 
@@ -244,7 +259,16 @@ dialog.connection-details.narrow(v-if="visible" :open="visible" :style="styles" 
   .edit-message
     button
       margin-top 10px
-
+  .left-side
+    display flex
+    align-items center
+    .segmented-buttons
+      margin-top 0
+    button + .segmented-buttons
+      margin-left var(--horizontal-distance-between)
+  .icon.right-arrow
+    transform rotate(0deg)
+    vertical-align 1px
   .name
     color var(--primary)
   .info-section
