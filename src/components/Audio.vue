@@ -282,7 +282,7 @@ const stopMovingPlayhead = () => {
       cursor pointer
     &:hover
       button
-        box-shadow 3px 3px 0 var(--heavy-shadow)
+        box-shadow 3px 3px 0 var(--dark-shadow)
         background var(--secondary-hover-background)
     &:active,
     &.active

@@ -169,6 +169,9 @@ const trimName = (name) => {
 }
 const createSpace = async (channel) => {
   const space = utils.emptySpace(nanoid())
+  const user = { id: userStore.id, color: userStore.color, name: userStore.name }
+  space.userId = user.id
+  space.users.push(user)
   space.cacheDate = new Date().toISOString()
   space.name = channel.title
   const metaCard = {

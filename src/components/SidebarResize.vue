@@ -62,7 +62,7 @@ const remove = (event) => {
       &:active
         button
           box-shadow none
-          background var(--heavy-shadow) !important
+          background var(--dark-shadow) !important
     .icon
       -webkit-user-drag none
       user-drag none

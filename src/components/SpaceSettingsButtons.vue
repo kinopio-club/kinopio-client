@@ -126,5 +126,5 @@ const toggleCardShouldSnap = () => {
 
   dialog.new-card-color-settings
     top initial
-    bottom 16px
+    bottom 28px
 </style>

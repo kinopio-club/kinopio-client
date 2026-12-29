@@ -12,7 +12,6 @@ import NotificationSettings from '@/components/dialogs/NotificationSettings.vue'
 import DeleteAccountConfirmation from '@/components/dialogs/DeleteAccountConfirmation.vue'
 import ThemeSettings from '@/components/dialogs/ThemeSettings.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
-import ModeratorActions from '@/components/dialogs/ModeratorActions.vue'
 import DateAndTimeSettings from '@/components/dialogs/DateAndTimeSettings.vue'
 import User from '@/components/User.vue'
 import consts from '@/consts.js'
@@ -49,7 +48,6 @@ const state = reactive({
   userDateAndTimeSettingsIsVisible: false,
   deleteAccountConfirmationVisible: false,
   userApiInfoIsVisible: false,
-  moderatorActionsSettingsIsVisible: false,
   notificationSettingsIsVisible: false,
   themeSettingsIsVisible: false
 })
@@ -68,7 +66,6 @@ const closeDialogs = () => {
   state.notificationSettingsIsVisible = false
   state.themeSettingsIsVisible = false
   state.userApiInfoIsVisible = false
-  state.moderatorActionsSettingsIsVisible = false
   state.deleteAccountConfirmationVisible = false
 }
 
@@ -104,10 +101,9 @@ const toggleUserApiInfoIsVisible = () => {
   closeDialogs()
   state.userApiInfoIsVisible = !isVisible
 }
-const toggleModeratorActionsSettingsIsVisible = () => {
-  const isVisible = state.moderatorActionsSettingsIsVisible
+const showModeratorActions = () => {
   closeDialogs()
-  state.moderatorActionsSettingsIsVisible = !isVisible
+  globalStore.moderatorActionsIsVisible = true
 }
 const toggleUserDateAndTimeSettingsIsVisible = () => {
   const isVisible = state.userDateAndTimeSettingsIsVisible
@@ -194,10 +190,8 @@ const toggleIsDebugMode = () => {
     //- Moderator Actions
     .row(v-if="isModerator")
       .button-wrap
-        button(@click.left.stop="toggleModeratorActionsSettingsIsVisible" :class="{active: state.moderatorActionsSettingsIsVisible}")
+        button(@click.left.stop="showModeratorActions" :class="{active: globalStore.moderatorActionsIsVisible}")
           span Moderator
-          teleport(to="#settings-child-dialogs" defer)
-            ModeratorActions(:visible="state.moderatorActionsSettingsIsVisible")
 
   //- Delete Account
   section.delete-account

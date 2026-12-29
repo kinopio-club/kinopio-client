@@ -58,6 +58,9 @@ export const useGlobalStore = defineStore('global', {
     cardVotes: new Map(),
     spaceComponentIsMounted: false,
 
+    // modal dialogs
+    moderatorActionsIsVisible: false,
+
     // zoom and scroll
     spaceZoomPercent: consts.spaceZoom.default,
     spaceZoomOffset: { x: 0, y: 0 }, // above and left outside space
@@ -2094,6 +2097,8 @@ export const useGlobalStore = defineStore('global', {
       this.importArenaChannelIsVisible = false
       this.groupsIsVisible = false
       this.shouldSnapAlign = false
+      // modal dialogs
+      this.moderatorActionsIsVisible = false
     },
     toggleCardSelected (cardId) {
       const previousMultipleCardsSelectedIds = this.previousMultipleCardsSelectedIds
