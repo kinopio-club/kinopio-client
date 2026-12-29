@@ -2000,7 +2000,12 @@ export const useGlobalStore = defineStore('global', {
       const matches = utils.spaceAndCardIdFromUrl(url)
       if (!matches) { return }
       if (matches.cardId) {
-        this.updateFocusOnItemId(matches.cardId)
+        const isReloaded = window.history.state?.urlItemIsFocused
+        const shouldRestorePosition = isReloaded && cache.spacePrevPagePosition(matches.spaceId)
+        if (!shouldRestorePosition) {
+          this.updateFocusOnItemId(matches.cardId)
+        }
+        window.history.replaceState({ ...window.history.state, urlItemIsFocused: true }, '')
       }
       this.spaceUrlToLoad = `${consts.kinopioDomain()}/${matches.spaceUrl}`
     },

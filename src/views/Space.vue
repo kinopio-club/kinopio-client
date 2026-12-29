@@ -151,7 +151,7 @@ onMounted(async () => {
   window.addEventListener('touchmove', interact)
   window.addEventListener('mouseup', stopInteractions)
   window.addEventListener('touchend', handleTouchEnd)
-  window.addEventListener('visibilitychange', handleTouchEnd)
+  window.addEventListener('visibilitychange', handleVisibilityChange)
   // pause connection directions while the window or tab is inactive
   window.addEventListener('focus', updateConnectionDirectionsIsPaused)
   window.addEventListener('blur', updateConnectionDirectionsIsPaused)
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('touchmove', interact)
   window.removeEventListener('mouseup', stopInteractions)
   window.removeEventListener('touchend', handleTouchEnd)
-  window.removeEventListener('visibilitychange', handleTouchEnd)
+  window.removeEventListener('visibilitychange', handleVisibilityChange)
   window.removeEventListener('focus', updateConnectionDirectionsIsPaused)
   window.removeEventListener('blur', updateConnectionDirectionsIsPaused)
   document.removeEventListener('visibilitychange', updateConnectionDirectionsIsPaused)
@@ -1071,6 +1071,11 @@ const updateConnectionDirectionsIsPaused = () => {
 const handleTouchEnd = (event) => {
   globalStore.isTouchScrolling = false
   stopInteractions(event)
+}
+// end interactions when switching apps or tabs, because touchend might not fire
+const handleVisibilityChange = (event) => {
+  globalStore.shouldAddCard = false
+  handleTouchEnd(event)
 }
 const resetGlobalStoreState = () => {
   globalStore.itemSnapAlignGuides = {}
