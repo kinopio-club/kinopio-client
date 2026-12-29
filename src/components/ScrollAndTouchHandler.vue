@@ -305,6 +305,7 @@ const touchEnd = (event) => {
   multiTouchAction = null
 }
 const touchCancel = (event) => {
+  globalStore.shouldAddCard = false
   endPinchZoom()
   globalStore.isMultiTouchGesture = false
   globalStore.isTouchScrolling = false
