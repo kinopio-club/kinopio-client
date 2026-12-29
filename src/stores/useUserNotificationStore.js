@@ -182,6 +182,7 @@ export const useUserNotificationStore = defineStore('userNotifications', {
       const spaceStore = useSpaceStore()
       if (this.shouldPreventCardNotification(cardId)) { return }
       if (!date) { return }
+      if (utils.dateIsToday(date) || utils.dateIsPast(date)) { return } // only notify for future dates
       const recipientUserIds = this.recipientUserIds.concat(userStore.id) // date mentions also notify current user
       const notification = {
         type: 'cardDateMention',
