@@ -182,6 +182,7 @@ A [native](https://tauri.app) app wrapper around the website, it lives in `src-t
 | ------------- |-------------|
 | `src-tauri/tauri.conf.json` | App name, identifier, window size, dev and production URLs |
 | `src-tauri/src/lib.rs` | Creates windows and tabs, menu, opens external links in the system browser |
+| `src-tauri/src/color_panel.rs` | Makes color inputs open the full macOS color panel |
 | `src-tauri/src/updates.rs` | Checks for, downloads, and installs app updates |
 | `src-tauri/src/init.js` | Script injected into the website by the desktop app, handles link clicks and key events |
 | `src-tauri/dev.js` | Used by `npm run desktop` to open the dev app at your tailnet url |

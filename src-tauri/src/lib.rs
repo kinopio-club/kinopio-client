@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+mod color_panel;
 mod updates;
 
 use std::sync::Mutex;
@@ -471,6 +473,8 @@ pub fn run() {
             .build(),
         )?;
       }
+      #[cfg(target_os = "macos")]
+      color_panel::use_for_color_inputs();
       let launch_url = LAUNCH_URL.lock().unwrap().take();
       build_window(app.handle(), MAIN_WINDOW_LABEL, launch_url, true)?;
       updates::start_silent_checks(app.handle());
