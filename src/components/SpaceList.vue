@@ -131,11 +131,12 @@ const currentUser = computed(() => userStore.getUserAllState)
 // spaces
 
 watch(() => props.spaces, (spaces) => {
+  if (!utils.arrayHasItems(spaces)) { return }
   const cardDetailsIsVisible = globalStore.cardDetailsIsVisibleForCardId
-  if (spaces && cardDetailsIsVisible) {
-    state.focusOnId = props.spaces[0].id
+  if (cardDetailsIsVisible) {
+    state.focusOnId = spaces[0].id
   }
-}, { deep: true })
+})
 
 const spacesFiltered = computed(() => {
   let spaces = props.spaces
@@ -302,6 +303,11 @@ const placeholder = computed(() => {
 })
 const updateFilteredSpaces = (spaces) => {
   state.filteredSpaces = spaces
+  if (!state.filter) { return }
+  // keep the focused space when results are refreshed
+  const focusedSpaceIsInResults = spaces.some(space => space.id === state.focusOnId)
+  if (focusedSpaceIsInResults) { return }
+  state.focusOnId = spaces[0]?.id || ''
 }
 const parentDialog = computed(() => {
   const cardDetailsIsVisible = globalStore.cardDetailsIsVisibleForCardId
@@ -320,15 +326,11 @@ const updateFilter = async (filter, isClearFilter) => {
       updatedAt: new Date().toISOString()
     }
   }
-  const spaces = spacesFiltered.value || props.spaces
-  if (!spaces.length) { return }
+  state.focusOnId = '' // updateFilteredSpaces focuses the first result
   if (!filter) {
-    state.focusOnId = ''
     await nextTick()
     updateScroll()
-    return
   }
-  state.focusOnId = spaces[0].id
 }
 
 // keyboard focus
@@ -413,6 +415,7 @@ span.space-list-wrap
     :parentIsPinned="parentIsPinned"
     :showCreateNewSpaceFromSearch="showCreateNewSpaceFromSearch"
     :isInitialValueFromSpaceListFilterInfo="true"
+    :shouldUpdateResultsOnItemsChange="true"
     :spaceListParentDialog="parentDialog"
     @updateFilter="updateFilter"
     @updateFilteredItems="updateFilteredSpaces"

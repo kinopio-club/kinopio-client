@@ -70,6 +70,15 @@ export default {
       return item
     } catch (error) {}
   },
+  async getLocalMany (keys) {
+    try {
+      return await idb.getMany(keys) // single transaction, faster than a get for each key
+    } catch (error) {
+      console.warn('getLocalMany', error)
+      // get items individually, so that one unreadable item doesn't hide the others
+      return Promise.all(keys.map(key => this.getLocal(key)))
+    }
+  },
   async removeLocal (key) {
     try {
       await idb.del(key)
@@ -156,11 +165,7 @@ export default {
   async getAllSpaces () {
     const keys = await idb.keys()
     const spaceKeys = keys.filter(key => key.startsWith('space-'))
-    const spaces = []
-    for (const key of spaceKeys) {
-      const space = await this.getLocal(key)
-      spaces.push(space)
-    }
+    const spaces = await this.getLocalMany(spaceKeys)
     let spacesWithNames = spaces.map(space => {
       space = utils.normalizeToObject(space)
       if (!space) { return }
@@ -172,6 +177,14 @@ export default {
       return b.cacheDate - a.cacheDate
     })
     return sortedSpaces
+  },
+  async getAllSpacesMeta () {
+    const spaces = await this.getAllSpaces()
+    const itemKeys = [...consts.itemTypes, 'tags']
+    return spaces.map(space => {
+      itemKeys.forEach(key => delete space[key])
+      return space
+    })
   },
 
   async updateSpaceByUpdates (updates, spaceId) {

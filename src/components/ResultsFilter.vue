@@ -76,7 +76,8 @@ const props = defineProps({
   isInitialValueFromSpaceListFilterInfo: Boolean,
   spaceListParentDialog: String,
   searchByAliases: Boolean,
-  shouldNotAutofocus: Boolean
+  shouldNotAutofocus: Boolean,
+  shouldUpdateResultsOnItemsChange: Boolean
 })
 
 const state = reactive({
@@ -156,6 +157,9 @@ const autoFocus = async () => {
 const updateFilter = (newValue) => {
   state.filter = newValue
   emit('updateFilter', state.filter)
+  updateFilteredItems()
+}
+const updateFilteredItems = () => {
   const results = fuzzySearch.value(state.filter)
   const items = results.map(result => {
     result.item.matchIndexes = props.searchByAliases ? [] : result.nameMatchIndexes
@@ -177,6 +181,11 @@ const fuzzySearch = computed(() => {
     const description = item.urlPreviewDescription?.slice(0, maxDescriptionLength)
     return [name, item.urlPreviewTitle, description]
   })
+})
+// items can load after the filter is typed
+watch(() => props.items, () => {
+  if (!props.shouldUpdateResultsOnItemsChange || !state.filter) { return }
+  updateFilteredItems()
 })
 const focusFilterInput = () => {
   const element = filterInputElement.value

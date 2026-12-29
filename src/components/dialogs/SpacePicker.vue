@@ -61,7 +61,7 @@ watch(() => props.visible, async (value, prevValue) => {
 })
 watch(() => props.userSpaces, (value, prevValue) => {
   updateSpaces()
-}, { deep: true })
+})
 
 const state = reactive({
   isLoading: false,
@@ -134,7 +134,7 @@ const updateSpaces = async () => {
   if (props.userSpaces) {
     state.spaces = props.userSpaces
   } else {
-    state.spaces = await cache.getAllSpaces()
+    state.spaces = await cache.getAllSpacesMeta()
     updateWithRemoteSpaces()
   }
   excludeCurrentSpace()

@@ -335,7 +335,7 @@ const removeSpaceFromSpaces = (spaceId) => {
 
 const updateLocalSpaces = async () => {
   if (!props.visible) { return }
-  let cacheSpaces = await cache.getAllSpaces()
+  let cacheSpaces = await cache.getAllSpacesMeta()
   cacheSpaces = utils.addCurrentUserIsCollaboratorToSpaces(cacheSpaces, userStore.getUserAllState)
   state.spaces = cacheSpaces
 }
