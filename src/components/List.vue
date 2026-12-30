@@ -22,6 +22,7 @@ import ItemConnectorButton from '@/components/ItemConnectorButton.vue'
 import postMessage from '@/postMessage.js'
 
 import { nanoid } from 'nanoid'
+import last from 'lodash-es/last'
 
 const globalStore = useGlobalStore()
 const listStore = useListStore()
@@ -151,6 +152,29 @@ const isFiltered = computed(() => {
   return !isFilteredByBox.value
 })
 
+// locked to background
+
+const isLocked = computed(() => Boolean(props.list.isLocked))
+const connections = computed(() => connectionStore.getConnectionsByItemId(props.list.id))
+const unlockButtonIconClasses = computed(() => {
+  const connection = last(connections.value) // matches ItemConnectorButton connectionColorisDark
+  const isDark = utils.colorIsDark(connection?.color || color.value)
+  return { 'is-light': !isDark, 'is-dark': isDark }
+})
+const unlockList = (event) => {
+  if (listWasDraggedFromButton(event)) { return }
+  if (globalStore.currentUserIsDrawingConnection) { return }
+  if (!userStore.getUserIsSpaceMember) {
+    const position = utils.cursorPositionInPage(event)
+    globalStore.addNotificationWithPosition({ message: 'List is Read Only', position, type: 'info', layer: 'space', icon: 'cancel' })
+    return
+  }
+  listStore.updateList({
+    id: props.list.id,
+    isLocked: false
+  })
+}
+
 // interacting
 
 const isPaintSelecting = computed(() => globalStore.currentUserIsPaintSelecting)
@@ -172,6 +196,7 @@ const currentListIsSelected = computed(() => {
 const updateIsHover = (value) => {
   if (globalStore.currentUserIsDraggingList) { return }
   if (isPaintSelecting.value) { return }
+  if (isLocked.value) { value = false }
   state.isHover = value
   if (value) {
     globalStore.currentUserIsHoveringOverListId = props.list.id
@@ -181,6 +206,7 @@ const updateIsHover = (value) => {
 }
 const startListInfoInteraction = async (event) => {
   let listId = props.list.id
+  if (isLocked.value) { return }
   if (event.target.closest('.connector')) {
     return
   }
@@ -233,6 +259,7 @@ const selectListAndConnectedCards = () => {
 }
 const endListInfoInteraction = (event) => {
   state.preventDraggedButtonFromToggling = globalStore.preventDraggedListFromShowingDetails
+  if (isLocked.value) { return }
   if (isConnectingTo.value) { return }
   if (isConnectingFrom.value) { return }
   const isMeta = event.metaKey || event.ctrlKey
@@ -351,6 +378,7 @@ const startLocking = (event) => {
   console.info('startLocking', event)
   updateTouchPosition(event)
   updateCurrentTouchPosition(event)
+  if (isLocked.value) { return }
   state.isLocking = true
   shouldCancelLocking = false
   setTimeout(() => {
@@ -530,6 +558,7 @@ const listClasses = computed(() => {
     active: currentListIsBeingDragged.value,
     'is-resizing': isResizing.value,
     'is-selected': currentListIsSelected.value,
+    'is-locked': isLocked.value,
     transition: globalStore.boxIsSnappingTransition,
     filtered: isFiltered.value,
     'list-fade-out': isListFadingOut.value
@@ -545,6 +574,9 @@ const infoClasses = computed(() => {
   }
   if (globalStore.boxIsSnappingTransition) {
     classes.push('transition')
+  }
+  if (isLocked.value) {
+    classes.push('is-locked')
   }
   return classes
 })
@@ -624,6 +656,7 @@ const addCard = async (event, shouldAppend) => {
 // resize
 
 const resizeIsVisible = computed(() => {
+  if (isLocked.value) { return }
   if (!canEditSpace.value) { return }
   if (userStore.getUserIsCommentOnly) { return }
   if (globalStore.isTouchDevice || utils.isMobile()) {
@@ -732,6 +765,7 @@ const clearFocus = () => {
   :data-width="props.list.resizeWidth"
   :data-height="props.list.height"
   :data-is-collapsed="props.list.isCollapsed"
+  :data-is-locked="isLocked"
   :data-connector-position="connectorPosition"
   :data-is-visible-in-viewport="state.isVisibleInViewport"
   :data-should-render="shouldRender"
@@ -812,7 +846,16 @@ const clearFocus = () => {
           button.small-button.inline-button
             img.icon.down-arrow(v-if="!props.list.isCollapsed" src="@/assets/down-arrow.svg")
             img.icon.right-arrow(v-else src="@/assets/right-arrow.svg")
+      //- unlock
+      //- .item-unlock-button maintains connection paths when list is locked
+      .inline-button-wrap.item-unlock-button(v-if="isLocked" title="Unlock List" :data-item-id="props.list.id" @click.left.stop="unlockList" @touchend.prevent.stop="unlockList")
+        button.small-button.inline-button(tabindex="-1")
+          .connected-colors
+            template(v-for="connection in connections" :key="connection.id")
+              .color(:style="{ background: connection.color }")
+          img.icon.lock-icon(src="@/assets/lock.svg" :class="unlockButtonIconClasses")
       ItemConnectorButton(
+        v-else
         :list="props.list"
         :isConnectingTo="isConnectingTo"
         :isConnectingFrom="isConnectingFrom"
@@ -897,6 +940,8 @@ const clearFocus = () => {
   padding-top 42px // consts.listInfoHeight + consts.listPadding
   border-radius var(--entity-radius)
   // z-index -1 !important
+  &.is-locked
+    pointer-events none
   &.hover
     box-shadow var(--hover-shadow)
   &.active
@@ -962,6 +1007,12 @@ const clearFocus = () => {
       height 0.2s var(--ease-out-circ),
       left 0.2s var(--ease-out-circ),
       top 0.2s var(--ease-out-circ)
+  // locked lists are part of the background, but their buttons and cards still work
+  &.is-locked
+    pointer-events none
+    box-shadow none
+    .inline-button-wrap
+      pointer-events all
   // buttons
   .inline-button-wrap
     display inline-block
@@ -1005,6 +1056,35 @@ const clearFocus = () => {
   .connected-colors
     left 1px
     top 9px
+  // unlock
+  .item-unlock-button
+    flex-shrink 0
+    cursor pointer
+    button
+      position relative
+      min-width initial
+      &:hover
+        .lock-icon
+          opacity 1
+    .lock-icon
+      position relative
+      height 10px
+      opacity 0.3 // matches CardUnlockButtons
+      &.is-light
+        filter none
+      &.is-dark
+        filter invert()
+    .connected-colors
+      position absolute
+      left 0
+      top 0
+      display flex
+      height 100%
+      width 100%
+      border-radius calc(var(--small-entity-radius) - 1px)
+      overflow hidden
+      .color
+        width 100%
   &.connector-top-left
     .connector
       order -1

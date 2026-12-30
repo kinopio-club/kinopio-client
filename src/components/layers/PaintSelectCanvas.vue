@@ -246,7 +246,7 @@ const updateSelectableLines = () => {
 }
 const updateSelectableLists = () => {
   selectableLists = []
-  const lists = listStore.getAllLists
+  const lists = listStore.getListsIsNotLocked
   lists.forEach(list => {
     const element = utils.listInfoElementFromId(list.id)
     if (!element) { return }

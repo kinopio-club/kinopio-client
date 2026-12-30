@@ -253,7 +253,7 @@ const updateSelectableItems = () => {
   })
   // lists
   const lists = []
-  listStore.getAllLists.forEach(list => {
+  listStore.getListsIsNotLocked.forEach(list => {
     const width = Number(list.resizeWidth) || list.width
     const height = list.height
     if (!width || !height) { return }

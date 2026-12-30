@@ -461,6 +461,8 @@ Name | Type | Description
 <code class="lists">height</code>                                     | `String` | The rendered height of the list
 <code class="lists">frameId</code>                                    | `Integer`  | The id of type of frame applied to the list, if any
 <code class="lists">resizeWidth</code>                                | `String` | The width of the list
+<code class="lists">isCollapsed</code>                                | `Boolean` | Whether the list is collapsed, which hides the cards inside it
+<code class="lists">isLocked</code>                                   | `Boolean` | Whether the list is locked and cannot be selected, moved, or resized in the client unless unlocked. Cards inside the list are not affected
 <code class="lists">shouldUpdateList</code>                           | `Boolean` | Whether the list dimensions, and the positions of the cards inside it, should be updated the next time the space is loaded. This is set automatically when adding cards to a list via the API.
 <code class="lists">spaceId</code>                                    | `String` | The space that the list belongs to
 <code class="lists">userId</code>                                     | `String` | The user that created the list

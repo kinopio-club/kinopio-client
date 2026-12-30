@@ -281,6 +281,10 @@ const checkCurrentConnectionSuccess = (event) => {
   // connected to list
   } else if (isCurrentConnectionConnected && listElement) {
     const list = listStore.getList(listElement.dataset.listId)
+    if (list.isLocked) {
+      globalStore.currentConnectionSuccess = {}
+      return
+    }
     globalStore.currentConnectionSuccess = list
     updates.endItemId = list.id
   } else {

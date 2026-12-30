@@ -543,7 +543,7 @@ export const useBoxStore = defineStore('boxes', {
         }
       })
       // lists
-      listStore.getAllLists.forEach(list => {
+      listStore.getListsIsNotLocked.forEach(list => {
         if (this.isItemInSelectedBoxes(list, selectedBox)) {
           lists.push(list)
         }
