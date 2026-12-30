@@ -1458,7 +1458,6 @@ const closeCardActionsSpacePicker = async () => {
   hideSpacePicker()
   globalStore.shouldPreventNextEnterKey = false
   await focusName()
-  // card actions can change the start of the name, so restore the cursor from the end
   const position = Math.max(0, name.value.length - nameLengthAfterCursor)
   setSelectionRange(position, position)
   textareaSizes()
@@ -1629,9 +1628,9 @@ const updatePicker = (event) => {
   const isInsideTagBrackets = isCursorInsideTagBrackets()
   const isInsideSlashCommand = isCursorInsideSlashCommand()
   const isInsideAtMention = isCursorInsideAtCommand()
+  const shouldResumeTyping = state.space.cardActionIsSelected && keyIsLettterOrNumber
   if (keyIsArrowUpOrDown) { return }
-  // resume typing after selecting a card action
-  if (state.space.cardActionIsSelected && keyIsLettterOrNumber) {
+  if (shouldResumeTyping) {
     hideSpacePicker()
   }
   if (key === '(') {

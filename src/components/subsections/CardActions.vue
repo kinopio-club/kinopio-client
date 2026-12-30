@@ -112,15 +112,15 @@ const isBoxDetails = computed(() => Boolean(globalStore.boxDetailsIsVisibleForBo
 // buttons
 
 const buttonNames = {
-  h1: 'h1 Header 1',
-  h2: 'h2 Header 2',
+  h1: 'Header h1',
+  h2: 'Header h2',
   font: 'Font',
   tag: 'Tag',
   frame: 'Frame',
   color: 'Color',
   lock: 'Lock to Background',
-  comment: 'Turn into Comment',
-  atMention: 'Add @User or @Date',
+  comment: 'Comment',
+  atMention: '@User or @Date Mention',
   counter: 'Vote Counter',
   url: 'URL'
 }
@@ -481,9 +481,9 @@ section.subsection.style-actions(
       :class="{ 'header-is-active': headerButtonsIsVisible && fontButtonIsVisible, 'is-box-details': isBoxDetails, 'only-font-button': !headerButtonsIsVisible }"
     )
       .segmented-buttons(v-show="headerButtonsIsVisible" :class="{ 'only-one-button': onlyOneHeaderButtonIsVisible }")
-        button(v-show="buttonIsVisible(buttonNames.h1)" :disabled="!canEditAll" @click="toggleHeader('h1Pattern')" :class="{ active: isH1, hover: buttonIsFocused(buttonNames.h1) }" title="Header 1" :data-name="buttonNames.h1")
+        button(v-show="buttonIsVisible(buttonNames.h1)" :disabled="!canEditAll" @click="toggleHeader('h1Pattern')" :class="{ active: isH1, hover: buttonIsFocused(buttonNames.h1) }" :title="buttonNames.h1" :data-name="buttonNames.h1")
           span h1
-        button(v-show="buttonIsVisible(buttonNames.h2)" :disabled="!canEditAll" @click="toggleHeader('h2Pattern')" :class="{ active: isH2, hover: buttonIsFocused(buttonNames.h2) }" title="Header 2" :data-name="buttonNames.h2")
+        button(v-show="buttonIsVisible(buttonNames.h2)" :disabled="!canEditAll" @click="toggleHeader('h2Pattern')" :class="{ active: isH2, hover: buttonIsFocused(buttonNames.h2) }" :title="buttonNames.h2" :data-name="buttonNames.h2")
           span h2
       //- Fonts
       button.toggle-fonts-button.small-button(:disabled="!canEditAll" v-if="isHeaderSelected" v-show="fontButtonIsVisible" @click.stop="toggleFontPickerIsVisible" :class="{ active: state.fontPickerIsVisible, hover: buttonIsFocused(buttonNames.font) }" :data-name="buttonNames.font")
@@ -501,7 +501,7 @@ section.subsection.style-actions(
       FramePicker(:visible="state.framePickerIsVisible" :cards="props.cards")
     //- Color
     .button-wrap(v-show="buttonIsVisible(buttonNames.color)" @click.left.stop="toggleColorPickerIsVisible")
-      button.change-color(:disabled="!canEditAll" :class="{ active: state.colorPickerIsVisible, hover: buttonIsFocused(buttonNames.color) }" title="Color" :data-name="buttonNames.color")
+      button.change-color(:disabled="!canEditAll" :class="{ active: state.colorPickerIsVisible, hover: buttonIsFocused(buttonNames.color) }" :title="buttonNames.color" :data-name="buttonNames.color")
         .current-color(:style="{ background: color }")
       ColorPicker(
         :currentColor="color"
@@ -513,14 +513,14 @@ section.subsection.style-actions(
       )
     //- Lock
     .button-wrap(v-show="buttonIsVisible(buttonNames.lock)")
-      button(:disabled="!canEditAll || lockedIsDisabled" @click="toggleIsLocked" :class="{ active: isLocked, hover: buttonIsFocused(buttonNames.lock) }" title="Lock to Background" :data-name="buttonNames.lock")
+      button(:disabled="!canEditAll || lockedIsDisabled" @click="toggleIsLocked" :class="{ active: isLocked, hover: buttonIsFocused(buttonNames.lock) }" :title="buttonNames.lock" :data-name="buttonNames.lock")
         img.icon(src="@/assets/lock.svg")
     //- Comment
-    .button-wrap(v-show="buttonIsVisible(buttonNames.comment)" title="Turn into Comment")
+    .button-wrap(v-show="buttonIsVisible(buttonNames.comment)" :title="buttonNames.comment")
       button(:disabled="isNotCollaborator" @click="toggleIsComment" :class="{ active: isComment, hover: buttonIsFocused(buttonNames.comment) }" :data-name="buttonNames.comment")
         img.icon.comment(src="@/assets/comment.svg")
     .button-wrap(v-show="buttonIsVisible(buttonNames.atMention)")
-      button(title="Add @User or @Date" :data-name="buttonNames.atMention" @click.stop="toggleAtMentionPickerIsVisible" :class="{ active: state.atMentionPickerIsVisible, hover: buttonIsFocused(buttonNames.atMention) }")
+      button(:title="buttonNames.atMention" :data-name="buttonNames.atMention" @click.stop="toggleAtMentionPickerIsVisible" :class="{ active: state.atMentionPickerIsVisible, hover: buttonIsFocused(buttonNames.atMention) }")
         span @
       AtMentionPicker(
         :visible="state.atMentionPickerIsVisible"
@@ -533,7 +533,7 @@ section.subsection.style-actions(
 
     //- Counter
     .button-wrap(v-show="buttonIsVisible(buttonNames.counter)")
-      button(:class="{ active: countersIsVisible, hover: buttonIsFocused(buttonNames.counter) }" :disabled="!canEditSpace" @click="toggleCounterIsVisible" title="Counter" :data-name="buttonNames.counter")
+      button(:class="{ active: countersIsVisible, hover: buttonIsFocused(buttonNames.counter) }" :disabled="!canEditSpace" @click="toggleCounterIsVisible" :title="buttonNames.counter" :data-name="buttonNames.counter")
         span Vote
     //- Url Preview
     template(v-if="!props.parentIsCardDetails && cardsWithUrlPreview.length")
