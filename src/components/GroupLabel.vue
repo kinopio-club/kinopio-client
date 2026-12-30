@@ -18,9 +18,9 @@ const emit = defineEmits(['selectGroup'])
 
 const isVisible = computed(() => Boolean(props.group))
 const shortName = computed(() => {
-  let name = props.group.name
-  name = utils.normalizeString(name)
-  return name.charAt(0).toUpperCase()
+  const name = props.group.name?.trim() || ''
+  const [firstCharacter = ''] = name
+  return firstCharacter.toUpperCase()
 })
 const isActive = computed(() => {
   if (props.isActive) { return true }
