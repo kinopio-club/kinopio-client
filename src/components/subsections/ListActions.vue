@@ -129,6 +129,20 @@ const toggleFramePickerIsVisible = () => {
   closeDialogs()
   state.framePickerIsVisible = !isVisible
 }
+
+// lock
+
+const isLocked = computed(() => props.lists.every(list => list.isLocked))
+const toggleIsLocked = () => {
+  const value = !isLocked.value
+  props.lists.forEach(list => {
+    const updates = { isLocked: value }
+    if (value) {
+      updates.z = 0
+    }
+    updateList(list, updates)
+  })
+}
 </script>
 
 <template lang="pug">
@@ -159,6 +173,10 @@ section.subsection.list-actions(
         button(:disabled="!canEditAll" @click.left.stop="toggleFramePickerIsVisible" :class="{ active: state.framePickerIsVisible || isFrames }")
           span Frame
         FramePicker(:visible="state.framePickerIsVisible" :lists="lists")
+      //- Lock
+      .button-wrap
+        button(:disabled="!canEditAll" @click="toggleIsLocked" :class="{active: isLocked}" title="Lock to Background")
+          img.icon(src="@/assets/lock.svg")
 
   //- collapsed horizontal label
   template(v-else)

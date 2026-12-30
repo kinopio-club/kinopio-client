@@ -167,6 +167,7 @@ const updateFilteredItems = () => {
   })
   emit('updateFilteredItems', items)
 }
+defineExpose({ updateFilteredItems })
 // long descriptions slow down matching without improving results much
 const maxDescriptionLength = 300
 // built once per items change, instead of on every keystroke

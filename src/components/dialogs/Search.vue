@@ -25,6 +25,7 @@ const apiStore = useApiStore()
 
 const dialogElement = ref(null)
 const resultsElement = ref(null)
+const resultsFilterElement = ref(null)
 
 const maxIterations = 30
 let currentIteration, updatePositionTimer
@@ -38,7 +39,7 @@ onMounted(() => {
     ({ name, args }) => {
       if (name === 'triggerSearchScopeIsRemote') {
         updateScopeIsCurrentSpace(false)
-      } else if (name === 'triggerSearchScopeIsCurrentSpace') {
+      } else if (name === 'triggerSearchScopeIsLocal') {
         updateScopeIsCurrentSpace(true)
       }
     }
@@ -90,9 +91,17 @@ const clearPreviousResultItem = () => {
 
 const search = computed(() => globalStore.search)
 const noResults = computed(() => state.hasSearched && !cards.value.length)
-const updateScopeIsCurrentSpace = (value) => {
+const updateScopeIsCurrentSpace = async (value) => {
+  // current space results are already up to date
+  if (value && state.scopeIsCurrentSpace) { return }
   state.scopeIsCurrentSpace = value
-  updateSearch(search.value)
+  await updateSearch(search.value)
+  if (!value || !state.scopeIsCurrentSpace || !search.value) { return }
+  // updateSearch includes all cards in the space, so filter them by the existing search
+  resultsFilterElement.value?.updateFilteredItems()
+  if (cards.value.length) {
+    focusFirstItem()
+  }
 }
 const updateSearch = async (search) => {
   globalStore.search = search
@@ -294,6 +303,7 @@ dialog.search.is-pinnable(@click="closeDialogs" v-if="visible" :open="visible" r
         span All Spaces
   section.results-section(v-if="currentUserIsSignedIn" ref="resultsElement" :style="{'max-height': state.resultsSectionHeight + 'px'}")
     ResultsFilter(
+      ref="resultsFilterElement"
       :showFilter="true"
       :isLoading="state.isLoading"
       :filterIsPersistent="true"

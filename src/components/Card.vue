@@ -1182,7 +1182,7 @@ const updateUrlPreviewOnline = async () => {
     const response = await apiStore.urlPreview({ url, card: props.card })
     if (!response) { throw 'urlPreview request failed' }
     const { data, host } = response
-    console.info('🚗 link preview', url, data)
+    console.info('🚗 link preview', url, data, response)
     updateUrlPreviewSuccess(url, data)
   } catch (error) {
     console.warn('🚑', error, url)

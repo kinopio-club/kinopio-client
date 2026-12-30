@@ -1152,6 +1152,7 @@ export default {
     if (element.dataset.isCollapsed === 'true') {
       list.height = consts.listInfoHeight
     }
+    list.isLocked = this.stringToBoolean(element.dataset.isLocked)
     list.connectorPosition = element.dataset.connectorPosition
     list.itemType = 'list'
     return list

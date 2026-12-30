@@ -78,6 +78,10 @@ export const useListStore = defineStore('lists', {
         return list.isCollapsed
       })
     },
+    getListsIsNotLocked () {
+      const lists = this.getAllLists
+      return lists.filter(list => !list.isLocked)
+    },
     getListHighestZ () {
       const lists = this.getAllLists
       return utils.highestItemZ(lists)
@@ -94,6 +98,7 @@ export const useListStore = defineStore('lists', {
       let lists = []
       elements.forEach(list => {
         if (list.dataset.isVisibleInViewport === 'false') { return }
+        if (list.dataset.isLocked === 'true') { return }
         lists.push(list)
       })
       lists = lists.map(list => this.getList(list.dataset.listId))
@@ -149,7 +154,7 @@ export const useListStore = defineStore('lists', {
       const globalStore = useGlobalStore()
       const userStore = useUserStore()
       const spaceStore = useSpaceStore()
-      const { id, color, x, y, name, resizeWidth, spaceId, z, isCollapsed } = list
+      const { id, color, x, y, name, resizeWidth, spaceId, z, isCollapsed, isLocked } = list
       const defaultListWidth = userStore.cardSettingsCardWrapWidth
       const zoom = globalStore.getSpaceCounterZoomDecimal
       const count = this.allIds.length
@@ -159,6 +164,7 @@ export const useListStore = defineStore('lists', {
       list.resizeWidth = resizeWidth || defaultListWidth || consts.minListWidth
       list.height = consts.listEmptyHeight
       list.isCollapsed = Boolean(isCollapsed)
+      list.isLocked = Boolean(isLocked)
       list.z = z || 0
       list.name = name || ''
       list.userId = userStore.id
@@ -341,6 +347,7 @@ export const useListStore = defineStore('lists', {
         y: delta.y * zoom
       }
       lists = lists || this.getListsSelected
+      lists = lists.filter(list => !list.isLocked) // lists can be locked while selected
       lists = lists.map(list => {
         this.moveListChildPlaceholders(list, delta)
         let x = Math.round(list.x + delta.x)
@@ -426,7 +433,7 @@ export const useListStore = defineStore('lists', {
     selectItemsInSelectedLists () {
       const globalStore = useGlobalStore()
       const cardStore = useCardStore()
-      const lists = this.getListsSelected
+      const lists = this.getListsSelected.filter(list => !list.isLocked)
       let cards = []
       lists.forEach(list => {
         const listCards = cardStore.getCardsByList(list.id)
