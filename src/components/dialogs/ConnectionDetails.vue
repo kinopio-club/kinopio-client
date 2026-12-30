@@ -191,11 +191,29 @@ const focusName = async () => {
 
 // focus
 
-const focusOnStartItem = () => {
-  globalStore.updateFocusOnItemId(currentConnection.value.startItemId)
+const focusOnLeftItem = () => {
+  const { startItemId, endItemId } = currentConnection.value
+  const startItem = spaceStore.getSpaceItemById(startItemId)
+  const endItem = spaceStore.getSpaceItemById(endItemId)
+  let itemId
+  if (endItem?.x > startItem?.x) {
+    itemId = startItemId
+  } else {
+    itemId = endItemId
+  }
+  globalStore.updateFocusOnItemId(itemId)
 }
-const focusOnEndItem = () => {
-  globalStore.updateFocusOnItemId(currentConnection.value.endItemId)
+const focusOnRightItem = () => {
+  const { startItemId, endItemId } = currentConnection.value
+  const startItem = spaceStore.getSpaceItemById(startItemId)
+  const endItem = spaceStore.getSpaceItemById(endItemId)
+  let itemId
+  if (endItem?.x > startItem?.x) {
+    itemId = endItemId
+  } else {
+    itemId = startItemId
+  }
+  globalStore.updateFocusOnItemId(itemId)
 }
 </script>
 
@@ -218,9 +236,9 @@ dialog.connection-details.narrow(v-if="visible" :open="visible" :style="styles" 
           img.icon(src="@/assets/remove.svg")
         //- focus
         .segmented-buttons
-          button(@click.left="focusOnStartItem" title="Focus on Start Item")
+          button(@click.left="focusOnLeftItem" title="Focus on Left Item")
             img.icon.left-arrow(src="@/assets/down-arrow.svg")
-          button(@click.left="focusOnEndItem" title="Focus on End Item")
+          button(@click.left="focusOnRightItem" title="Focus on Right Item")
             img.icon.right-arrow(src="@/assets/right-arrow.svg")
       .right-side
         //- Filter
