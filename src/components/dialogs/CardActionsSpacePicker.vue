@@ -32,8 +32,6 @@ let unsubscribes
 onMounted(() => {
   window.addEventListener('resize', updateDialogHeight)
   window.addEventListener('scroll', updateDialogHeight)
-  // subscribes before SpaceList does, so when SpaceList moves focus to the card actions
-  // the same key press isn't also handled here
   const globalActionUnsubscribe = globalStore.$onAction(
     ({ name, args }) => {
       if (!props.visible || state.childDialogIsVisible) { return }
@@ -138,7 +136,6 @@ const triggerSignUpOrInIsVisible = () => {
 }
 
 // card actions
-// the textarea keeps the real focus, so typing continues to filter
 
 const subsectionBackgroundColor = computed(() => utils.cssVariable('secondary-background'))
 const cardActionButtons = () => {
@@ -162,7 +159,6 @@ const selectableCardActions = () => {
   return names.filter(name => !hiddenCardActions.value.includes(name))
 }
 const updateFocusedItem = () => {
-  // nothing is focused until ArrowDown is pressed, or a search has results
   if (!props.search) {
     focusCardAction('')
     return
@@ -206,15 +202,12 @@ const selectFocusedCardAction = () => {
   const button = cardActionButtons().find(button => button.dataset.name === state.focusedCardAction)
   if (!button) { return }
   button.click()
-  // wait for keyup, so that the key press that opened the child dialog doesn't also select its first item
   window.addEventListener('keyup', focusChildDialog, { once: true, capture: true })
 }
-// emitted before the action is applied, so that it's applied to the name without the slash command
 const handleCardAction = (name) => {
   focusCardAction(name)
   emit('selectCardAction')
 }
-// emitted by CardActions after each button click, and after an @mention is selected
 const updateChildDialogIsVisible = async () => {
   await new Promise(resolve => setTimeout(resolve)) // wait for action to complete and render
   if (!props.visible) { return }
@@ -230,42 +223,6 @@ const focusChildDialog = () => {
   if (element.contains(document.activeElement)) { return }
   if (element.classList.contains('at-picker')) { return } // navigated from the textarea
   element.querySelector('input, button, [tabindex="0"]')?.focus()
-}
-
-// spaces
-
-const spaceListIsVisible = computed(() => {
-  return currentUserIsSignedIn.value && Boolean(filteredSpaces.value.length)
-})
-const spaceListIsFocused = computed(() => state.focusedList === 'spaces' && !state.childDialogIsVisible)
-const filteredSpaces = computed(() => {
-  const spaces = state.spaces.filter(space => !spaceStore.getSpaceIsHiddenById(space.id))
-  if (!props.search) { return spaces }
-  const fuzzySearch = createFuzzySearch(spaces, (space) => [space.name])
-  return fuzzySearch(props.search).map(result => {
-    const space = utils.clone(result.item)
-    space.matchIndexes = result.nameMatchIndexes
-    return space
-  })
-})
-const updateStateSpaces = (spaces) => {
-  state.spaces = spaces.filter(space => space.id !== spaceStore.id)
-}
-const updateSpaces = async () => {
-  if (!currentUserIsSignedIn.value) { return }
-  updateStateSpaces(await cache.getAllSpacesMeta())
-  await updateWithRemoteSpaces()
-}
-const updateWithRemoteSpaces = async () => {
-  state.isLoading = !state.spaces.length
-  let spaces = await apiStore.getUserSpaces()
-  state.isLoading = false
-  if (!spaces) { return }
-  spaces = utils.addCurrentUserIsCollaboratorToSpaces(spaces, currentUser.value)
-  updateStateSpaces(spaces)
-}
-const selectSpace = (space) => {
-  emit('selectSpace', space)
 }
 
 // new space
@@ -302,6 +259,42 @@ const createNewSpace = async () => {
   await apiStore.createSpace(space)
   state.isLoadingNewSpace = false
   selectSpace(space)
+}
+
+// space list
+
+const spaceListIsVisible = computed(() => {
+  return currentUserIsSignedIn.value && Boolean(filteredSpaces.value.length)
+})
+const spaceListIsFocused = computed(() => state.focusedList === 'spaces' && !state.childDialogIsVisible)
+const filteredSpaces = computed(() => {
+  const spaces = state.spaces.filter(space => !spaceStore.getSpaceIsHiddenById(space.id))
+  if (!props.search) { return spaces }
+  const fuzzySearch = createFuzzySearch(spaces, (space) => [space.name])
+  return fuzzySearch(props.search).map(result => {
+    const space = utils.clone(result.item)
+    space.matchIndexes = result.nameMatchIndexes
+    return space
+  })
+})
+const updateStateSpaces = (spaces) => {
+  state.spaces = spaces.filter(space => space.id !== spaceStore.id)
+}
+const updateSpaces = async () => {
+  if (!currentUserIsSignedIn.value) { return }
+  updateStateSpaces(await cache.getAllSpacesMeta())
+  await updateWithRemoteSpaces()
+}
+const updateWithRemoteSpaces = async () => {
+  state.isLoading = !state.spaces.length
+  let spaces = await apiStore.getUserSpaces()
+  state.isLoading = false
+  if (!spaces) { return }
+  spaces = utils.addCurrentUserIsCollaboratorToSpaces(spaces, currentUser.value)
+  updateStateSpaces(spaces)
+}
+const selectSpace = (space) => {
+  emit('selectSpace', space)
 }
 </script>
 
