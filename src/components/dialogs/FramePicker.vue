@@ -17,9 +17,11 @@ const dialogElement = ref(null)
 
 onMounted(() => {
   window.addEventListener('resize', updateDialogHeight)
+  window.addEventListener('keydown', handleArrowKeys, true)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateDialogHeight)
+  window.removeEventListener('keydown', handleArrowKeys, true)
 })
 
 const emit = defineEmits(['updateCount'])
@@ -61,6 +63,22 @@ const updateDialogHeight = async () => {
 const scrollIntoView = () => {
   const element = dialogElement.value
   globalStore.scrollElementIntoView({ element })
+}
+
+// keyboard focus
+
+const handleArrowKeys = (event) => {
+  if (!props.visible) { return }
+  const isArrowUp = event.key === 'ArrowUp'
+  const isArrowDown = event.key === 'ArrowDown'
+  if (!isArrowUp && !isArrowDown) { return }
+  if (event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) { return }
+  event.preventDefault()
+  event.stopPropagation()
+  const items = Array.from(dialogElement.value?.querySelectorAll('li') || [])
+  const currentIndex = items.indexOf(document.activeElement)
+  const item = isArrowDown ? items[currentIndex + 1] : items[currentIndex - 1]
+  item?.focus()
 }
 
 // frames

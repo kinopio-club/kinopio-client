@@ -168,7 +168,7 @@ const handleEscapeKeyDown = (event) => {
   if (!props.visible || !childDialogIsVisible.value) { return }
   if (utils.isCompositionKeyboardEvent(event)) { return }
   event.preventDefault()
-  event.stopImmediatePropagation()
+  event.stopPropagation()
   shouldPreventEscapeKeyUp = true
   const shouldPreventEmit = true
   closeDialogs(shouldPreventEmit)
@@ -177,7 +177,7 @@ const handleEscapeKeyDown = (event) => {
 const handleEscapeKeyUp = (event) => {
   if (event.key !== 'Escape' || !shouldPreventEscapeKeyUp) { return }
   shouldPreventEscapeKeyUp = false
-  event.stopImmediatePropagation()
+  event.stopPropagation()
 }
 
 // url preview
