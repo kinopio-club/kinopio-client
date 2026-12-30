@@ -126,7 +126,7 @@ dialog.item-tips.narrow(v-if="visible" @click.stop="closeDialogs" :open="visible
         article
           .row
             p
-              span Link to Other Spaces
+              span Slash Commands and Link to Other Spaces
             span.badge.keyboard-shortcut /
         article
           .row
