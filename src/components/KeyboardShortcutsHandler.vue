@@ -889,7 +889,7 @@ const selectAllItemsBelowCursor = (position) => {
   lines = lines.filter(line => (line.y * zoom) > position.y)
   const lineIds = lines.map(line => line.id)
   // lists
-  let lists = listStore.getListsIsNotLocked
+  let lists = listStore.getAllLists
   const cardListIds = cardListIdsToSelect(cards)
   lists = lists.filter(list => (list.y * zoom) > position.y || cardListIds.includes(list.id))
   const listIds = lists.map(list => list.id)
@@ -921,7 +921,7 @@ const selectAllItemsAboveCursor = (position) => {
   lines = lines.filter(line => (line.y * zoom) < position.y)
   const lineIds = lines.map(line => line.id)
   // lists
-  let lists = listStore.getListsIsNotLocked
+  let lists = listStore.getAllLists
   const cardListIds = cardListIdsToSelect(cards)
   lists = lists.filter(list => (list.y * zoom) < position.y || cardListIds.includes(list.id))
   const listIds = lists.map(list => list.id)
@@ -951,7 +951,7 @@ const selectAllItemsRightOfCursor = (position) => {
   })
   const boxIds = boxes.map(box => box.id)
   // lists
-  let lists = listStore.getListsIsNotLocked
+  let lists = listStore.getAllLists
   const cardListIds = cardListIdsToSelect(cards)
   lists = lists.filter(list => {
     return (list.x * zoom) >= position.x || cardListIds.includes(list.id)
@@ -982,7 +982,7 @@ const selectAllItemsLeftOfCursor = (position) => {
   })
   const boxIds = boxes.map(box => box.id)
   // lists
-  let lists = listStore.getListsIsNotLocked
+  let lists = listStore.getAllLists
   const cardListIds = cardListIdsToSelect(cards)
   lists = lists.filter(list => {
     return (list.x * zoom) <= position.x || cardListIds.includes(list.id)

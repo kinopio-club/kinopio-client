@@ -347,7 +347,6 @@ export const useListStore = defineStore('lists', {
         y: delta.y * zoom
       }
       lists = lists || this.getListsSelected
-      lists = lists.filter(list => !list.isLocked) // lists can be locked while selected
       lists = lists.map(list => {
         this.moveListChildPlaceholders(list, delta)
         let x = Math.round(list.x + delta.x)
@@ -433,7 +432,7 @@ export const useListStore = defineStore('lists', {
     selectItemsInSelectedLists () {
       const globalStore = useGlobalStore()
       const cardStore = useCardStore()
-      const lists = this.getListsSelected.filter(list => !list.isLocked)
+      const lists = this.getListsSelected
       let cards = []
       lists.forEach(list => {
         const listCards = cardStore.getCardsByList(list.id)
