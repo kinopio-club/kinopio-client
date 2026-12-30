@@ -14,10 +14,14 @@ Helpful for creating smaller backgrounds inside spaces, and for defining places 
 
 Unlock items by clicking the `Lock button` on the item.
 
-<video autoplay loop muted playsinline class="large">
+<video autoplay loop muted playsinline class="small">
   <source src="https://updates.kinopio.club/pages/help/posts/locking/1.mp4">
 </video>
 
-## Locking Lists
+## Locked Lists
 
-You can also locked lists in the same way. The cards inside a locked list aren't locked so you can still edit them, move them, and add new cards to the list.
+When you lock a list, the cards inside it aren't locked so you can still edit, move, and add new cards to the list.
+
+<video autoplay loop muted playsinline class="small">
+  <source src="https://updates.kinopio.club/pages/help/posts/locking/2.mp4">
+</video>
