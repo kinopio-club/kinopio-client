@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
   unsubscribes()
 })
 
-const emit = defineEmits(['closeDialogs'])
+const emit = defineEmits(['closeDialogs', 'action'])
 
 const props = defineProps({
   visible: Boolean,
@@ -65,6 +65,11 @@ const props = defineProps({
   backgroundColor: String,
   backgroundColorIsFromTheme: Boolean,
   parentIsCardDetails: Boolean,
+  hiddenButtons: { // data-names
+    type: Array,
+    default () { return [] }
+  },
+  focusedButton: String, // data-name
   cards: {
     type: Array,
     default () { return [] }
@@ -104,6 +109,31 @@ const cardIds = computed(() => props.cards.map(card => card.id))
 const isSingleCard = computed(() => props.cards.length === 1)
 const isBoxDetails = computed(() => Boolean(globalStore.boxDetailsIsVisibleForBoxId))
 
+// buttons
+
+const buttonNames = {
+  h1: 'Header h1',
+  h2: 'Header h2',
+  font: 'Font',
+  tag: 'Tag',
+  frame: 'Frame',
+  color: 'Color',
+  lock: 'Lock to Background',
+  comment: 'Comment',
+  atMention: '@User or @Date Mention',
+  counter: 'Vote Counter',
+  url: 'URL'
+}
+const buttonIsVisible = (name) => !props.hiddenButtons.includes(name)
+const buttonIsFocused = (name) => props.focusedButton === name
+const headerButtonsIsVisible = computed(() => buttonIsVisible(buttonNames.h1) || buttonIsVisible(buttonNames.h2))
+const onlyOneHeaderButtonIsVisible = computed(() => buttonIsVisible(buttonNames.h1) !== buttonIsVisible(buttonNames.h2))
+const fontButtonIsVisible = computed(() => isHeaderSelected.value && buttonIsVisible(buttonNames.font))
+// emitted before the action is applied, so that the parent can update the card first
+const emitAction = (name) => {
+  emit('action', name)
+}
+
 // utils
 
 const closeDialogs = (shouldPreventEmit) => {
@@ -131,13 +161,15 @@ const cardsWithUrlPreview = computed(() => {
   })
 })
 const toggleUrlPreviewOptionsIsVisible = () => {
+  emitAction(buttonNames.url)
   state.urlPreviewOptionsIsVisible = !state.urlPreviewOptionsIsVisible
 }
 
 // items (cards only)
 
 const items = computed(() => {
-  return props.cards.map(card => ({ ...card, isCard: true }))
+  // read from the store because props are only updated after the parent re-renders
+  return props.cards.map(card => ({ ...(cardStore.getCard(card.id) || card), isCard: true }))
 })
 
 const label = 'CARD'
@@ -190,6 +222,7 @@ const tagNamesInCard = computed(() => {
   return props.tagsInCard.map(tag => tag.name)
 })
 const toggleTagPickerIsVisible = () => {
+  emitAction(buttonNames.tag)
   const isVisible = state.tagPickerIsVisible
   closeDialogs()
   state.tagPickerIsVisible = !isVisible
@@ -216,6 +249,7 @@ const removeColor = () => {
   items.value.forEach(item => updateCard(item, { backgroundColor: null }))
 }
 const toggleColorPickerIsVisible = () => {
+  emitAction(buttonNames.color)
   const isVisible = state.colorPickerIsVisible
   closeDialogs()
   state.colorPickerIsVisible = !isVisible
@@ -234,6 +268,7 @@ const isFrames = computed(() => {
   return cards.length === props.cards.length
 })
 const toggleFramePickerIsVisible = () => {
+  emitAction(buttonNames.frame)
   const isVisible = state.framePickerIsVisible
   closeDialogs()
   state.framePickerIsVisible = !isVisible
@@ -257,6 +292,7 @@ const removeHeaderFromItemNames = () => {
   })
 }
 const toggleHeader = async (pattern) => {
+  emitAction(pattern === 'h1Pattern' ? buttonNames.h1 : buttonNames.h2)
   await updateCardDimensions()
   const matches = itemsWithPattern(pattern)
   const shouldPrepend = matches.length < items.value.length
@@ -267,6 +303,7 @@ const toggleHeader = async (pattern) => {
   }
 }
 const toggleFontPickerIsVisible = () => {
+  emitAction(buttonNames.font)
   const isVisible = state.fontPickerIsVisible
   closeDialogs()
   state.fontPickerIsVisible = !isVisible
@@ -292,6 +329,7 @@ const lockedIsDisabled = computed(() => {
   return items.value.every(item => item.listId)
 })
 const toggleIsLocked = () => {
+  emitAction(buttonNames.lock)
   const value = !isLocked.value
   items.value.filter(item => !item.listId).forEach(item => {
     const updates = { isLocked: value }
@@ -309,8 +347,9 @@ const isComment = computed(() => {
 })
 const toggleIsComment = async () => {
   if (isNotCollaborator.value) { return }
+  emitAction(buttonNames.comment)
   const value = !isComment.value
-  props.cards.forEach(card => {
+  items.value.forEach(card => {
     const update = {
       id: card.id,
       name: utils.nameWithoutCommentPattern(card.name),
@@ -330,6 +369,7 @@ const countersIsVisible = computed(() => {
   return props.cards.every(card => card.counterIsVisible)
 })
 const toggleCounterIsVisible = () => {
+  emitAction(buttonNames.counter)
   const counterIsVisible = !countersIsVisible.value
   props.cards.forEach(card => {
     cardStore.updateCard({
@@ -348,6 +388,7 @@ const toggleCounterIsVisible = () => {
 // @ mention
 
 const toggleAtMentionPickerIsVisible = async () => {
+  emitAction(buttonNames.atMention)
   const isVisible = state.atMentionPickerIsVisible
   closeDialogs()
   state.atMentionPickerIsVisible = !isVisible
@@ -435,29 +476,32 @@ section.subsection.style-actions(
     span {{ label }}
   .row
     //- h1/h2
-    .button-wrap.header-buttons-wrap(:class="{ 'header-is-active': isHeaderSelected, 'is-box-details': isBoxDetails }")
-      .segmented-buttons
-        button(:disabled="!canEditAll" @click="toggleHeader('h1Pattern')" :class="{ active: isH1 }" title="Header 1")
+    .button-wrap.header-buttons-wrap(
+      v-show="headerButtonsIsVisible || fontButtonIsVisible"
+      :class="{ 'header-is-active': headerButtonsIsVisible && fontButtonIsVisible, 'is-box-details': isBoxDetails, 'only-font-button': !headerButtonsIsVisible }"
+    )
+      .segmented-buttons(v-show="headerButtonsIsVisible" :class="{ 'only-one-button': onlyOneHeaderButtonIsVisible }")
+        button(v-show="buttonIsVisible(buttonNames.h1)" :disabled="!canEditAll" @click="toggleHeader('h1Pattern')" :class="{ active: isH1, hover: buttonIsFocused(buttonNames.h1) }" :title="buttonNames.h1" :data-name="buttonNames.h1")
           span h1
-        button(:disabled="!canEditAll" @click="toggleHeader('h2Pattern')" :class="{ active: isH2 }" title="Header 2")
+        button(v-show="buttonIsVisible(buttonNames.h2)" :disabled="!canEditAll" @click="toggleHeader('h2Pattern')" :class="{ active: isH2, hover: buttonIsFocused(buttonNames.h2) }" :title="buttonNames.h2" :data-name="buttonNames.h2")
           span h2
       //- Fonts
-      button.toggle-fonts-button.small-button(:disabled="!canEditAll" v-if="isHeaderSelected" @click.stop="toggleFontPickerIsVisible" :class="{ active: state.fontPickerIsVisible }")
+      button.toggle-fonts-button.small-button(:disabled="!canEditAll" v-if="isHeaderSelected" v-show="fontButtonIsVisible" @click.stop="toggleFontPickerIsVisible" :class="{ active: state.fontPickerIsVisible, hover: buttonIsFocused(buttonNames.font) }" :data-name="buttonNames.font")
         span Aa
       FontPicker(:visible="state.fontPickerIsVisible" :cards="props.cards" @selectFont="updateHeaderFont" @selectFontSize="udpateHeaderFontSize")
     //- Tag
-    .button-wrap
-      button(:disabled="!canEditAll" @click.left.stop="toggleTagPickerIsVisible" :class="{ active: state.tagPickerIsVisible }")
+    .button-wrap(v-show="buttonIsVisible(buttonNames.tag)")
+      button(:disabled="!canEditAll" @click.left.stop="toggleTagPickerIsVisible" :class="{ active: state.tagPickerIsVisible, hover: buttonIsFocused(buttonNames.tag) }" :data-name="buttonNames.tag")
         span Tag
       TagPickerStyleActions(:visible="state.tagPickerIsVisible" :cards="props.cards" :tagNamesInCard="tagNamesInCard")
     //- Frame
-    .button-wrap
-      button(:disabled="!canEditAll" @click.left.stop="toggleFramePickerIsVisible" :class="{ active: state.framePickerIsVisible || isFrames }")
+    .button-wrap(v-show="buttonIsVisible(buttonNames.frame)")
+      button(:disabled="!canEditAll" @click.left.stop="toggleFramePickerIsVisible" :class="{ active: state.framePickerIsVisible || isFrames, hover: buttonIsFocused(buttonNames.frame) }" :data-name="buttonNames.frame")
         span Frame
       FramePicker(:visible="state.framePickerIsVisible" :cards="props.cards")
     //- Color
-    .button-wrap(@click.left.stop="toggleColorPickerIsVisible")
-      button.change-color(:disabled="!canEditAll" :class="{active: state.colorPickerIsVisible}" title="Color")
+    .button-wrap(v-show="buttonIsVisible(buttonNames.color)" @click.left.stop="toggleColorPickerIsVisible")
+      button.change-color(:disabled="!canEditAll" :class="{ active: state.colorPickerIsVisible, hover: buttonIsFocused(buttonNames.color) }" :title="buttonNames.color" :data-name="buttonNames.color")
         .current-color(:style="{ background: color }")
       ColorPicker(
         :currentColor="color"
@@ -468,15 +512,15 @@ section.subsection.style-actions(
         @removeColor="removeColor"
       )
     //- Lock
-    .button-wrap
-      button(:disabled="!canEditAll || lockedIsDisabled" @click="toggleIsLocked" :class="{active: isLocked}" title="Lock to Background")
+    .button-wrap(v-show="buttonIsVisible(buttonNames.lock)")
+      button(:disabled="!canEditAll || lockedIsDisabled" @click="toggleIsLocked" :class="{ active: isLocked, hover: buttonIsFocused(buttonNames.lock) }" :title="buttonNames.lock" :data-name="buttonNames.lock")
         img.icon(src="@/assets/lock.svg")
     //- Comment
-    .button-wrap(title="Turn into Comment")
-      button(:disabled="isNotCollaborator" @click="toggleIsComment" :class="{active: isComment}")
+    .button-wrap(v-show="buttonIsVisible(buttonNames.comment)" :title="buttonNames.comment")
+      button(:disabled="isNotCollaborator" @click="toggleIsComment" :class="{ active: isComment, hover: buttonIsFocused(buttonNames.comment) }" :data-name="buttonNames.comment")
         img.icon.comment(src="@/assets/comment.svg")
-    .button-wrap
-      button(title="Add @User or @Date" @click.stop="toggleAtMentionPickerIsVisible" :class="{active: state.atMentionPickerIsVisible}")
+    .button-wrap(v-show="buttonIsVisible(buttonNames.atMention)")
+      button(:title="buttonNames.atMention" :data-name="buttonNames.atMention" @click.stop="toggleAtMentionPickerIsVisible" :class="{ active: state.atMentionPickerIsVisible, hover: buttonIsFocused(buttonNames.atMention) }")
         span @
       AtMentionPicker(
         :visible="state.atMentionPickerIsVisible"
@@ -488,13 +532,13 @@ section.subsection.style-actions(
       )
 
     //- Counter
-    .button-wrap
-      button(:class="{active: countersIsVisible}" :disabled="!canEditSpace" @click="toggleCounterIsVisible" title="Counter")
+    .button-wrap(v-show="buttonIsVisible(buttonNames.counter)")
+      button(:class="{ active: countersIsVisible, hover: buttonIsFocused(buttonNames.counter) }" :disabled="!canEditSpace" @click="toggleCounterIsVisible" :title="buttonNames.counter" :data-name="buttonNames.counter")
         span Vote
     //- Url Preview
     template(v-if="!props.parentIsCardDetails && cardsWithUrlPreview.length")
-      .button-wrap
-        button.small-button.toggle-url-preview-options(:disabled="!canEditAll" @click.stop="toggleUrlPreviewOptionsIsVisible" :class="{active: state.urlPreviewOptionsIsVisible}")
+      .button-wrap(v-show="buttonIsVisible(buttonNames.url)")
+        button.small-button.toggle-url-preview-options(:disabled="!canEditAll" @click.stop="toggleUrlPreviewOptionsIsVisible" :class="{ active: state.urlPreviewOptionsIsVisible, hover: buttonIsFocused(buttonNames.url) }" :data-name="buttonNames.url")
           img.icon.down-arrow(src="@/assets/down-arrow.svg")
           span URL
         UrlPreviewOptions(v-if="state.urlPreviewOptionsIsVisible" :visible="state.urlPreviewOptionsIsVisible" :cards="cardsWithUrlPreview" :isAlignedLeft="true")
@@ -524,6 +568,13 @@ section.subsection.style-actions(
     margin-bottom var(--subsection-padding)
   .segmented-buttons
     display inline-flex
+    &.only-one-button
+      button
+        margin-left 0
+        border-radius var(--entity-radius)
+  button.hover
+    box-shadow var(--button-hover-shadow)
+    background-color var(--secondary-hover-background)
   .url-preview-options
     .icon.down-arrow
       padding-right 3px
@@ -549,6 +600,13 @@ section.subsection.style-actions(
     span
       font-size 15px
       vertical-align initial
+  .only-font-button
+    .toggle-fonts-button
+      position static
+      width initial
+      margin-right 4px
+      margin-bottom var(--subsection-padding)
+      border-radius var(--small-entity-radius)
   .toggle-url-preview-options
     img.icon.down-arrow
       vertical-align 2px

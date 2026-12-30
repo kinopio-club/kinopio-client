@@ -15,7 +15,6 @@ import utils from '@/utils.js'
 import consts from '@/consts.js'
 
 import { nanoid } from 'nanoid'
-import createFuzzySearch from '@/libs/fuzzySearch.js'
 import dayjs from 'dayjs'
 import sortBy from 'lodash-es/sortBy'
 
@@ -44,9 +43,6 @@ const props = defineProps({
   user: Object,
   loading: Boolean,
   showUserIfCurrentUserIsCollaborator: Boolean,
-  parentIsCardDetails: Boolean,
-  position: Object,
-  search: String,
   shouldShowNewSpace: Boolean
 })
 watch(() => props.visible, async (value, prevValue) => {
@@ -84,40 +80,9 @@ const activeUser = computed(() => {
   const currentUser = userStore.getUserAllState
   return props.user || currentUser
 })
-const hideFilter = computed(() => {
-  if (props.parentIsCardDetails) {
-    return true
-  } else {
-    return false
-  }
-})
 const activeUserIsCurrentUser = computed(() => {
   const currentUser = userStore.getUserAllState
   return activeUser.value.id === currentUser.id
-})
-const dialogPositionTop = computed(() => {
-  if (props.position) {
-    return props.position.top + 'px'
-  } else {
-    return undefined
-  }
-})
-const filteredSpaces = computed(() => {
-  let spaces = state.spaces
-  if (!props.parentIsCardDetails) { return spaces }
-  spaces = spaces.filter(space => {
-    const isHidden = spaceStore.getSpaceIsHiddenById(space.id)
-    return !isHidden
-  })
-  if (props.search) {
-    const fuzzySearch = createFuzzySearch(spaces, (space) => [space.name])
-    spaces = fuzzySearch(props.search).map(result => {
-      const space = utils.clone(result.item)
-      space.matchIndexes = result.nameMatchIndexes
-      return space
-    })
-  }
-  return spaces
 })
 const currentUserIsSignedIn = computed(() => userStore.getUserIsSignedIn)
 
@@ -157,10 +122,6 @@ const selectSpace = (space) => {
 const scrollIntoView = () => {
   const element = dialogElement.value
   globalStore.scrollElementIntoView({ element })
-}
-const triggerSignUpOrInIsVisible = () => {
-  globalStore.closeAllDialogs()
-  globalStore.triggerSignUpOrInIsVisible()
 }
 const toggleNewSpaceIsVisible = async () => {
   state.newSpaceIsVisible = !state.newSpaceIsVisible
@@ -206,24 +167,10 @@ const focusNewSpaceNameInput = () => {
   element.focus()
   element.setSelectionRange(0, 99999)
 }
-
-const spaceListIsVisible = computed(() => {
-  if (props.parentIsCardDetails) {
-    return currentUserIsSignedIn.value
-  } else {
-    return true
-  }
-})
 </script>
 
 <template lang="pug">
-dialog.narrow.space-picker(v-if="visible" :open="visible" @click.left.stop ref="dialogElement" :style="{top: dialogPositionTop, 'max-height': state.dialogHeight + 'px'}")
-  template(v-if="parentIsCardDetails && !currentUserIsSignedIn")
-    section
-      p
-        span To link to a space,
-        span.badge.info you need to Sign Up or In
-      button(@click.left.stop="triggerSignUpOrInIsVisible") Sign Up or In
+dialog.narrow.space-picker(v-if="visible" :open="visible" @click.left.stop ref="dialogElement" :style="{'max-height': state.dialogHeight + 'px'}")
   //- New Space
   section.options(v-if="shouldShowNewSpace")
     .row.title-row
@@ -238,29 +185,21 @@ dialog.narrow.space-picker(v-if="visible" :open="visible" @click.left.stop ref="
           span Create New Space
           Loader(:visible="state.isLoadingNewSpace")
 
-  //- Type to Search
-  section.info-section(v-if="parentIsCardDetails && !props.search && currentUserIsSignedIn")
-    p
-      img.icon.search(src="@/assets/search.svg")
-      span Type to search spaces
   //- Space List
-  section.results-section(v-if="spaceListIsVisible")
+  section.results-section
     Loader(:visible="loading")
     SpaceList(
-      v-if="filteredSpaces.length"
-      :hideFilter="hideFilter"
-      :spaces="filteredSpaces"
+      v-if="state.spaces.length"
+      :spaces="state.spaces"
       :showUserIfCurrentUserIsCollaborator="showUserIfCurrentUserIsCollaborator"
       :selectedSpace="selectedSpace"
       @selectSpace="selectSpace"
-      :search="search"
       @focusBeforeFirstItem="handleFocusBeforeFirstItem"
       :parentDialog="parentDialog"
     )
-    .error-container(v-if="!filteredSpaces.length && !loading")
+    .error-container(v-if="!state.spaces.length && !loading")
       User(:user="activeUser" :isClickable="false" :key="activeUser.id")
-      span(v-if="activeUserIsCurrentUser && search") no spaces matching {{search}}
-      span(v-else-if="activeUserIsCurrentUser") no spaces
+      span(v-if="activeUserIsCurrentUser") no spaces
       span(v-else) no public spaces
 </template>
 
@@ -280,7 +219,4 @@ dialog.space-picker
     align-items center
     .user
       margin-right 6px
-  .info-section
-    padding-bottom 4px
-    border-top 0
 </style>

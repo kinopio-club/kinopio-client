@@ -24,9 +24,11 @@ const dialogElement = ref(null)
 
 onMounted(() => {
   window.addEventListener('resize', updateDialogHeight)
+  window.addEventListener('scroll', updateDialogHeight)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateDialogHeight)
+  window.removeEventListener('scroll', updateDialogHeight)
 })
 
 const emit = defineEmits(['removeColor', 'selectedColor'])
@@ -374,7 +376,6 @@ dialog.narrow.color-picker(v-if="props.visible" :open="props.visible" ref="dialo
     display flex
     flex-wrap wrap
     align-items center
-    margin-bottom -5px
     gap 6px
     button.toggle-favorite-color
       display flex

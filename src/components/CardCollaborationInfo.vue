@@ -126,7 +126,7 @@ const toggleCardDetailsIsBelowCard = () => {
 </script>
 
 <template lang="pug">
-.row.card-collaboration-info.title-row(v-if="visible" @click.left.stop="closeDialogs")
+.row.card-collaboration-info.title-row(v-if="props.visible" @click.left.stop="closeDialogs")
   .info-wrap
     //- comment
     .badge.info.is-comment-badge(v-if="isComment")
