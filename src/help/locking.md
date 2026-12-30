@@ -20,6 +20,4 @@ Unlock items by clicking the `Lock button` on the item.
 
 ## Locking Lists
 
-Locked lists can't be dragged, resized, or selected, and their connector is replaced by a `Lock button`.
-
-The cards inside a locked list aren't locked. You can still edit them, move them, and add new cards to the list.
+You can also locked lists in the same way. The cards inside a locked list aren't locked so you can still edit them, move them, and add new cards to the list.

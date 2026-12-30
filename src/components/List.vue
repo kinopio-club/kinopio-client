@@ -152,14 +152,13 @@ const isFiltered = computed(() => {
   return !isFilteredByBox.value
 })
 
-// locked to background
+// lock list
 
 const isLocked = computed(() => Boolean(props.list.isLocked))
 const connections = computed(() => connectionStore.getConnectionsByItemId(props.list.id))
 const unlockButtonIconClasses = computed(() => {
   const connection = last(connections.value) // matches ItemConnectorButton connectionColorisDark
-  const isDark = utils.colorIsDark(connection?.color || color.value)
-  return { 'is-light': !isDark, 'is-dark': isDark }
+  return utils.colorClasses({ backgroundColor: connection?.color || color.value })
 })
 const unlockList = (event) => {
   if (listWasDraggedFromButton(event)) { return }
@@ -1070,9 +1069,9 @@ const clearFocus = () => {
       position relative
       height 10px
       opacity 0.3 // matches CardUnlockButtons
-      &.is-light
+      &.is-background-light
         filter none
-      &.is-dark
+      &.is-background-dark
         filter invert()
     .connected-colors
       position absolute
