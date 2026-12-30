@@ -10,7 +10,7 @@ image: 'https://updates.kinopio.club/pages/blog/posts/passwords/1.webp'
 
 From all the confusing and annoying ways to sign in to software we wade through everyday, developers must fear storing/encrypting/hashing passwords. I get it, no one wants to be responsible for screwing up critical security, so authentication has become one of those [“no one ever got fired for buying IBM”](https://www.goodreads.com/quotes/12058538-no-one-ever-got-fired-for-hiring-ibm-goes-the) type of problem that considers the user last.
 
-So why has Kinopio only had password-based login since it launched in 2018? Because all the other options are still worse.
+So why has Kinopio only had password-based login since it launched in 2019? Because all the other options are still worse.
 
 Let's go through them:
 

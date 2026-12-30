@@ -22,7 +22,7 @@ const resetStoresForStaticPage = () => {
   useListStore().$reset()
 }
 
-// when adding page, also update consts.staticPagePaths
+// when adding page, also update consts.staticPagePaths, and appPaths in netlify/edge-functions/page-meta.js
 
 const affiliatePromoCodes = ['foxy', 'phonetonote', 'fran', 'happy']
 const aboutPaths = ['/about', '/from'] // depcrecate after 2026

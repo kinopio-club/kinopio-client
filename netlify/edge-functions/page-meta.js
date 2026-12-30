@@ -10,6 +10,16 @@ const staticRoutes = {
     description: 'Build your own custom integrations and tools that can create, read, and edit your Kinopio cards and spaces.'
   }
 }
+// first path segment of pages that aren't spaces, should match consts.staticPagePaths
+const appPaths = ['add', 'about', 'api', 'help', 'blog', 'from', 'app', 'reset-password', 'update-arena-access-token', 'explore', 'new', 'inbox', 'embed', 'donation-success', 'subscription-success', 'affiliates', 'group', 'space']
+
+const firstPathSegment = (url) => {
+  return url.pathname.split('/')[1]
+}
+const isAppPath = (url) => {
+  const segment = firstPathSegment(url).toLowerCase().replace(/\.html$/, '')
+  return segment === '' || segment === 'index' || segment === '.netlify' || appPaths.includes(segment)
+}
 
 // space
 
@@ -173,11 +183,23 @@ export default async (request, context) => {
         description: inviteDescription
       })
     }
-    // space url
-    const spaceId = spaceIdFromString(url.pathname)
-    if (!spaceId) {
+    // app page url
+    if (isAppPath(url)) {
       console.info('👻 edge function skipped', url.href)
       return
+    }
+    // space url, or space/card url
+    const spacePath = firstPathSegment(url)
+    const spaceId = spaceIdFromString(spacePath)
+    // unknown url, _redirects and static files are passed through by rewriteIndexHtml
+    if (!spaceId) {
+      console.info('🚑 page not found', url.href)
+      return rewriteIndexHtml({
+        context,
+        status: 404,
+        title: 'Page Not Found – Kinopio',
+        description: 'This page could not be found.'
+      })
     }
     let space
     try {
@@ -200,7 +222,7 @@ export default async (request, context) => {
       previewImage,
       jsonLD: pageJsonLD(space),
       bodyContent: pageBodyContent(space),
-      canonicalUrl: siteHost + url.pathname
+      canonicalUrl: `${siteHost}/${spacePath}`
     })
   } catch (error) {
     console.error('🚑 pageMeta, 👻 skipped', error)

@@ -156,4 +156,10 @@
 /blog/posts/*                 /blog/:splat   301
 /blog/posts                   /blog          301
 
+# missing help pages and blog posts
+# existing pages are static files, which take precedence over these rules
+
+/help/*           /app.html   404
+/blog/*           /app.html   404
+
 /*                /app.html   200

@@ -83,7 +83,7 @@ AboutJsonLd
           height="511"
         )
           source(src="https://updates.kinopio.club/pages/about/hero/1.webm")
-        p Started in 2018, Kinopio is a note-taking canvas for collecting and connecting your thoughts, ideas, and plans by yourself or collaboratively. Community-funded,{{' '}}
+        p Started in 2019, Kinopio is a note-taking canvas for collecting and connecting your thoughts, ideas, and plans by yourself or collaboratively. Community-funded,{{' '}}
           a(href="https://pketh.org/open-sourcing-kinopio.html") publicly coded
           span , and{{' '}}
           a(href="https://pketh.org/organic-software.html") built for the long-term
@@ -119,7 +119,7 @@ AboutJsonLd
       section.about-me
         p Hi I'm{{' '}}
           a(href="https://pketh.org/about") Piri
-          span , a designer, engineer, and tool-maker. I started Kinopio in 2018 to help people{{' '}}
+          span , a designer, engineer, and tool-maker. I started Kinopio in 2019 to help people{{' '}}
           a(href="https://pketh.org/dream-of-being-understood.html") understand each other
           span , and themselves.
         p Previously, I was the co-creator and designer of {{' '}}

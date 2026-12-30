@@ -120,7 +120,7 @@ const orgSchema = {
   name: 'Kinopio',
   url: 'https://kinopio.club',
   logo: 'https://kinopio.club/favicon-32x32.png',
-  foundingDate: '2018',
+  foundingDate: '2019',
   founder: {
     '@type': 'Person',
     name: 'Piri',

@@ -11,7 +11,7 @@ details.about-me
   section.subsection
     p Hi I'm{{' '}}
       a(href="https://pketh.org") Piri
-      span , and I started building Kinopio in 2018.
+      span , and I started building Kinopio in 2019.
     p I believe in building ethical, economically-sustainable,
       span {{' '}}
       a(href="https://pketh.org/organic-software.html") organic software
