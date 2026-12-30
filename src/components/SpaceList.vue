@@ -41,10 +41,15 @@ onMounted(() => {
   if (props.disableListOptimizations) {
     state.currentPage = totalPages.value
   }
+  // the list can be rendered with results that are already filtered
+  if (globalStore.cardDetailsIsVisibleForCardId) {
+    focusFirstItem()
+  }
 
   const globalActionUnsubscribe = globalStore.$onAction(
     ({ name, args }) => {
       if (name === 'triggerPickerNavigationKey') {
+        if (!props.isFocused) { return }
         const key = args[0]
         const spaces = props.spaces
         const currentIndex = spaces.findIndex(space => space.id === state.focusOnId)
@@ -56,6 +61,7 @@ onMounted(() => {
           focusNextItem(currentIndex)
         }
       } else if (name === 'triggerPickerSelect') {
+        if (!props.isFocused) { return }
         const spaces = props.spaces
         const currentSpace = spaces.find(space => space.id === state.focusOnId)
         selectSpace(null, currentSpace)
@@ -75,7 +81,6 @@ onMounted(() => {
     spaceActionUnsubscribe()
   }
 })
-
 onBeforeUnmount(() => {
   spaceListElement.value.closest('section').removeEventListener('scroll', updateScroll)
   if (unsubscribes) {
@@ -112,7 +117,11 @@ const props = defineProps({
   hidePreviewImage: Boolean,
   hideTemplatesIcon: Boolean,
   showSpaceGroups: Boolean,
-  hideTodayBadge: Boolean
+  hideTodayBadge: Boolean,
+  isFocused: {
+    type: Boolean,
+    default: true
+  }
 })
 
 const state = reactive({
@@ -335,6 +344,13 @@ const updateFilter = async (filter, isClearFilter) => {
 
 // keyboard focus
 
+watch(() => props.isFocused, (value) => {
+  if (!value) { return }
+  focusFirstItem()
+})
+const focusFirstItem = () => {
+  state.focusOnId = spacesFiltered.value[0]?.id || ''
+}
 const focusPreviousItem = (currentIndex) => {
   const spaces = spacesFiltered.value
   const focusedSpaceName = props.spaces.find(space => space.id === state.focusOnId)
@@ -430,7 +446,7 @@ span.space-list-wrap
         a(:href="space.url")
           li(
             @click.left="selectSpace($event, space)"
-            :class="{ active: spaceIsActive(space), hover: state.focusOnId === space.id, 'space-is-hidden': spaceIsHidden(space) }"
+            :class="{ active: spaceIsActive(space), hover: props.isFocused && state.focusOnId === space.id, 'space-is-hidden': spaceIsHidden(space) }"
             tabindex="0"
             @keyup.enter="selectSpace(null, space)"
             :data-created-at="space.createdAt"

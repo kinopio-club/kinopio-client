@@ -17,7 +17,7 @@ import ImagePicker from '@/components/dialogs/ImagePicker.vue'
 import ItemTips from '@/components/dialogs/ItemTips.vue'
 import TagPicker from '@/components/dialogs/TagPicker.vue'
 import Tag from '@/components/Tag.vue'
-import SpacePicker from '@/components/dialogs/SpacePicker.vue'
+import CardActionsSpacePicker from '@/components/dialogs/CardActionsSpacePicker.vue'
 import AtMentionPicker from '@/components/dialogs/AtMentionPicker.vue'
 import UserLabelInline from '@/components/UserLabelInline.vue'
 import Loader from '@/components/Loader.vue'
@@ -127,7 +127,9 @@ const state = reactive({
   space: {
     pickerIsVisible: false,
     pickerPosition: {},
-    pickerSearch: ''
+    pickerSearch: '',
+    cardActionIsSelected: false,
+    nameLengthAfterCursor: 0
   },
   atMention: {
     pickerIsVisible: false,
@@ -249,6 +251,7 @@ const updateDialogHeight = async () => {
 }
 const shouldShowItemActions = computed(() => userStore.shouldShowItemActions)
 const rowIsBelowItemActions = computed(() => nameMetaRowIsVisible.value || badgesRowIsVisible.value || shouldShowItemActions.value || cardHasMedia.value || cardUrlPreviewIsVisible.value)
+const cardCollaborationInfoIsVisible = computed(() => Boolean(shouldShowItemActions.value || isComment.value || isAtMentions.value || card.value.counterIsVisible))
 const nameMetaRowIsVisible = computed(() => state.nameSplitIntoCardsCount)
 const badgesRowIsVisible = computed(() => tagsInCard.value.length || isInSearchResultsCards.value)
 const triggerUpdateHeaderAndFooterPosition = () => {
@@ -858,6 +861,7 @@ const hideTagPicker = () => {
 const hideSpacePicker = () => {
   state.space.pickerSearch = ''
   state.space.pickerIsVisible = false
+  state.space.cardActionIsSelected = false
 }
 const checkIfShouldShowPicker = () => {
   checkIfShouldShowTagPicker()
@@ -898,8 +902,13 @@ const triggerPickerSelectItem = (event) => {
   }
   // prevents Enter from creating new card
   if (event.key !== 'Enter') {
-    hidePickers()
+    hidePickersAfterSelect()
   }
+}
+const hidePickersAfterSelect = () => {
+  // selected card actions can have their own pickers, CardActionsSpacePicker closes itself when they're done
+  if (state.space.cardActionIsSelected) { return }
+  hidePickers()
 }
 const updatePickerSearch = () => {
   if (state.tag.pickerIsVisible) {
@@ -1313,7 +1322,7 @@ const handleEnterKey = (event) => {
     triggerPickerSelectItem(event)
   } else if (pickersIsVisible) {
     triggerPickerSelectItem(event)
-    hidePickers()
+    hidePickersAfterSelect()
   } else if (state.insertedLineBreak) {
     state.insertedLineBreak = false
   } else if (card.value.listId) {
@@ -1377,7 +1386,9 @@ const addCommentClosingBrackets = async () => {
 // space picker
 
 const showSpacePicker = () => {
-  closeDialogs()
+  if (!state.space.pickerIsVisible || state.space.cardActionIsSelected) {
+    closeDialogs()
+  }
   const nameRect = nameElement.value.getBoundingClientRect()
   state.space.pickerPosition = {
     top: nameRect.height - 2
@@ -1406,6 +1417,7 @@ const slashTextPosition = () => {
 }
 const updateSpacePickerSearch = () => {
   if (!state.space.pickerIsVisible) { return }
+  if (state.space.cardActionIsSelected) { return }
   const text = slashText()
   state.space.pickerSearch = text.substring(1, text.length)
 }
@@ -1420,6 +1432,7 @@ const isCursorInsideSlashCommand = () => {
 }
 const checkIfShouldHideSpacePicker = () => {
   if (!state.space.pickerIsVisible) { return }
+  if (state.space.cardActionIsSelected) { return }
   if (!isCursorInsideSlashCommand()) {
     hideSpacePicker()
   }
@@ -1430,6 +1443,25 @@ const checkIfShouldShowSpacePicker = () => {
   } else {
     hideSpacePicker()
   }
+}
+const removeSlashCommand = () => {
+  if (state.space.cardActionIsSelected) { return }
+  state.space.cardActionIsSelected = true
+  const position = slashTextPosition()
+  const start = name.value.substring(0, position)
+  const end = name.value.substring(position + slashText().length)
+  state.space.nameLengthAfterCursor = end.length
+  updateCardName(start + end)
+}
+const closeCardActionsSpacePicker = async () => {
+  const { nameLengthAfterCursor } = state.space
+  hideSpacePicker()
+  globalStore.shouldPreventNextEnterKey = false
+  await focusName()
+  // card actions can change the start of the name, so restore the cursor from the end
+  const position = Math.max(0, name.value.length - nameLengthAfterCursor)
+  setSelectionRange(position, position)
+  textareaSizes()
 }
 const replaceSlashCommandWithSpaceUrl = async (space) => {
   let newName = card.value.name
@@ -1598,6 +1630,10 @@ const updatePicker = (event) => {
   const isInsideSlashCommand = isCursorInsideSlashCommand()
   const isInsideAtMention = isCursorInsideAtCommand()
   if (keyIsArrowUpOrDown) { return }
+  // resume typing after selecting a card action
+  if (state.space.cardActionIsSelected && keyIsLettterOrNumber) {
+    hideSpacePicker()
+  }
   if (key === '(') {
     addCommentClosingBrackets()
   }
@@ -1686,14 +1722,15 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
         @currentTag="updateCurrentSearchTag"
         @newTagColor="updateNewTagColor"
       )
-      SpacePicker(
+      CardActionsSpacePicker(
         :visible="state.space.pickerIsVisible"
-        :parentIsCardDetails="true"
+        :card="card"
+        :tagsInCard="tagsInCard"
         :position="state.space.pickerPosition"
         :search="state.space.pickerSearch"
-        :shouldExcludeCurrentSpace="true"
-        :shouldShowNewSpace="currentUserIsSignedIn"
-        @closeDialog="hideSpacePicker"
+        :cardActionIsSelected="state.space.cardActionIsSelected"
+        @closeDialog="closeCardActionsSpacePicker"
+        @selectCardAction="removeSlashCommand"
         @selectSpace="replaceSlashCommandWithSpaceUrl"
       )
       AtMentionPicker(
@@ -1742,7 +1779,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
           ShareItem(:visible="state.shareItemIsVisible" :item="card" type="card" :isReadOnly="!canEditCard")
 
       CardActions(:visible="shouldShowItemActions && canEditCard" :cards="[card]" @closeDialogs="closeDialogs" :class="{ 'last-row': !rowIsBelowItemActions }" :tagsInCard="tagsInCard" :backgroundColorIsFromTheme="true" :parentIsCardDetails="true")
-      CardCollaborationInfo(:visible="shouldShowItemActions || isComment || isAtMentions" :createdByUser="createdByUser" :updatedByUser="updatedByUser" :card="card" :parentElement="parentElement" @closeDialogs="closeDialogs" :isComment="isComment")
+      CardCollaborationInfo(:visible="cardCollaborationInfoIsVisible" :createdByUser="createdByUser" :updatedByUser="updatedByUser" :card="card" :parentElement="parentElement" @closeDialogs="closeDialogs" :isComment="isComment")
 
       .row(v-if="nameMetaRowIsVisible && canEditCard")
         //- Split by Line Breaks
