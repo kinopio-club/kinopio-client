@@ -1672,7 +1672,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
         :disabled="!canEditCard"
         ref="nameElement"
         rows="1"
-        placeholder="Type here, or paste a URL"
+        placeholder="Type here, /, or paste a URL"
         v-model="name"
 
         @keydown.enter.exact="handleEnterKey"
@@ -1770,7 +1770,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
             ImagePicker(:visible="state.imagePickerIsVisible" :initialSearch="state.initialSearch" :cardUrl="url" :cardId="card.id" @selectImage="addImageOrFile")
           //- Toggle Style Actions
           .button-wrap
-            button(@click.left.stop="toggleShouldShowItemActions" :class="{active : shouldShowItemActions}" title="More Options")
+            button(@click.left.stop="toggleShouldShowItemActions" :class="{active : shouldShowItemActions}" title="More Options (/)")
               img.icon.down-arrow.button-down-arrow(src="@/assets/down-arrow.svg")
         //- Share
         .button-wrap.share-button-wrap(v-if="name" @click.left.stop="toggleShareItemIsVisible" )
