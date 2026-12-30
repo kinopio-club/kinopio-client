@@ -399,7 +399,7 @@ const notifyNewSpaceSuccess = (newSpace) => {
 </script>
 
 <template lang="pug">
-dialog.narrow.more-or-copy-items(v-if="visible" :open="visible" ref="dialogElement" @click.left.stop="closeDialogs")
+dialog.narrow.move-or-copy-items(v-if="visible" :open="visible" ref="dialogElement" @click.left.stop="closeDialogs")
   section.title-section
     .row.title-row
       span {{actionLabelCapitalized}} to
@@ -454,7 +454,7 @@ dialog.narrow.more-or-copy-items(v-if="visible" :open="visible" ref="dialogEleme
 </template>
 
 <style lang="stylus">
-dialog.more-or-copy-items
+dialog.move-or-copy-items
   top -100px
   cursor initial
   .error-card-limit

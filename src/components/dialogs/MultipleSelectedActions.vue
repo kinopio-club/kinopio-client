@@ -45,6 +45,8 @@ onMounted(() => {
     ({ name, args }) => {
       if (name === 'triggerSelectedCardsContainInBox') {
         containItemsInNewBox()
+      } else if (name === 'triggerMoveOrCopyItemsIsVisible') {
+        showMoveOrCopyItems(args[0])
       }
     }
   )
@@ -517,6 +519,20 @@ const toggleMoveItemsIsVisible = () => {
   closeDialogs()
   state.moveItemsIsVisible = !isVisible
 }
+const showMoveOrCopyItems = async ({ actionIsMove, position }) => {
+  if (!cardBoxOrListIsSelected.value) { return }
+  if (actionIsMove && !canEditAll.value.all) { return }
+  if (!visible.value) {
+    globalStore.multipleSelectedActionsPosition = position
+    globalStore.updateMultipleSelectedActionsIsVisible(true)
+    // wait for the visible watcher, which closes child dialogs
+    await nextTick()
+    await nextTick()
+  }
+  closeDialogs()
+  state.copyItemsIsVisible = !actionIsMove
+  state.moveItemsIsVisible = actionIsMove
+}
 
 // more options
 
@@ -670,10 +686,10 @@ dialog.narrow.multiple-selected-actions(
       )
       //- Move/Copy
       .segmented-buttons.move-or-copy-wrap
-        button(@click.left.stop="toggleCopyItemsIsVisible" :class="{ active: state.copyItemsIsVisible }")
+        button(title="Copy to Space (Shift-C)" @click.left.stop="toggleCopyItemsIsVisible" :class="{ active: state.copyItemsIsVisible }")
           span Copy
           MoveOrCopyItems(:visible="state.copyItemsIsVisible" :actionIsMove="false")
-        button(@click.left.stop="toggleMoveItemsIsVisible" :class="{ active: state.moveItemsIsVisible }" :disabled="!canEditAll.all")
+        button(title="Move to Space (Shift-X)" @click.left.stop="toggleMoveItemsIsVisible" :class="{ active: state.moveItemsIsVisible }" :disabled="!canEditAll.all")
           span Move
           MoveOrCopyItems(:visible="state.moveItemsIsVisible" :actionIsMove="true")
     //- More Options

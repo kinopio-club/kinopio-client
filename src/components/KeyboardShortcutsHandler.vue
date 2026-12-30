@@ -34,6 +34,7 @@ const historyStore = useHistoryStore()
 let browserZoomLevel = 0
 let disableContextMenu = false
 let spaceKeyIsDown = false
+let keyCIsFromCopy = false
 
 let prevCursorPosition, currentCursorPosition, prevRightClickPosition, prevRightClickTime
 let unsubscribes
@@ -156,6 +157,7 @@ const handleShortcutsOnKeyUp = (event) => {
     globalStore.triggerSpaceDetailsInfoIsVisible()
   // c
   } else if (keyC && (isSpaceScope || isTocDialogScope)) {
+    if (keyCIsFromCopy) { return }
     globalStore.triggerTocIsVisible()
   // m
   } else if (keyM && isSpaceScope) {
@@ -260,11 +262,16 @@ const handleShortcutsOnKeyDown = (event) => {
   const keyG = key === 'g' || keyCode === 'KeyG'
   const keyP = key === 'p' || keyCode === 'KeyP'
   const keyL = key === 'l' || keyCode === 'KeyL'
+  const keyC = key === 'c' || keyCode === 'KeyC'
+  const keyX = key === 'x' || keyCode === 'KeyX'
   const isMeta = event.metaKey || event.ctrlKey
   const isCardScope = checkIsCardScope(event)
   const isSpaceScope = checkIsSpaceScope(event)
   const isFromInput = event.target.closest('input') || event.target.closest('textarea')
   const toolbarIsDrawing = globalStore.getToolbarIsDrawing
+  if (keyC) {
+    keyCIsFromCopy = isMeta || (event.shiftKey && globalStore.getIsMultipleItemsSelected)
+  }
   // Add Card
   if (key === 'enter' && isSpaceScope) {
     addCard()
@@ -340,6 +347,11 @@ const handleShortcutsOnKeyDown = (event) => {
   } else if (event.shiftKey && isMeta && keyL) {
     event.preventDefault()
     toggleLockCards()
+  // Copy or Move Selected Items to Space
+  } else if (event.shiftKey && !isMeta && !event.altKey && (keyC || keyX) && !isFromInput) {
+    if (!globalStore.getIsMultipleItemsSelected) { return }
+    event.preventDefault()
+    showMoveOrCopyItems({ actionIsMove: keyX })
   }
 }
 // on mouse down
@@ -1050,6 +1062,17 @@ const toggleLockCards = () => {
     const update = { id: card.id, isLocked: shouldLock }
     cardStore.updateCard(update)
   })
+}
+
+// Move or Copy Selected Items to Space
+
+const showMoveOrCopyItems = ({ actionIsMove }) => {
+  const viewportCenter = {
+    x: window.scrollX + (globalStore.viewportWidth / 2),
+    y: window.scrollY + (globalStore.viewportHeight / 2)
+  }
+  const position = utils.cursorPositionInSpace(null, currentCursorPosition || viewportCenter)
+  globalStore.triggerMoveOrCopyItemsIsVisible({ actionIsMove, position })
 }
 
 // Create Boxes

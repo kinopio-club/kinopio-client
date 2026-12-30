@@ -333,6 +333,12 @@ dialog.keyboard-shortcuts.wide(v-if="visible" :open="visible" @click.left.stop r
       article
         .row
           .badge.title
+            img.icon.copy(src="@/assets/copy.svg")
+            span Copy/Move Selected to Space
+          .badge.keyboard-shortcut Shift-C/Shift-X
+      article
+        .row
+          .badge.title
             img.icon(src="@/assets/remove.svg")
             span Remove Selected
           .badge.keyboard-shortcut Delete

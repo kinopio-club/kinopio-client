@@ -680,6 +680,7 @@ export const useGlobalStore = defineStore('global', {
     triggerSelectAllItemsRightOfCursor (position) {},
     // Used by extensions only
     triggerSelectedCardsContainInBox () {},
+    triggerMoveOrCopyItemsIsVisible (options) {},
     triggerSelectedItemsAlignLeft () {},
     // drawing
     triggerDrawingReset () {},
