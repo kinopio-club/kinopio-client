@@ -1078,7 +1078,7 @@ export const useGlobalStore = defineStore('global', {
       // lists
       let listIds = this.multipleListsSelectedIds.concat(this.currentDraggingListId)
       listIds = uniq(listIds)
-      listIds = listIds.filter(id => Boolean(id) && !listStore.getList(id)?.isLocked)
+      listIds = listIds.filter(id => Boolean(id))
       const lists = listIds.map(id => listStore.getList(id))
       this.multipleListsSelectedIds = lists.map(list => list.id)
       listStore.selectItemsInSelectedLists()
@@ -1527,8 +1527,11 @@ export const useGlobalStore = defineStore('global', {
       if (currentCard?.listId) {
         listIds = listIds.filter(listId => currentCard.listId !== listId)
       }
-      // locked lists can't be dragged, so their cards stay in place with them
-      const lockedListIds = listIds.filter(listId => listStore.getList(listId)?.isLocked)
+      // cards in locked lists stay in place, unless the locked list is also selected (e.g. by select all below)
+      const lockedListIds = listIds.filter(listId => {
+        const isSelected = this.multipleListsSelectedIds.includes(listId)
+        return listStore.getList(listId)?.isLocked && !isSelected
+      })
       if (lockedListIds.length) {
         listIds = listIds.filter(listId => !lockedListIds.includes(listId))
         const cardIds = this.multipleCardsSelectedIds.filter(cardId => {
