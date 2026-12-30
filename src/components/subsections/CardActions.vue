@@ -36,6 +36,8 @@ const userNotificationStore = useUserNotificationStore()
 let unsubscribes
 
 onMounted(() => {
+  window.addEventListener('keydown', handleEscapeKeyDown, true)
+  window.addEventListener('keyup', handleEscapeKeyUp, true)
   updateDefaultColor(utils.cssVariable('secondary-background'))
 
   const globalActionUnsubscribe = globalStore.$onAction(
@@ -53,10 +55,12 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleEscapeKeyDown, true)
+  window.removeEventListener('keyup', handleEscapeKeyUp, true)
   unsubscribes()
 })
 
-const emit = defineEmits(['closeDialogs', 'action'])
+const emit = defineEmits(['closeDialogs', 'action', 'escapeChildDialog'])
 
 const props = defineProps({
   visible: Boolean,
@@ -148,6 +152,32 @@ const closeDialogs = (shouldPreventEmit) => {
   globalStore.userDetailsIsVisible = false
   if (shouldPreventEmit === true) { return }
   emit('closeDialogs')
+}
+
+// escape only closes the child dialog, instead of all dialogs
+// events are captured so that they don't reach the card name or KeyboardShortcutsHandler
+
+let shouldPreventEscapeKeyUp
+
+const childDialogIsVisible = computed(() => {
+  return state.tagPickerIsVisible || state.atMentionPickerIsVisible || state.colorPickerIsVisible || state.fontPickerIsVisible || state.framePickerIsVisible
+})
+const handleEscapeKeyDown = (event) => {
+  if (event.key !== 'Escape') { return }
+  shouldPreventEscapeKeyUp = false
+  if (!props.visible || !childDialogIsVisible.value) { return }
+  if (utils.isCompositionKeyboardEvent(event)) { return }
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  shouldPreventEscapeKeyUp = true
+  const shouldPreventEmit = true
+  closeDialogs(shouldPreventEmit)
+  emit('escapeChildDialog')
+}
+const handleEscapeKeyUp = (event) => {
+  if (event.key !== 'Escape' || !shouldPreventEscapeKeyUp) { return }
+  shouldPreventEscapeKeyUp = false
+  event.stopImmediatePropagation()
 }
 
 // url preview
