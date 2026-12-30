@@ -1453,21 +1453,27 @@ const removeSlashCommand = () => {
   state.space.nameLengthAfterCursor = end.length
   updateCardName(start + end)
 }
+const removedSlashCommandPosition = () => Math.max(0, name.value.length - state.space.nameLengthAfterCursor)
+const focusRemovedSlashCommandPosition = async () => {
+  await focusName()
+  const position = removedSlashCommandPosition()
+  setSelectionRange(position, position)
+}
 const closeCardActionsSpacePicker = async () => {
-  const { nameLengthAfterCursor } = state.space
   hideSpacePicker()
   globalStore.shouldPreventNextEnterKey = false
-  await focusName()
-  const position = Math.max(0, name.value.length - nameLengthAfterCursor)
-  setSelectionRange(position, position)
+  await focusRemovedSlashCommandPosition()
   textareaSizes()
 }
 const replaceSlashCommandWithSpaceUrl = async (space) => {
   let newName = card.value.name
-  let position = slashTextPosition()
+  // the slash command is already removed if a card action was selected first
+  const { cardActionIsSelected } = state.space
+  let position = cardActionIsSelected ? removedSlashCommandPosition() : slashTextPosition()
+  const slashTextLength = cardActionIsSelected ? 0 : slashText().length
   const spaceUrl = consts.kinopioDomain() + '/' + space.url + ' '
   const start = newName.substring(0, position)
-  const end = newName.substring(position + slashText().length, newName.length)
+  const end = newName.substring(position + slashTextLength, newName.length)
   newName = start + spaceUrl + end
   updateCardName(newName)
   position = position + spaceUrl.length + 1
@@ -1730,6 +1736,7 @@ dialog.card-details(v-if="visible" :open="visible" ref="dialogElement" @click.le
         :cardActionIsSelected="state.space.cardActionIsSelected"
         @closeDialog="closeCardActionsSpacePicker"
         @selectCardAction="removeSlashCommand"
+        @escapeChildDialog="focusRemovedSlashCommandPosition"
         @selectSpace="replaceSlashCommandWithSpaceUrl"
       )
       AtMentionPicker(

@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
   unsubscribes()
 })
 
-const emit = defineEmits(['closeDialog', 'selectSpace', 'selectCardAction'])
+const emit = defineEmits(['closeDialog', 'selectSpace', 'selectCardAction', 'escapeChildDialog'])
 
 const props = defineProps({
   visible: Boolean,
@@ -216,6 +216,10 @@ const updateChildDialogIsVisible = async () => {
     emit('closeDialog')
   }
 }
+const handleEscapeChildDialog = () => {
+  state.childDialogIsVisible = false
+  emit('escapeChildDialog')
+}
 const childDialogElement = () => cardActionsElement.value?.$el.querySelector('dialog')
 const focusChildDialog = () => {
   const element = childDialogElement()
@@ -321,6 +325,7 @@ dialog.card-actions-space-picker(
       :focusedButton="state.focusedCardAction"
       @action="handleCardAction"
       @closeDialogs="updateChildDialogIsVisible"
+      @escapeChildDialog="handleEscapeChildDialog"
     )
   //- Sign Up or In
   section(v-if="!currentUserIsSignedIn")

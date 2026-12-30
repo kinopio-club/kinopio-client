@@ -36,6 +36,8 @@ const userNotificationStore = useUserNotificationStore()
 let unsubscribes
 
 onMounted(() => {
+  window.addEventListener('keydown', handleEscapeKeyDown, true)
+  window.addEventListener('keyup', handleEscapeKeyUp, true)
   updateDefaultColor(utils.cssVariable('secondary-background'))
 
   const globalActionUnsubscribe = globalStore.$onAction(
@@ -53,10 +55,12 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleEscapeKeyDown, true)
+  window.removeEventListener('keyup', handleEscapeKeyUp, true)
   unsubscribes()
 })
 
-const emit = defineEmits(['closeDialogs', 'action'])
+const emit = defineEmits(['closeDialogs', 'action', 'escapeChildDialog'])
 
 const props = defineProps({
   visible: Boolean,
@@ -125,7 +129,10 @@ const buttonNames = {
   url: 'URL'
 }
 const buttonIsVisible = (name) => !props.hiddenButtons.includes(name)
-const buttonIsFocused = (name) => props.focusedButton === name
+const buttonClasses = (name, isActive) => {
+  const isFocused = props.focusedButton === name
+  return { active: isActive, hover: isFocused && !isActive }
+}
 const headerButtonsIsVisible = computed(() => buttonIsVisible(buttonNames.h1) || buttonIsVisible(buttonNames.h2))
 const onlyOneHeaderButtonIsVisible = computed(() => buttonIsVisible(buttonNames.h1) !== buttonIsVisible(buttonNames.h2))
 const fontButtonIsVisible = computed(() => isHeaderSelected.value && buttonIsVisible(buttonNames.font))
@@ -145,6 +152,32 @@ const closeDialogs = (shouldPreventEmit) => {
   globalStore.userDetailsIsVisible = false
   if (shouldPreventEmit === true) { return }
   emit('closeDialogs')
+}
+
+// escape only closes the child dialog, instead of all dialogs
+// events are captured so that they don't reach the card name or KeyboardShortcutsHandler
+
+let shouldPreventEscapeKeyUp
+
+const childDialogIsVisible = computed(() => {
+  return state.tagPickerIsVisible || state.atMentionPickerIsVisible || state.colorPickerIsVisible || state.fontPickerIsVisible || state.framePickerIsVisible
+})
+const handleEscapeKeyDown = (event) => {
+  if (event.key !== 'Escape') { return }
+  shouldPreventEscapeKeyUp = false
+  if (!props.visible || !childDialogIsVisible.value) { return }
+  if (utils.isCompositionKeyboardEvent(event)) { return }
+  event.preventDefault()
+  event.stopPropagation()
+  shouldPreventEscapeKeyUp = true
+  const shouldPreventEmit = true
+  closeDialogs(shouldPreventEmit)
+  emit('escapeChildDialog')
+}
+const handleEscapeKeyUp = (event) => {
+  if (event.key !== 'Escape' || !shouldPreventEscapeKeyUp) { return }
+  shouldPreventEscapeKeyUp = false
+  event.stopPropagation()
 }
 
 // url preview
@@ -481,27 +514,27 @@ section.subsection.style-actions(
       :class="{ 'header-is-active': headerButtonsIsVisible && fontButtonIsVisible, 'is-box-details': isBoxDetails, 'only-font-button': !headerButtonsIsVisible }"
     )
       .segmented-buttons(v-show="headerButtonsIsVisible" :class="{ 'only-one-button': onlyOneHeaderButtonIsVisible }")
-        button(v-show="buttonIsVisible(buttonNames.h1)" :disabled="!canEditAll" @click="toggleHeader('h1Pattern')" :class="{ active: isH1, hover: buttonIsFocused(buttonNames.h1) }" :title="buttonNames.h1" :data-name="buttonNames.h1")
+        button(v-show="buttonIsVisible(buttonNames.h1)" :disabled="!canEditAll" @click="toggleHeader('h1Pattern')" :class="buttonClasses(buttonNames.h1, isH1)" :title="buttonNames.h1" :data-name="buttonNames.h1")
           span h1
-        button(v-show="buttonIsVisible(buttonNames.h2)" :disabled="!canEditAll" @click="toggleHeader('h2Pattern')" :class="{ active: isH2, hover: buttonIsFocused(buttonNames.h2) }" :title="buttonNames.h2" :data-name="buttonNames.h2")
+        button(v-show="buttonIsVisible(buttonNames.h2)" :disabled="!canEditAll" @click="toggleHeader('h2Pattern')" :class="buttonClasses(buttonNames.h2, isH2)" :title="buttonNames.h2" :data-name="buttonNames.h2")
           span h2
       //- Fonts
-      button.toggle-fonts-button.small-button(:disabled="!canEditAll" v-if="isHeaderSelected" v-show="fontButtonIsVisible" @click.stop="toggleFontPickerIsVisible" :class="{ active: state.fontPickerIsVisible, hover: buttonIsFocused(buttonNames.font) }" :data-name="buttonNames.font")
+      button.toggle-fonts-button.small-button(:disabled="!canEditAll" v-if="isHeaderSelected" v-show="fontButtonIsVisible" @click.stop="toggleFontPickerIsVisible" :class="buttonClasses(buttonNames.font, state.fontPickerIsVisible)" :data-name="buttonNames.font")
         span Aa
       FontPicker(:visible="state.fontPickerIsVisible" :cards="props.cards" @selectFont="updateHeaderFont" @selectFontSize="udpateHeaderFontSize")
     //- Tag
     .button-wrap(v-show="buttonIsVisible(buttonNames.tag)")
-      button(:disabled="!canEditAll" @click.left.stop="toggleTagPickerIsVisible" :class="{ active: state.tagPickerIsVisible, hover: buttonIsFocused(buttonNames.tag) }" :data-name="buttonNames.tag")
+      button(:disabled="!canEditAll" @click.left.stop="toggleTagPickerIsVisible" :class="buttonClasses(buttonNames.tag, state.tagPickerIsVisible)" :data-name="buttonNames.tag")
         span Tag
       TagPickerStyleActions(:visible="state.tagPickerIsVisible" :cards="props.cards" :tagNamesInCard="tagNamesInCard")
     //- Frame
     .button-wrap(v-show="buttonIsVisible(buttonNames.frame)")
-      button(:disabled="!canEditAll" @click.left.stop="toggleFramePickerIsVisible" :class="{ active: state.framePickerIsVisible || isFrames, hover: buttonIsFocused(buttonNames.frame) }" :data-name="buttonNames.frame")
+      button(:disabled="!canEditAll" @click.left.stop="toggleFramePickerIsVisible" :class="buttonClasses(buttonNames.frame, state.framePickerIsVisible || isFrames)" :data-name="buttonNames.frame")
         span Frame
       FramePicker(:visible="state.framePickerIsVisible" :cards="props.cards")
     //- Color
     .button-wrap(v-show="buttonIsVisible(buttonNames.color)" @click.left.stop="toggleColorPickerIsVisible")
-      button.change-color(:disabled="!canEditAll" :class="{ active: state.colorPickerIsVisible, hover: buttonIsFocused(buttonNames.color) }" :title="buttonNames.color" :data-name="buttonNames.color")
+      button.change-color(:disabled="!canEditAll" :class="buttonClasses(buttonNames.color, state.colorPickerIsVisible)" :title="buttonNames.color" :data-name="buttonNames.color")
         .current-color(:style="{ background: color }")
       ColorPicker(
         :currentColor="color"
@@ -513,14 +546,14 @@ section.subsection.style-actions(
       )
     //- Lock
     .button-wrap(v-show="buttonIsVisible(buttonNames.lock)")
-      button(:disabled="!canEditAll || lockedIsDisabled" @click="toggleIsLocked" :class="{ active: isLocked, hover: buttonIsFocused(buttonNames.lock) }" :title="buttonNames.lock" :data-name="buttonNames.lock")
+      button(:disabled="!canEditAll || lockedIsDisabled" @click="toggleIsLocked" :class="buttonClasses(buttonNames.lock, isLocked)" :title="buttonNames.lock" :data-name="buttonNames.lock")
         img.icon(src="@/assets/lock.svg")
     //- Comment
     .button-wrap(v-show="buttonIsVisible(buttonNames.comment)" :title="buttonNames.comment")
-      button(:disabled="isNotCollaborator" @click="toggleIsComment" :class="{ active: isComment, hover: buttonIsFocused(buttonNames.comment) }" :data-name="buttonNames.comment")
+      button(:disabled="isNotCollaborator" @click="toggleIsComment" :class="buttonClasses(buttonNames.comment, isComment)" :data-name="buttonNames.comment")
         img.icon.comment(src="@/assets/comment.svg")
     .button-wrap(v-show="buttonIsVisible(buttonNames.atMention)")
-      button(:title="buttonNames.atMention" :data-name="buttonNames.atMention" @click.stop="toggleAtMentionPickerIsVisible" :class="{ active: state.atMentionPickerIsVisible, hover: buttonIsFocused(buttonNames.atMention) }")
+      button(:title="buttonNames.atMention" :data-name="buttonNames.atMention" @click.stop="toggleAtMentionPickerIsVisible" :class="buttonClasses(buttonNames.atMention, state.atMentionPickerIsVisible)")
         span @
       AtMentionPicker(
         :visible="state.atMentionPickerIsVisible"
@@ -533,12 +566,12 @@ section.subsection.style-actions(
 
     //- Counter
     .button-wrap(v-show="buttonIsVisible(buttonNames.counter)")
-      button(:class="{ active: countersIsVisible, hover: buttonIsFocused(buttonNames.counter) }" :disabled="!canEditSpace" @click="toggleCounterIsVisible" :title="buttonNames.counter" :data-name="buttonNames.counter")
+      button(:class="buttonClasses(buttonNames.counter, countersIsVisible)" :disabled="!canEditSpace" @click="toggleCounterIsVisible" :title="buttonNames.counter" :data-name="buttonNames.counter")
         span Vote
     //- Url Preview
     template(v-if="!props.parentIsCardDetails && cardsWithUrlPreview.length")
       .button-wrap(v-show="buttonIsVisible(buttonNames.url)")
-        button.small-button.toggle-url-preview-options(:disabled="!canEditAll" @click.stop="toggleUrlPreviewOptionsIsVisible" :class="{ active: state.urlPreviewOptionsIsVisible, hover: buttonIsFocused(buttonNames.url) }" :data-name="buttonNames.url")
+        button.small-button.toggle-url-preview-options(:disabled="!canEditAll" @click.stop="toggleUrlPreviewOptionsIsVisible" :class="buttonClasses(buttonNames.url, state.urlPreviewOptionsIsVisible)" :data-name="buttonNames.url")
           img.icon.down-arrow(src="@/assets/down-arrow.svg")
           span URL
         UrlPreviewOptions(v-if="state.urlPreviewOptionsIsVisible" :visible="state.urlPreviewOptionsIsVisible" :cards="cardsWithUrlPreview" :isAlignedLeft="true")
