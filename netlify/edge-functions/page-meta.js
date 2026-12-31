@@ -1,10 +1,23 @@
 import rewriteIndexHtml from './utils/rewriteIndexHtml.js'
+import {
+  changelogTitle,
+  changelogDescription,
+  postHasDetails,
+  postTitle,
+  postUrl,
+  postIdFromSlug,
+  postCanonicalUrl,
+  postDescription,
+  changelogBodyContent,
+  changelogPostBodyContent,
+  changelogJsonLD,
+  changelogPostJsonLD
+} from './utils/changelogMeta.js'
 
 const apiHost = 'https://api.kinopio.club'
 const siteHost = 'https://kinopio.club'
 const timeout = 5000 // 5s
 const inviteDescription = 'Work on shared spaces together'
-const changelogDescription = 'New features, improvements, and fixes in Kinopio.' // matches Changelog.vue
 const staticRoutes = {
   '/api': {
     title: 'Kinopio API Docs',
@@ -44,15 +57,15 @@ const spacePublicMeta = async (spaceId) => {
 
 // changelog
 
-const changelogUpdateIdFromPath = (pathname) => {
-  // /changelog/2 → 2
+const changelogPostIdFromPath = (pathname) => {
+  // /changelog/96-slash-commands → 96
   const match = pathname.match(/^\/changelog\/([^/]+)\/?$/)
-  return match?.[1]
+  return postIdFromSlug(match?.[1])
 }
-const changelogUpdate = async (updateId) => {
+const changelogPosts = async () => {
   const response = await fetch(`${apiHost}/meta/changelog`, { signal: AbortSignal.timeout(timeout) })
-  const updates = await normalizeResponse(response)
-  return updates.find(update => update.id === updateId)
+  const posts = await normalizeResponse(response)
+  return posts
 }
 
 // title
@@ -164,24 +177,44 @@ export default async (request, context) => {
         canonicalUrl: siteHost + url.pathname
       })
     }
-    // changelog update url
-    const updateId = changelogUpdateIdFromPath(url.pathname)
-    if (updateId) {
-      const update = await changelogUpdate(updateId)
-      if (!update) {
+    // changelog url
+    const isChangelog = /^\/changelog\/?$/.test(url.pathname)
+    if (isChangelog) {
+      const posts = await changelogPosts()
+      return rewriteIndexHtml({
+        context,
+        title: changelogTitle,
+        description: changelogDescription,
+        jsonLD: changelogJsonLD(posts),
+        bodyContent: changelogBodyContent(posts),
+        canonicalUrl: `${siteHost}/changelog`
+      })
+    }
+    // changelog post url
+    const postId = changelogPostIdFromPath(url.pathname)
+    if (postId) {
+      const posts = await changelogPosts()
+      const post = posts.find(post => post.id === postId)
+      if (!post) {
         return rewriteIndexHtml({
           context,
           status: 404,
-          title: 'Update Not Found – Kinopio Changelog',
+          title: `Post Not Found – ${changelogTitle}`,
           description: changelogDescription
         })
       }
+      const hasDetails = postHasDetails(post)
       return rewriteIndexHtml({
         context,
-        title: `${update.title} – Kinopio Changelog`,
-        description: update.description || changelogDescription,
-        previewImage: update.imageUrl,
-        canonicalUrl: `${siteHost}/changelog/${update.id}`
+        title: postTitle(post),
+        description: postDescription(post),
+        previewImage: post.imageUrl,
+        previewVideo: post.videoUrl,
+        jsonLD: hasDetails ? changelogPostJsonLD(post) : undefined,
+        bodyContent: changelogPostBodyContent(post),
+        canonicalUrl: postCanonicalUrl(post),
+        pageUrl: postUrl(post),
+        type: post.videoUrl ? 'video.other' : 'article' // scrapers only activate the player when og:type is a video type
       })
     }
     // group invite url

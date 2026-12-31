@@ -15,7 +15,6 @@ const sitemapSpaces = [
   '/personal-dashboard-I4x2de1LCW2P25d_21Tsy',
   '/moodboard-GgDOqKvEEzTA93EYmAZrn',
   // kinopio spaces
-  '/changelog-6lsytK8ZfOtMl2oqG05Rj',
   '/-roadmap-3CBHtivu7X7nTzrcaTFQV'
 ]
 

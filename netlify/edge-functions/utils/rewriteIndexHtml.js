@@ -9,7 +9,7 @@ const imageType = (previewImage) => {
   return `image/${extension}`
 }
 
-export default async ({ context, title, description, previewImage, jsonLD, bodyContent, canonicalUrl, status }) => {
+export default async ({ context, title, description, previewImage, previewVideo, jsonLD, bodyContent, canonicalUrl, pageUrl, type, status }) => {
   console.log('🔮 rewriteIndexHtml', canonicalUrl)
   try {
     const response = await context.next()
@@ -77,6 +77,27 @@ export default async ({ context, title, description, previewImage, jsonLD, bodyC
           transform: element => element.setAttribute('content', imageType(previewImage))
         }
       ])
+    }
+    // type
+    if (type) {
+      transformations.push({
+        selector: 'meta[property="og:type"]',
+        transform: element => element.setAttribute('content', type)
+      })
+    }
+    // page url, app.html doesn't have an og:url to replace
+    if (pageUrl) {
+      transformations.push({
+        selector: 'head',
+        transform: element => element.append(`<meta property="og:url" content="${pageUrl}">`, { html: true })
+      })
+    }
+    // video
+    if (previewVideo) {
+      transformations.push({
+        selector: 'head',
+        transform: element => element.append(`<meta property="og:video" content="${previewVideo}"><meta property="og:video:secure_url" content="${previewVideo}"><meta property="og:video:type" content="video/mp4">`, { html: true })
+      })
     }
     // json-ld
     if (jsonLD) {

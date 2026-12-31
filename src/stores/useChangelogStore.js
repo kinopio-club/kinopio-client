@@ -12,21 +12,20 @@ let checkChangelogIntervalTimer
 
 export const useChangelogStore = defineStore('changelog', {
   state: () => ({
-    isLoading: false,
     isUpdated: false,
-    updates: []
+    posts: []
   }),
   getters: {
     getisRecentlyUpdated () {
-      if (!this.updates) { return }
-      const date = this.updates[0]?.updatedAt
+      if (!this.posts) { return }
+      const date = this.posts[0]?.updatedAt
       return dayjs().diff(dayjs(date), 'day') <= 5
     }
   },
   actions: {
     async init () {
       await this.update()
-      if (!utils.arrayHasItems(this.updates)) { return }
+      if (!utils.arrayHasItems(this.posts)) { return }
       checkChangelogIntervalTimer = setInterval(() => {
         this.update()
       }, 1000 * 60 * 60 * 1) // 1 hour
@@ -34,21 +33,17 @@ export const useChangelogStore = defineStore('changelog', {
     async update () {
       const apiStore = useApiStore()
       try {
-        this.isLoading = true
         const posts = await apiStore.getChangelog()
         if (!posts) { return }
-        console.error('🍒🍒🍒🍒🍒🍒🍒🍒🍒🍒🍒🍒', posts)
-        this.updates = posts
+        this.posts = posts
         this.updateIsUpdated()
       } catch (error) {
         console.error('🚒 changelog update', error)
-      } finally {
-        this.isLoading = false
       }
     },
     async updateIsUpdated () {
-      if (!this.updates) { return }
-      const newId = this.updates[0]?.id || 0
+      if (!this.posts) { return }
+      const newId = this.posts[0]?.id || 0
       const prevId = await cache.prevReadChangelogId()
       if (!prevId) {
         // first time visitors are updated to latest changelog

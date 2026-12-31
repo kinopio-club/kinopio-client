@@ -234,7 +234,7 @@ const changelogIsUpdated = computed(() => {
   return changelogStore.isUpdated
 })
 const latestChangelogPost = computed(() => {
-  return changelogStore.updates[0]
+  return changelogStore.posts[0]
 })
 const changeSpaceToChangelog = () => {
   const space = { id: consts.changelogSpaceId() }

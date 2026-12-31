@@ -72,7 +72,7 @@ const router = {
         next()
       }
     }, {
-      path: '/changelog/:id?',
+      path: '/changelog/:slug?',
       name: 'changelog',
       component: () => import('./views/Changelog.vue'),
       beforeEnter: (to, from, next) => {
