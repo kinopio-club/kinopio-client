@@ -12,6 +12,7 @@ let checkChangelogIntervalTimer
 
 export const useChangelogStore = defineStore('changelog', {
   state: () => ({
+    isLoading: false,
     isUpdated: false,
     posts: []
   }),
@@ -33,12 +34,15 @@ export const useChangelogStore = defineStore('changelog', {
     async update () {
       const apiStore = useApiStore()
       try {
+        this.isLoading = true
         const posts = await apiStore.getChangelog()
         if (!posts) { return }
         this.posts = posts
         this.updateIsUpdated()
       } catch (error) {
         console.error('🚒 changelog update', error)
+      } finally {
+        this.isLoading = false
       }
     },
     async updateIsUpdated () {
