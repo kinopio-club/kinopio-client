@@ -4,6 +4,7 @@ const apiHost = 'https://api.kinopio.club'
 const siteHost = 'https://kinopio.club'
 const timeout = 5000 // 5s
 const inviteDescription = 'Work on shared spaces together'
+const changelogDescription = 'New features, improvements, and fixes in Kinopio.' // matches Changelog.vue
 const staticRoutes = {
   '/api': {
     title: 'Kinopio API Docs',
@@ -39,6 +40,19 @@ const spacePublicMeta = async (spaceId) => {
     console.warn('🚑 spacePublicMeta', spaceId, error)
     throw error
   }
+}
+
+// changelog
+
+const changelogUpdateIdFromPath = (pathname) => {
+  // /changelog/2 → 2
+  const match = pathname.match(/^\/changelog\/([^/]+)\/?$/)
+  return match?.[1]
+}
+const changelogUpdate = async (updateId) => {
+  const response = await fetch(`${apiHost}/meta/changelog`, { signal: AbortSignal.timeout(timeout) })
+  const updates = await normalizeResponse(response)
+  return updates.find(update => update.id === updateId)
 }
 
 // title
@@ -148,6 +162,26 @@ export default async (request, context) => {
         title: staticRoute.title,
         description: staticRoute.description,
         canonicalUrl: siteHost + url.pathname
+      })
+    }
+    // changelog update url
+    const updateId = changelogUpdateIdFromPath(url.pathname)
+    if (updateId) {
+      const update = await changelogUpdate(updateId)
+      if (!update) {
+        return rewriteIndexHtml({
+          context,
+          status: 404,
+          title: 'Update Not Found – Kinopio Changelog',
+          description: changelogDescription
+        })
+      }
+      return rewriteIndexHtml({
+        context,
+        title: `${update.title} – Kinopio Changelog`,
+        description: update.description || changelogDescription,
+        previewImage: update.imageUrl,
+        canonicalUrl: `${siteHost}/changelog/${update.id}`
       })
     }
     // group invite url

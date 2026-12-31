@@ -10,7 +10,6 @@ import AppsAndExtensions from '@/components/dialogs/AppsAndExtensions.vue'
 import Help from '@/components/dialogs/Help.vue'
 import utils from '@/utils.js'
 import consts from '@/consts.js'
-import cache from '@/cache.js'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 
 import dayjs from 'dayjs'
@@ -74,18 +73,8 @@ const updateDialogHeight = async () => {
 
 // spaces
 
-const currentSpaceIsChangelog = computed(() => spaceStore.id === consts.changelogSpaceId())
 // const currentSpaceIsAffiliate = computed(() => spaceStore.id === consts.affiliateSpaceId())
 const currentSpaceIsRoadmap = computed(() => spaceStore.id === consts.roadmapSpaceId())
-const changeSpaceToChangelog = () => {
-  const space = { id: consts.changelogSpaceId() }
-  const changelogId = changelogStore.updates[0]?.id
-  if (changelogId) {
-    cache.updatePrevReadChangelogId(changelogId)
-    changelogStore.isUpdated = false
-  }
-  spaceStore.changeSpace(space)
-}
 // const changeSpaceToAffiliate = () => {
 //   const space = { id: consts.affiliateSpaceId() }
 //   spaceStore.changeSpace(space)
@@ -167,7 +156,7 @@ dialog.about.narrow(v-if="visible" :open="visible" @click.left.stop="closeDialog
             //- v-if blogisupdated
       .button-wrap
         a(href="/changelog")
-          button(@click.left.stop.prevent="changeSpaceToChangelog" :class="{ active: currentSpaceIsChangelog }")
+          button
             span Changelog
             img.updated.icon(src="@/assets/updated.gif" alt="updated" v-if="changelogIsUpdated")
 

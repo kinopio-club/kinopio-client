@@ -462,11 +462,6 @@ const toggleSearchIsVisible = () => {
   globalStore.closeAllDialogs()
   globalStore.searchIsVisible = !isVisible
 }
-const toggleChangelogIsVisible = () => {
-  const isVisible = globalStore.changelogIsVisible
-  globalStore.closeAllDialogs()
-  globalStore.changelogIsVisible = !isVisible
-}
 const setLoadingSignUpOrIn = (value) => {
   state.loadingSignUpOrIn = value
 }
@@ -778,10 +773,6 @@ header(v-if="isVisible" :style="state.position" :class="{'fade-out': isFadingOut
 
       .right
         DateAndTimeSettings(:visible="state.dateAndTimeSettingsIsVisible")
-        //- TEMP Changelog
-        .button-wrap
-          button(@click.left.stop="toggleChangelogIsVisible" :class="{active: globalStore.changelogIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")
-            span Changelog
         //- Sign Up or In
         .button-wrap(v-if="!currentUserIsSignedIn && isOnline")
           button(@click.left.stop="toggleSignUpOrInIsVisible" :class="{active: state.signUpOrInIsVisible, 'translucent-button': !shouldIncreaseUIContrast}")

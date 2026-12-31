@@ -35,16 +35,16 @@ export const useChangelogStore = defineStore('changelog', {
       const apiStore = useApiStore()
       try {
         this.isLoading = true
-        let posts = await apiStore.getChangelog()
+        const posts = await apiStore.getChangelog()
         if (!posts) { return }
         console.error('🍒🍒🍒🍒🍒🍒🍒🍒🍒🍒🍒🍒', posts)
-        posts = posts.slice(0, 20)
         this.updates = posts
         this.updateIsUpdated()
       } catch (error) {
         console.error('🚒 changelog update', error)
+      } finally {
+        this.isLoading = false
       }
-      this.isLoading = false
     },
     async updateIsUpdated () {
       if (!this.updates) { return }

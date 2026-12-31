@@ -52,7 +52,6 @@ import TagDetails from '@/components/dialogs/TagDetails.vue'
 import ItemsLocked from '@/components/ItemsLocked.vue'
 import UserDetails from '@/components/dialogs/UserDetails.vue'
 import ModeratorActions from '@/components/dialogs/ModeratorActions.vue'
-import Changelog from '@/components/dialogs/Changelog.vue'
 import SpaceBackground from '@/components/SpaceBackground.vue'
 import OutsideSpaceBackground from '@/components/OutsideSpaceBackground.vue'
 import Preload from '@/components/Preload.vue'
@@ -1335,7 +1334,6 @@ const shouldPrevent = computed(() => {
   UserDetails
   //- modal dialogs
   ModeratorActions(:visible="globalStore.moderatorActionsIsVisible" @close="globalStore.moderatorActionsIsVisible = false")
-  Changelog(:visible="globalStore.changelogIsVisible" @close="globalStore.changelogIsVisible = false")
   //- minimap
   #space-minimap.minimap-canvas-wrap(v-if="minimapIsVisible" @pointerenter="updateMinimapIsHovered($event, true)" @pointerleave="updateMinimapIsHovered($event, false)")
     MinimapCanvas(:visible="true" :size="minimapSize" :preventAnimation="!minimapIsExpanded" @updateIsPanningViewport="updateMinimapIsPanningViewport")

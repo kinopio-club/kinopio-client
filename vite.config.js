@@ -63,6 +63,7 @@ export default defineConfig(async ({ mode }) => {
   const routes = [
     '/about',
     '/api',
+    '/changelog',
     '/explore'
   ].concat(helpRoutes, blogRoutes)
   const dynamicRoutes = routes.concat(sitemapSpaces)
@@ -71,7 +72,7 @@ export default defineConfig(async ({ mode }) => {
     ssgOptions: {
       entry: 'src/main.js',
       includedRoutes (paths, routes) {
-        return ['/', '/about', '/api', '/explore'].concat(helpRoutes, blogRoutes)
+        return ['/', '/about', '/api', '/changelog', '/explore'].concat(helpRoutes, blogRoutes)
       }
     },
     test: {
@@ -134,7 +135,6 @@ export default defineConfig(async ({ mode }) => {
             /^\/robots\.txt$/,
             /^\/llms\.txt$/,
             /^\/sitemap\.xml$/,
-            /^\/changelog$/,
             /^\/roadmap$/,
             /^\/discord$/,
             /^\/survey$/,
@@ -144,12 +144,13 @@ export default defineConfig(async ({ mode }) => {
             /^\/affiliates(?:\/.*)?$/,
             /^\/api(?:\/.*)?$/,
             /^\/blog(?:\/.*)?$/,
+            /^\/changelog(?:\/.*)?$/,
             /^\/forum(?:\/.*)?$/,
             /^\/explore(?:\/.*)?$/
           ],
           globPatterns: ['**/*.{js,css,html,svg,png,gif,woff2,ico,jpg,jpeg,webp}'],
           // help pages and their media are online-only, keep them out of the app precache
-          globIgnores: ['help.html', 'help/**', 'blog.html', 'blog/**'],
+          globIgnores: ['help.html', 'help/**', 'blog.html', 'blog/**', 'changelog.html'],
           runtimeCaching: [
             createCache('cdn-cache', /^https:\/\/cdn\.kinopio\.club\/(?!.*?\.mp(3|4)\b).*$/i), // match all except mp3/mp4
             createCache('img-cache', /^https:\/\/img\.kinopio\.club\/.*/i),
