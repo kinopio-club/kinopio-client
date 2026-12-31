@@ -88,7 +88,11 @@ dialog.modal-dialog.changelog(
   :style="{'max-height': state.dialogHeight + 'px'}"
 )
   section.title-section
-    p Changelog
+    .row.title-row
+      p Changelog
+      a(href="/changelog")
+        button.small-button
+          img.icon.right-arrow(src="@/assets/down-arrow.svg")
   Changelog(:posts="changelogStore.posts" :isLoading="changelogStore.isLoading")
 </template>
 
