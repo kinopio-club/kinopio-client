@@ -2,6 +2,9 @@
 import { reactive, onMounted, onBeforeUnmount, watch, ref, nextTick } from 'vue'
 
 import utils from '@/utils.js'
+import { useChangelogStore } from '@/stores/useChangelogStore'
+
+const changelogStore = useChangelogStore()
 
 const dialogElement = ref(null)
 
@@ -44,6 +47,7 @@ const showModal = async () => {
   if (!element || element.open) { return }
   element.showModal() // top layer, ::backdrop, inert page, esc fires cancel
   updateDialogHeight()
+  console.log('🛫🛫🛫', changelogStore.isLoading, changelogStore.updates)
 }
 const closeDialog = () => {
   emit('close')
