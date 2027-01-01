@@ -90,9 +90,9 @@ dialog.modal-dialog.changelog(
   section.title-section
     .row.title-row
       p Changelog
-      //- a(href="/changelog")
-      //-   button.small-button
-      //-     img.icon.visit(src="@/assets/visit.svg")
+      a(href="/changelog")
+        button.small-button
+          img.icon.visit(src="@/assets/visit.svg")
   Changelog(:posts="changelogStore.posts" :isLoading="changelogStore.isLoading" :firstPostIsOpen="true")
 </template>
 

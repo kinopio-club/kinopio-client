@@ -814,6 +814,10 @@ export default {
     if (!date) { return }
     return dayjs(date).format('MMM D, YYYY') // Jan 20, 2026
   },
+  shortAbsoluteDate (date) {
+    if (!date) { return }
+    return dayjs(date).format('MM/DD/YYYY') // 01/20/2026
+  },
   isEvenNumber (number) {
     if (number % 2 === 0) {
       return true

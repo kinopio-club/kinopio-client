@@ -43,7 +43,7 @@ const posts = computed(() => {
     post = { ...post } // prevents updating changelogStore.posts
     post.imageUrl = utils.cdnUrl(post.imageUrl)
     post.videoUrl = utils.cdnUrl(post.videoUrl)
-    post.date = utils.absoluteDate(post.createdAt)
+    post.date = utils.shortAbsoluteDate(post.createdAt)
     post.descriptionSegment = descriptionSegment(post.description)
     return post
   })
@@ -121,9 +121,9 @@ const badgeClass = (post) => {
 }
 const badgeName = (post) => {
   if (post.isNewFeature) {
-    return 'New Feature'
+    return 'New'
   } else if (post.isImprovement) {
-    return 'Improvement'
+    return 'Improved'
   }
 }
 </script>
@@ -156,7 +156,7 @@ section.changelog-posts
 <style lang="stylus">
 .changelog-posts
   .post
-    scroll-margin-top 5rem // below header
+    scroll-margin-top 5rem
     summary
       display flex
       align-items center
