@@ -111,4 +111,6 @@ dialog.modal-dialog.changelog(
 dialog.changelog
   img.updated
     margin-left var(--horizontal-distance-between)
+  .icon.visit
+    vertical-align 2px
 </style>
