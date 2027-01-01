@@ -76,6 +76,10 @@ const handleCancel = (event) => {
   event.preventDefault() // let the parent own visibility
   closeDialog()
 }
+
+const refresh = () => {
+  window.location.reload()
+}
 </script>
 
 <template lang="pug">
@@ -90,9 +94,14 @@ dialog.modal-dialog.changelog(
   section.title-section
     .row.title-row
       p Changelog
-      a(href="/changelog")
-        button.small-button
-          img.icon.visit(src="@/assets/visit.svg")
+      div
+        .button-wrap
+          button.small-button(@click.left="refresh" title="Refresh to update Kinopio")
+            img.refresh.icon(src="@/assets/refresh.svg")
+        .button-wrap
+          a(href="/changelog")
+            button.small-button
+              img.icon.visit(src="@/assets/visit.svg")
   Changelog(:posts="changelogStore.posts" :isLoading="changelogStore.isLoading" :firstPostIsOpen="true")
 </template>
 

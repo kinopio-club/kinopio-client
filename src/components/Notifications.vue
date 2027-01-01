@@ -236,6 +236,10 @@ const changelogIsUpdated = computed(() => {
 const latestChangelogPost = computed(() => {
   return changelogStore.posts[0]
 })
+const showChangelog = () => {
+  globalStore.closeAllDialogs()
+  globalStore.changelogIsVisible = true
+}
 const changeSpaceToChangelog = () => {
   const space = { id: consts.changelogSpaceId() }
   spaceStore.changeSpace(space)
@@ -548,6 +552,9 @@ aside.notifications(@click.left="closeAllDialogs")
     .row
       span.badge.secondary {{latestChangelogPost.title}}
     .row
+      .button-wrap
+        button(@click.left.stop="showChangelog" :class="{active: globalStore.changelogIsVisible}")
+          span Changelog
       .button-wrap
         button(@click.left="updateChangelogAndRefreshBrowser")
           img.refresh.icon(src="@/assets/refresh.svg")
