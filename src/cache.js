@@ -470,6 +470,16 @@ export default {
   async updatePrevReadChangelogId (id) {
     await this.saveLocal('prevReadChangelogId', id)
   },
+  // sessionStorage is per tab and survives refresh
+  prevChangelogId () {
+    return sessionStorage.getItem('prevChangelogId')
+  },
+  updatePrevChangelogId (id) {
+    sessionStorage.setItem('prevChangelogId', id)
+  },
+  removePrevChangelogId () {
+    sessionStorage.removeItem('prevChangelogId')
+  },
 
   // emoji
 

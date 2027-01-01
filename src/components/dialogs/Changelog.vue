@@ -33,7 +33,7 @@ watch(() => props.visible, (value, prevValue) => {
   }
 })
 
-const changelogIsUpdated = computed(() => changelogStore.getisRecentlyUpdated)
+const changelogIsUpdated = computed(() => changelogStore.isUpdated)
 
 const updateDialogHeight = async () => {
   if (!props.visible) { return }
@@ -78,10 +78,6 @@ const handleCancel = (event) => {
   event.preventDefault() // let the parent own visibility
   closeDialog()
 }
-
-const refresh = () => {
-  window.location.reload()
-}
 </script>
 
 <template lang="pug">
@@ -99,7 +95,7 @@ dialog.modal-dialog.changelog(
         img.updated.icon(src="@/assets/updated.gif" alt="updated" v-if="changelogIsUpdated")
       .right-side
         .button-wrap
-          button.small-button(@click.left="refresh" title="Refresh")
+          button.small-button(@click.left="changelogStore.updateAndRefresh" title="Refresh to Update")
             img.refresh.icon(src="@/assets/refresh.svg")
         .button-wrap
           a(href="/changelog")

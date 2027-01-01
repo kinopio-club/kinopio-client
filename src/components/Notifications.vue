@@ -240,11 +240,6 @@ const showChangelog = () => {
   globalStore.closeAllDialogs()
   globalStore.changelogIsVisible = true
 }
-const changeSpaceToChangelog = () => {
-  const space = { id: consts.changelogSpaceId() }
-  spaceStore.changeSpace(space)
-  globalStore.addNotification({ message: 'Changelog space opened', type: 'success' })
-}
 
 // desktop app update
 
@@ -352,10 +347,6 @@ const triggerUpgradeUserIsVisible = () => {
 }
 const refreshBrowser = () => {
   window.location.reload()
-}
-const updateChangelogAndRefreshBrowser = () => {
-  cache.updatePrevReadChangelogId(latestChangelogPost.value.id)
-  refreshBrowser()
 }
 const duplicateSpace = async () => {
   await spaceStore.duplicateSpace()
@@ -556,7 +547,7 @@ aside.notifications(@click.left="closeAllDialogs")
         button(@click.left.stop="showChangelog" :class="{active: globalStore.changelogIsVisible}")
           span Changelog
       .button-wrap
-        button(@click.left="updateChangelogAndRefreshBrowser")
+        button(@click.left="changelogStore.updateAndRefresh" title="Refresh to Update")
           img.refresh.icon(src="@/assets/refresh.svg")
           span Update
 

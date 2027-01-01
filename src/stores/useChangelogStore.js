@@ -6,8 +6,6 @@ import utils from '@/utils.js'
 import consts from '@/consts.js'
 import cache from '@/cache.js'
 
-import dayjs from 'dayjs'
-
 let checkChangelogIntervalTimer
 
 export const useChangelogStore = defineStore('changelog', {
@@ -16,20 +14,26 @@ export const useChangelogStore = defineStore('changelog', {
     isUpdated: false,
     posts: []
   }),
-  getters: {
-    getisRecentlyUpdated () {
-      if (!this.posts) { return }
-      const date = this.posts[0]?.updatedAt
-      return dayjs().diff(dayjs(date), 'day') <= 5
-    }
-  },
   actions: {
     async init () {
-      await this.update()
+      await this.restorePrevChangelogId()
+      await this.checkForUpdates()
       if (!utils.arrayHasItems(this.posts)) { return }
       checkChangelogIntervalTimer = setInterval(() => {
-        this.update()
+        this.checkForUpdates()
       }, 1000 * 60 * 60 * 1) // 1 hour
+    },
+    async checkForUpdates () {
+      await this.update()
+      if (!this.isUpdated) { return }
+      cache.updatePrevChangelogId(this.posts[0].id)
+    },
+    // refreshing a space after being notified of a post marks it as read
+    async restorePrevChangelogId () {
+      const id = cache.prevChangelogId()
+      if (!id) { return }
+      cache.removePrevChangelogId()
+      await cache.updatePrevReadChangelogId(id)
     },
     async update () {
       const apiStore = useApiStore()
@@ -38,7 +42,7 @@ export const useChangelogStore = defineStore('changelog', {
         const posts = await apiStore.getChangelog()
         if (!posts) { return }
         this.posts = posts
-        this.updateIsUpdated()
+        await this.updateIsUpdated()
       } catch (error) {
         console.error('🚒 changelog update', error)
       } finally {
@@ -54,10 +58,15 @@ export const useChangelogStore = defineStore('changelog', {
         cache.updatePrevReadChangelogId(newId)
         this.isUpdated = false
       } else {
-        const isUpdated = prevId !== newId
-        this.isUpdated = isUpdated
-        cache.updatePrevReadChangelogId(newId)
+        this.isUpdated = prevId !== newId
       }
+    },
+    async updateAndRefresh () {
+      const id = this.posts[0]?.id
+      if (id) {
+        await cache.updatePrevReadChangelogId(id)
+      }
+      window.location.reload()
     }
   }
 })

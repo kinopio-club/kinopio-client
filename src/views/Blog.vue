@@ -44,6 +44,7 @@ onMounted(() => {
   if (!consts.isStaticPrerenderingPage) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateSystemTheme)
     themeStore.restoreTheme()
+    changelogStore.update()
   }
   // set css vars
   Object.keys(categoryDetails).forEach(key => utils.setCssVariable(key, categoryDetails[key].color))
@@ -65,7 +66,7 @@ const currentSlug = computed(() => route.params.post)
 const currentSlugIsRoot = computed(() => !currentSlug.value)
 const postContent = computed(() => asyncPostComponent(currentSlug.value))
 const currentPost = computed(() => blogPosts.find(post => post.slug === currentSlug.value))
-const changelogIsUpdated = computed(() => changelogStore.getisRecentlyUpdated)
+const changelogIsUpdated = computed(() => changelogStore.isUpdated)
 
 const categories = Object.keys(categoryDetails)
   .map(slug => {

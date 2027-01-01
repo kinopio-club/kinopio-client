@@ -130,13 +130,6 @@ export default {
       return '3CBHtivu7X7nTzrcaTFQV'
     }
   },
-  changelogSpaceId () {
-    if (this.isDevelopment()) {
-      return 'Y21yhTMPRE2uFSSplLtHR'
-    } else {
-      return '6lsytK8ZfOtMl2oqG05Rj'
-    }
-  },
   affiliateSpaceId () {
     if (this.isDevelopment()) {
       return '1kR5AsvvdpD7x2zxjHLh9'
