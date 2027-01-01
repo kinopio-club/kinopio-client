@@ -547,7 +547,7 @@ aside.notifications(@click.left="closeAllDialogs")
         button(@click.left.stop="showChangelog" :class="{active: globalStore.changelogIsVisible}")
           span Changelog
       .button-wrap
-        button(@click.left="refreshBrowser" title="Refresh to Update")
+        button(@click.left="refreshBrowser" title="Refresh")
           img.refresh.icon(src="@/assets/refresh.svg")
           span Update
 

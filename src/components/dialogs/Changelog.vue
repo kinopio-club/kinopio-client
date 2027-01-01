@@ -98,7 +98,7 @@ dialog.modal-dialog.changelog(
         img.updated.icon(src="@/assets/updated.gif" alt="updated" v-if="changelogIsUpdated")
       .right-side
         .button-wrap
-          button.small-button(@click.left="refreshBrowser" title="Refresh to Update")
+          button.small-button(@click.left="refreshBrowser" title="Refresh")
             img.refresh.icon(src="@/assets/refresh.svg")
         .button-wrap
           a(href="/changelog")
