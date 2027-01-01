@@ -6,8 +6,6 @@ const siteHost = 'https://kinopio.club'
 export const changelogTitle = 'Kinopio Changelog'
 export const changelogDescription = 'New features and fixes in Kinopio, the spatial note-taking tool.'
 
-export const postHasDetails = (post) => Boolean(post.description || post.imageUrl || post.videoUrl)
-
 export const postTitle = (post) => `${post.title} – ${changelogTitle}`
 
 // { id: '96', title: 'Slash Commands' } → 96-slash-commands
@@ -31,7 +29,7 @@ export const postUrl = (post) => siteHost + postPath(post)
 
 // title only posts don't have enough content to be indexed as their own page
 export const postCanonicalUrl = (post) => {
-  if (postHasDetails(post)) { return postUrl(post) }
+  if (post.description) { return postUrl(post) }
   return `${siteHost}/changelog`
 }
 
@@ -62,7 +60,7 @@ const escapeHtml = (string) => {
 export const changelogBodyContent = (posts) => {
   const listItems = posts.map(post => {
     const title = escapeHtml(post.title)
-    if (!postHasDetails(post)) { return `<li>${title}</li>` }
+    if (!post.description) { return `<li>${title}</li>` }
     return `<li><h2><a href="${postPath(post)}">${title}</a></h2><p>${escapeHtml(postDescription(post))}</p></li>`
   }).join('')
   return `<h1>${changelogTitle}</h1><p>${changelogDescription}</p><ul>${listItems}</ul>`
@@ -97,7 +95,7 @@ const changelogBreadcrumb = (post) => {
   return { '@type': 'BreadcrumbList', itemListElement }
 }
 export const changelogJsonLD = (posts) => {
-  const postsWithDetails = posts.filter(postHasDetails)
+  const postsWithDescription = posts.filter(post => post.description)
   return stringifyJsonLD({
     '@context': 'https://schema.org',
     '@graph': [
@@ -111,8 +109,8 @@ export const changelogJsonLD = (posts) => {
         dateModified: posts[0]?.createdAt, // newest first
         mainEntity: {
           '@type': 'ItemList',
-          numberOfItems: postsWithDetails.length,
-          itemListElement: postsWithDetails.map((post, index) => {
+          numberOfItems: postsWithDescription.length,
+          itemListElement: postsWithDescription.map((post, index) => {
             return { '@type': 'ListItem', position: index + 1, name: post.title, url: postUrl(post) }
           })
         }

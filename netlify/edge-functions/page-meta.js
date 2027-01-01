@@ -2,7 +2,6 @@ import rewriteIndexHtml from './utils/rewriteIndexHtml.js'
 import {
   changelogTitle,
   changelogDescription,
-  postHasDetails,
   postTitle,
   postUrl,
   postIdFromSlug,
@@ -203,14 +202,13 @@ export default async (request, context) => {
           description: changelogDescription
         })
       }
-      const hasDetails = postHasDetails(post)
       return rewriteIndexHtml({
         context,
         title: postTitle(post),
         description: postDescription(post),
         previewImage: post.imageUrl,
         previewVideo: post.videoUrl,
-        jsonLD: hasDetails ? changelogPostJsonLD(post) : undefined,
+        jsonLD: post.description ? changelogPostJsonLD(post) : undefined,
         bodyContent: changelogPostBodyContent(post),
         canonicalUrl: postCanonicalUrl(post),
         pageUrl: postUrl(post),
