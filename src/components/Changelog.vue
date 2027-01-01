@@ -160,6 +160,7 @@ section.changelog-posts
     summary
       display flex
       align-items center
+      background-position 10px center
     h1,
     h2
       margin 0
