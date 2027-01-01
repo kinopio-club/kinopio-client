@@ -96,11 +96,11 @@ dialog.modal-dialog.changelog(
       p Changelog
       div
         .button-wrap
-          button.small-button(@click.left="refresh" title="Refresh to update Kinopio")
+          button.small-button(@click.left="refresh" title="Refresh")
             img.refresh.icon(src="@/assets/refresh.svg")
         .button-wrap
           a(href="/changelog")
-            button.small-button
+            button.small-button(title="Changelog Page")
               img.icon.visit(src="@/assets/visit.svg")
   Changelog(:posts="changelogStore.posts" :isLoading="changelogStore.isLoading" :firstPostIsOpen="true")
 </template>

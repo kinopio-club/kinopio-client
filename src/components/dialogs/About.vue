@@ -121,6 +121,16 @@ const toggleFundingTipsIsVisible = () => {
   closeDialogs()
   state.fundingTipsIsVisible = !isVisible
 }
+
+// changelog
+
+const showChangelog = (event) => {
+  if (!globalStore.isSpacePage) { return }
+  event.preventDefault()
+  event.stopPropagation()
+  globalStore.closeAllDialogs()
+  globalStore.changelogIsVisible = true
+}
 </script>
 
 <template lang="pug">
@@ -156,7 +166,7 @@ dialog.about.narrow(v-if="visible" :open="visible" @click.left.stop="closeDialog
             //- v-if blogisupdated
       .button-wrap
         a(href="/changelog")
-          button
+          button(@click.left="showChangelog")
             span Changelog
             img.updated.icon(src="@/assets/updated.gif" alt="updated" v-if="changelogIsUpdated")
 
