@@ -60,13 +60,6 @@ export const useChangelogStore = defineStore('changelog', {
       } else {
         this.isUpdated = prevId !== newId
       }
-    },
-    async updateAndRefresh () {
-      const id = this.posts[0]?.id
-      if (id) {
-        await cache.updatePrevReadChangelogId(id)
-      }
-      window.location.reload()
     }
   }
 })

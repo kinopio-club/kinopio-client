@@ -55,6 +55,9 @@ const childDialogIsVisible = computed(() => {
 })
 const isSecureAppContextIOS = computed(() => consts.isSecureAppContextIOS)
 const changelogIsUpdated = computed(() => changelogStore.isUpdated)
+const refreshBrowser = () => {
+  window.location.reload()
+}
 const closeDialogs = () => {
   state.whatsNewIsVisible = false
   state.appsAndExtensionsIsVisible = false
@@ -139,7 +142,7 @@ dialog.about.narrow(v-if="visible" :open="visible" @click.left.stop="closeDialog
       .title-controls
         .segmented-buttons
           ThemeToggle(:isSmall="true")
-        button.small-button(@click.left="changelogStore.updateAndRefresh" title="Refresh")
+        button.small-button(@click.left="refreshBrowser" title="Refresh")
           img.refresh.icon(src="@/assets/refresh.svg")
 
   section

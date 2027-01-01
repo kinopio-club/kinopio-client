@@ -34,6 +34,9 @@ watch(() => props.visible, (value, prevValue) => {
 })
 
 const changelogIsUpdated = computed(() => changelogStore.isUpdated)
+const refreshBrowser = () => {
+  window.location.reload()
+}
 
 const updateDialogHeight = async () => {
   if (!props.visible) { return }
@@ -95,7 +98,7 @@ dialog.modal-dialog.changelog(
         img.updated.icon(src="@/assets/updated.gif" alt="updated" v-if="changelogIsUpdated")
       .right-side
         .button-wrap
-          button.small-button(@click.left="changelogStore.updateAndRefresh" title="Refresh to Update")
+          button.small-button(@click.left="refreshBrowser" title="Refresh to Update")
             img.refresh.icon(src="@/assets/refresh.svg")
         .button-wrap
           a(href="/changelog")
