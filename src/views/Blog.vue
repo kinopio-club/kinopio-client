@@ -299,7 +299,7 @@ const badgeClasses = (post) => {
               router-link(:to="`/blog/${post.slug}`")
                 .row.post-meta-row
                   span.badge.post-badge(v-if="post.category" :class="badgeClasses(post)")
-                  span.post-date {{ utils.shortAbsoluteDate(post.date) }}
+                  span.post-date {{ utils.absoluteDate(post.date) }}
                 .row
                   h2 {{ post.title }}
 
@@ -314,7 +314,7 @@ const badgeClasses = (post) => {
             h1 {{ currentPost.title }}
             .row.post-meta-row
               span.badge(v-if="currentPost.category" :class="badgeClasses(currentPost)") {{ currentPost.category }}
-              time.post-date(:datetime="currentPost.date") {{ utils.shortAbsoluteDate(currentPost.date) }}
+              time.post-date(:datetime="currentPost.date") {{ utils.absoluteDate(currentPost.date) }}
             //- post md
             component(:is="postContent")
 

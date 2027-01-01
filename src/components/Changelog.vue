@@ -43,7 +43,7 @@ const posts = computed(() => {
     post = { ...post } // prevents updating changelogStore.posts
     post.imageUrl = utils.cdnUrl(post.imageUrl)
     post.videoUrl = utils.cdnUrl(post.videoUrl)
-    post.date = utils.shortAbsoluteDate(post.createdAt)
+    post.date = utils.absoluteDate(post.createdAt)
     post.descriptionSegment = descriptionSegment(post.description)
     return post
   })

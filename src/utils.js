@@ -618,7 +618,7 @@ export default {
     return userString
   },
   cardDateAtMentionString (date) {
-    let dateString = this.shortAbsoluteDate(date).toLowerCase()
+    let dateString = this.absoluteDate(date).toLowerCase()
     dateString = this.normalizeString(dateString)
     return '@' + dateString // @jan-2-2026
   },
@@ -792,7 +792,7 @@ export default {
   dateIsPast (date) {
     return dayjs(date).isBefore(dayjs(), 'day')
   },
-  shortRelativeDate (date) {
+  relativeDate (date) {
     if (!date) { return }
     date = dayjs(date).startOf('day')
     const today = dayjs().startOf('day')
@@ -810,7 +810,7 @@ export default {
     if (monthsPast > 1) { return `${monthsPast} months ago` }
     return `${-diff} days ago`
   },
-  shortAbsoluteDate (date) {
+  absoluteDate (date) {
     if (!date) { return }
     return dayjs(date).format('MMM D, YYYY') // Jan 20, 2026
   },

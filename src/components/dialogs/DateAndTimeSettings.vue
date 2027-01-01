@@ -64,7 +64,7 @@ const updateDialogHeight = async () => {
 
 const absoluteTimeLabel = computed(() => {
   const date = dayjs().add(2, 'day')
-  return utils.shortAbsoluteDate(date)
+  return utils.absoluteDate(date)
 })
 const userAtMentionDateIsRelative = computed(() => userStore.atMentionDateIsRelative)
 const updateAtMentionDateIsRelative = (value) => {

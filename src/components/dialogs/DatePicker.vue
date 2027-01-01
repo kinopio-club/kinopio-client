@@ -34,7 +34,7 @@ const month = computed(() => state.index % 12) // 0-11
 const year = computed(() => baseYear + Math.floor(state.index / 12))
 const currentDayLabel = computed(() => {
   const date = dayjs(`${year.value}-${month.value + 1}-${state.day}`)
-  return utils.shortAbsoluteDate(date)
+  return utils.absoluteDate(date)
 })
 
 // nav

@@ -29,16 +29,16 @@ const dateIsPast = computed(() => {
 })
 const dateLabel = computed(() => {
   if (userStore.atMentionDateIsRelative) {
-    return utils.shortRelativeDate(props.date)
+    return utils.relativeDate(props.date)
   } else {
-    return utils.shortAbsoluteDate(props.date)
+    return utils.absoluteDate(props.date)
   }
 })
 const titleLabel = computed(() => {
   if (userStore.atMentionDateIsRelative) {
-    return utils.shortAbsoluteDate(props.date)
+    return utils.absoluteDate(props.date)
   } else {
-    return utils.shortRelativeDate(props.date)
+    return utils.relativeDate(props.date)
   }
 })
 const updatePointerdownPosition = (event) => {

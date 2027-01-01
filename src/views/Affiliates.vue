@@ -73,7 +73,7 @@ const update = async () => {
   }
 }
 const formatDate = (date) => {
-  return utils.shortAbsoluteDate(date)
+  return utils.absoluteDate(date)
 }
 
 // affiliate info
