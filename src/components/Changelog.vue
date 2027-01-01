@@ -171,9 +171,9 @@ section.changelog-posts
       margin-left var(--horizontal-distance-between)
       color var(--primary-on-light-background)
       &.new-feature
-        background violet
+        background #34ff32 // from updated.gif
       &.improvement
-        background #65cdaa
+        background violet
 
     .date
       flex-shrink 0
