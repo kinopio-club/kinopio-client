@@ -93,7 +93,7 @@ dialog.modal-dialog.changelog(
       //- a(href="/changelog")
       //-   button.small-button
       //-     img.icon.visit(src="@/assets/visit.svg")
-  Changelog(:posts="changelogStore.posts" :isLoading="changelogStore.isLoading")
+  Changelog(:posts="changelogStore.posts" :isLoading="changelogStore.isLoading" :firstPostIsOpen="true")
 </template>
 
 <style lang="stylus">

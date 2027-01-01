@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, computed, onMounted, watch, nextTick } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { useChangelogStore } from '@/stores/useChangelogStore'
 
@@ -16,7 +16,8 @@ const router = useRouter()
 const props = defineProps({
   posts: Array,
   isLoading: { type: Boolean, default: undefined },
-  isPage: Boolean
+  isPage: Boolean,
+  firstPostIsOpen: Boolean
 })
 
 onMounted(async () => {
@@ -39,6 +40,7 @@ const isLoading = computed(() => props.isLoading ?? state.isLoading)
 const posts = computed(() => {
   const posts = props.posts || changelogStore.posts
   return posts.map(post => {
+    post = { ...post } // prevents updating changelogStore.posts
     post.imageUrl = utils.cdnUrl(post.imageUrl)
     post.videoUrl = utils.cdnUrl(post.videoUrl)
     post.date = utils.shortAbsoluteDate(post.createdAt)
@@ -54,6 +56,11 @@ const descriptionSegment = (description) => {
     markdown: utils.markdownSegments(description)
   }
 }
+// open the most recent post once posts have loaded
+watch(() => posts.value[0]?.id, (id, prevId) => {
+  if (!props.firstPostIsOpen || !id || prevId) { return }
+  state.openPostIds = [id]
+}, { immediate: true })
 const postIsOpen = (post) => state.openPostIds.includes(post.id)
 const togglePostIsOpen = (event, post) => {
   const isOpen = event.target.open
@@ -91,6 +98,11 @@ watch(() => currentId.value, () => {
   if (!post?.description || postIsOpen(post)) { return }
   state.openPostIds = state.openPostIds.concat(post.id)
 })
+// the current post is the main heading of its page
+const titleTag = (post) => {
+  if (post.id === currentId.value) { return 'h1' }
+  return 'h2'
+}
 const showCurrentPost = async () => {
   const post = currentPost.value
   if (!post) { return }
@@ -108,7 +120,6 @@ const badgeClass = (post) => {
   }
 }
 const badgeName = (post) => {
-  console.log(post)
   if (post.isNewFeature) {
     return 'New Feature'
   } else if (post.isImprovement) {
@@ -130,8 +141,8 @@ section.changelog-posts
       @toggle="togglePostIsOpen($event, post)"
     )
       summary
-        h1 {{post.title}}
-          span.badge(:class="badgeClass(post)") {{badgeName(post)}}
+        component(:is="titleTag(post)") {{post.title}}
+        span.badge(v-if="badgeName(post)" :class="badgeClass(post)") {{badgeName(post)}}
         router-link.date(:to="postPath(post)" replace :target="props.isPage ? null : '_blank'" title="Link to this update")
           time(:datetime="post.createdAt") {{post.date}}
       //- post
@@ -140,19 +151,6 @@ section.changelog-posts
           NameSegment(:segment="post.descriptionSegment")
         video(v-if="post.videoUrl && postIsOpen(post)" :src="post.videoUrl" autoplay loop muted playsinline :aria-label="post.title")
         img(v-if="post.imageUrl" :src="post.imageUrl" :alt="post.title" loading="lazy")
-
-    //- title only (legacy posts)
-    //- component.post.title-only(
-    //-   v-if="!post.description"
-    //-   :is="props.isPage ? RouterLink : 'div'"
-    //-   :id="elementId(post)"
-    //-   :to="props.isPage ? postPath(post) : null"
-    //-   :replace="props.isPage || null"
-    //-   :class="{ active: currentId === post.id }"
-    //- )
-    //-   h1 {{post.title}}
-    //-     span.badge(:class="badgeClass(post)") {{badgeName(post)}}
-    //-   time.date(:datetime="post.createdAt") {{post.date}}
 </template>
 
 <style lang="stylus">
@@ -161,23 +159,25 @@ section.changelog-posts
     scroll-margin-top 5rem // below header
     summary
       display flex
-      justify-content space-between
+      align-items center
     h1,
     h2
       margin 0
       font-size inherit
       font-weight normal
-      .badge
-        margin-left var(--horizontal-distance-between)
-        color var(--primary-on-light-background)
-        &.new-feature
-          background violet
-        &.improvement
-          background #65cdaa
+    summary .badge
+      flex-shrink 0
+      margin-left var(--horizontal-distance-between)
+      color var(--primary-on-light-background)
+      &.new-feature
+        background violet
+      &.improvement
+        background #65cdaa
 
     .date
       flex-shrink 0
-      margin-left 10px
+      margin-left auto
+      padding-left 10px
       opacity 0.5
     a.date
       color var(--primary) !important // overrides page link color
@@ -198,18 +198,4 @@ section.changelog-posts
       background var(--secondary-active-background)
   .post + .post
     margin-top 5px
-  // matches summary
-  // .post.title-only
-  //   display flex
-  //   justify-content space-between
-  //   padding 5px 9px
-  //   padding-left 22px
-  //   border-radius var(--entity-radius)
-  // a.post.title-only
-  //   color var(--primary) !important // overrides page link color
-  //   text-decoration none
-  //   &:hover
-  //     background-color var(--secondary-hover-background)
-  //   &.active
-  //     background-color var(--secondary-active-background)
 </style>
