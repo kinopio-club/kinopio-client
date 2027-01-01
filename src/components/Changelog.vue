@@ -121,7 +121,7 @@ const badgeClass = (post) => {
 }
 const badgeName = (post) => {
   if (post.isNewFeature) {
-    return 'Feature'
+    return 'New'
   } else if (post.isImprovement) {
     return 'Improved'
   }
