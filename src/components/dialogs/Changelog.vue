@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, onMounted, onBeforeUnmount, watch, ref, nextTick } from 'vue'
+import { reactive, computed, onMounted, onBeforeUnmount, watch, ref, nextTick } from 'vue'
 
 import { useChangelogStore } from '@/stores/useChangelogStore'
 
@@ -32,6 +32,8 @@ watch(() => props.visible, (value, prevValue) => {
     showModal()
   }
 })
+
+const changelogIsUpdated = computed(() => changelogStore.getisRecentlyUpdated)
 
 const updateDialogHeight = async () => {
   if (!props.visible) { return }
@@ -94,7 +96,8 @@ dialog.modal-dialog.changelog(
   section.title-section
     .row.title-row
       p Changelog
-      div
+        img.updated.icon(src="@/assets/updated.gif" alt="updated" v-if="changelogIsUpdated")
+      .right-side
         .button-wrap
           button.small-button(@click.left="refresh" title="Refresh")
             img.refresh.icon(src="@/assets/refresh.svg")
@@ -106,5 +109,7 @@ dialog.modal-dialog.changelog(
 </template>
 
 <style lang="stylus">
-// dialog.changelog
+dialog.changelog
+  img.updated
+    margin-left var(--horizontal-distance-between)
 </style>

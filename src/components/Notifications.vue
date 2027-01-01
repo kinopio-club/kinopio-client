@@ -550,7 +550,7 @@ aside.notifications(@click.left="closeAllDialogs")
       span.label-badge NEW
       span Kinopio updates are available
     .row
-      span.badge.secondary {{latestChangelogPost.title}}
+      span.badge.secondary {{latestChangelogPost?.title}}
     .row
       .button-wrap
         button(@click.left.stop="showChangelog" :class="{active: globalStore.changelogIsVisible}")
