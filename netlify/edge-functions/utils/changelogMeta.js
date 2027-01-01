@@ -55,18 +55,35 @@ const escapeHtml = (string) => {
     .replaceAll("'", '&#39;')
 }
 
-// simplified body content for crawlers
+// posts are in the page html so that they're readable without executing js
+// replaced by Changelog.vue when the app mounts, uses the same markup and styles
 
-export const changelogBodyContent = (posts) => {
-  const listItems = posts.map(post => {
-    const title = escapeHtml(post.title)
-    if (!post.description) { return `<li>${title}</li>` }
-    return `<li><h2><a href="${postPath(post)}">${title}</a></h2><p>${escapeHtml(postDescription(post))}</p></li>`
-  }).join('')
-  return `<h1>${changelogTitle}</h1><p>${changelogDescription}</p><ul>${listItems}</ul>`
+export const changelogPostsSelector = '.changelog-posts'
+
+const postDate = (post) => {
+  // 2026-12-30T18:45:48.894Z → 12/30/2026, same format as utils.shortAbsoluteDate
+  const [year, month, day] = post.createdAt.substring(0, 10).split('-')
+  const time = `<time datetime="${post.createdAt}">${month}/${day}/${year}</time>`
+  // title only posts aren't indexed as their own page
+  if (!post.description) { return `<span class="date">${time}</span>` }
+  return `<a class="date" href="${postPath(post)}">${time}</a>`
 }
-export const changelogPostBodyContent = (post) => {
-  return `<h1>${escapeHtml(post.title)}</h1><p>${escapeHtml(postDescription(post))}</p><a href="/changelog">${changelogTitle}</a>`
+const postBadge = (post) => {
+  if (post.isNewFeature) { return '<span class="badge new-feature">New</span>' }
+  if (post.isImprovement) { return '<span class="badge improvement">Improved</span>' }
+  return ''
+}
+const postContent = (post, { titleTag, isOpen }) => {
+  const title = `<${titleTag}>${escapeHtml(post.title)}</${titleTag}>`
+  const summary = `<summary>${title}${postBadge(post)}${postDate(post)}</summary>`
+  const description = post.description ? `<p>${escapeHtml(postDescription(post))}</p>` : ''
+  return `<details class="post"${isOpen ? ' open' : ''}>${summary}<section class="subsection">${description}</section></details>`
+}
+export const changelogPostsContent = (posts) => {
+  return posts.map(post => postContent(post, { titleTag: 'h2' })).join('')
+}
+export const changelogPostContent = (post) => {
+  return postContent(post, { titleTag: 'h1', isOpen: Boolean(post.description) })
 }
 
 // json-ld

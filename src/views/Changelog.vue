@@ -47,7 +47,7 @@ const currentPost = computed(() => {
   return changelogStore.posts.find(post => post.id === id)
 })
 
-// link previews, json-ld, and content for crawlers come from the page-meta edge function
+// link previews, json-ld, and the crawler html come from the page-meta edge function
 
 useHead(() => {
   const post = currentPost.value

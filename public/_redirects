@@ -155,4 +155,7 @@
 /blog/posts/*                 /blog/:splat   301
 /blog/posts                   /blog          301
 
+# changelog posts, content is added by page-meta
+/changelog/*      /changelog.html   200
+
 /*                /app.html   200

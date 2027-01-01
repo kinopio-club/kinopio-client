@@ -7,8 +7,9 @@ import {
   postIdFromSlug,
   postCanonicalUrl,
   postDescription,
-  changelogBodyContent,
-  changelogPostBodyContent,
+  changelogPostsSelector,
+  changelogPostsContent,
+  changelogPostContent,
   changelogJsonLD,
   changelogPostJsonLD
 } from './utils/changelogMeta.js'
@@ -185,7 +186,7 @@ export default async (request, context) => {
         title: changelogTitle,
         description: changelogDescription,
         jsonLD: changelogJsonLD(posts),
-        bodyContent: changelogBodyContent(posts),
+        visibleContent: { selector: changelogPostsSelector, html: changelogPostsContent(posts) },
         canonicalUrl: `${siteHost}/changelog`
       })
     }
@@ -209,7 +210,7 @@ export default async (request, context) => {
         previewImage: post.imageUrl,
         previewVideo: post.videoUrl,
         jsonLD: post.description ? changelogPostJsonLD(post) : undefined,
-        bodyContent: changelogPostBodyContent(post),
+        visibleContent: { selector: changelogPostsSelector, html: changelogPostContent(post) },
         canonicalUrl: postCanonicalUrl(post),
         pageUrl: postUrl(post),
         type: post.videoUrl ? 'video.other' : 'article' // scrapers only activate the player when og:type is a video type
