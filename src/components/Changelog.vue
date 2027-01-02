@@ -23,7 +23,7 @@ const props = defineProps({
 })
 
 onMounted(async () => {
-  if (!props.posts) {
+  if (!props.posts || !props.posts.length) {
     await changelogStore.update()
   }
   state.isLoading = false
