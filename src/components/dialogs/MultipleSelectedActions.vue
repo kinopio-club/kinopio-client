@@ -169,9 +169,10 @@ const canEditAll = computed(() => {
   const cards = multipleCardsSelectedIds.value.length === numberOfSelectedItemsCreatedByCurrentUser.value.cards
   const connections = multipleConnectionsSelectedIds.value.length === numberOfSelectedItemsCreatedByCurrentUser.value.connections
   const boxes = multipleBoxesSelectedIds.value.length === numberOfSelectedItemsCreatedByCurrentUser.value.boxes
-  const lines = userStore.getUserIsSpaceMember
-  const lists = userStore.getUserIsSpaceMember
-  const all = cards && connections && boxes && lines && lists
+  // non members can't edit lines or lists
+  const lines = !multipleLinesSelectedIds.value.length
+  const lists = !multipleListsSelectedIds.value.length
+  const all = userStore.getUserCanEditSpace && cards && connections && boxes && lines && lists
   return { cards, connections, boxes, lines, lists, all }
 })
 const alignableItemsIsSelected = computed(() => {
@@ -205,7 +206,7 @@ const numberOfSelectedItemsCreatedByCurrentUser = computed(() => {
   })
   const boxesCreatedByCurrentUser = boxes.value?.filter(box => {
     if (!box) { return }
-    userStore.getUserIsBoxCreator(box)
+    return userStore.getUserIsBoxCreator(box)
   })
   return {
     connections: connectionsCreatedByCurrentUser.length,
@@ -367,7 +368,7 @@ const editableBoxes = computed(() => {
     return boxes.value
   } else {
     return boxes.value.filter(box => {
-      userStore.getUserIsBoxCreator(box)
+      return userStore.getUserIsBoxCreator(box)
     })
   }
 })
@@ -623,11 +624,11 @@ dialog.narrow.multiple-selected-actions(
         button(v-if="multipleItemsIsSelected" title="Connect/Disconnect Cards" :class="{active: itemsIsConnectedTogether}" @click.left.prevent="toggleConnectItems" @keydown.stop.enter="toggleConnectItems" :disabled="!canEditAll.all")
           img.connect.icon(src="@/assets/connect.svg")
         //- Surround with Box
-        button(v-if="cardsIsSelected" title="Surround with Box (B)" @click.left.prevent="containItemsInNewBox" @keydown.stop.enter="containItemsInNewBox" :disabled="!canEditAll.all")
+        button(v-if="cardsIsSelected" title="Surround with Box (B)" @click.left.prevent="containItemsInNewBox" @keydown.stop.enter="containItemsInNewBox" :disabled="!isSpaceMember")
           //- itemsisselected
           img.icon.box-icon(src="@/assets/box.svg")
         //- List
-        button(v-if="cardsIsSelected" title="Merge/Split Cards into List (L)" :class="{active: cardsIsInListTogether}" @click.left.prevent="toggleListCards" @keydown.stop.enter="toggleListCards" :disabled="!canEditAll.all")
+        button(v-if="cardsIsSelected" title="Merge/Split Cards into List (L)" :class="{active: cardsIsInListTogether}" @click.left.prevent="toggleListCards" @keydown.stop.enter="toggleListCards" :disabled="!isSpaceMember")
           img.icon.list-icon(src="@/assets/list.svg")
     //- card options
     CardActions(
