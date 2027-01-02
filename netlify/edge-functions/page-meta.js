@@ -7,6 +7,8 @@ import {
   postIdFromSlug,
   postCanonicalUrl,
   postDescription,
+  postImageUrl,
+  postVideoUrl,
   changelogPostsSelector,
   changelogPostsContent,
   changelogPostContent,
@@ -207,13 +209,13 @@ export default async (request, context) => {
         context,
         title: postTitle(post),
         description: postDescription(post),
-        previewImage: post.imageUrl,
-        previewVideo: post.videoUrl,
+        previewImage: postImageUrl(post),
+        previewVideo: postVideoUrl(post),
         jsonLD: post.description ? changelogPostJsonLD(post) : undefined,
         visibleContent: { selector: changelogPostsSelector, html: changelogPostContent(post) },
         canonicalUrl: postCanonicalUrl(post),
         pageUrl: postUrl(post),
-        type: post.videoUrl ? 'video.other' : 'article' // scrapers only activate the player when og:type is a video type
+        type: postVideoUrl(post) ? 'video.other' : 'article' // scrapers only activate the player when og:type is a video type
       })
     }
     // group invite url

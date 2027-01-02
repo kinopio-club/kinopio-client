@@ -7,7 +7,7 @@ import { useChangelogStore } from '@/stores/useChangelogStore'
 import NameSegment from '@/components/NameSegment.vue'
 import Loader from '@/components/Loader.vue'
 import utils from '@/utils.js'
-import { postPath, postIdFromSlug } from '../../netlify/edge-functions/utils/changelogMeta.js'
+import { postPath, postIdFromSlug, postImageUrl, postVideoUrl } from '../../netlify/edge-functions/utils/changelogMeta.js'
 
 const changelogStore = useChangelogStore()
 const route = useRoute()
@@ -41,8 +41,8 @@ const posts = computed(() => {
   const posts = props.posts || changelogStore.posts
   return posts.map(post => {
     post = { ...post } // prevents updating changelogStore.posts
-    post.imageUrl = utils.cdnUrl(post.imageUrl)
-    post.videoUrl = utils.cdnUrl(post.videoUrl)
+    post.imageUrl = utils.cdnUrl(postImageUrl(post))
+    post.videoUrl = utils.cdnUrl(postVideoUrl(post))
     post.date = utils.shortAbsoluteDate(post.createdAt)
     post.descriptionSegment = descriptionSegment(post.description)
     return post

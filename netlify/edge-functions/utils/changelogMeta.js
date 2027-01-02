@@ -33,6 +33,15 @@ export const postCanonicalUrl = (post) => {
   return `${siteHost}/changelog`
 }
 
+export const postVideoUrl = (post) => {
+  const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(post.imageOrVideoUrl)
+  if (isVideo) { return post.imageOrVideoUrl }
+}
+export const postImageUrl = (post) => {
+  if (postVideoUrl(post)) { return }
+  return post.imageOrVideoUrl
+}
+
 export const postDescription = (post) => {
   if (!post.description) { return changelogDescription }
   return post.description
@@ -145,7 +154,7 @@ export const changelogPostJsonLD = (post) => {
         headline: post.title,
         description: postDescription(post),
         url: postUrl(post),
-        image: post.imageUrl || undefined,
+        image: postImageUrl(post) || undefined,
         datePublished: post.createdAt,
         dateModified: post.updatedAt,
         inLanguage: 'en',
