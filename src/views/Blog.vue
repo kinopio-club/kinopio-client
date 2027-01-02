@@ -44,6 +44,7 @@ onMounted(() => {
   if (!consts.isStaticPrerenderingPage) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateSystemTheme)
     themeStore.restoreTheme()
+    changelogStore.update()
   }
   // set css vars
   Object.keys(categoryDetails).forEach(key => utils.setCssVariable(key, categoryDetails[key].color))
@@ -65,7 +66,7 @@ const currentSlug = computed(() => route.params.post)
 const currentSlugIsRoot = computed(() => !currentSlug.value)
 const postContent = computed(() => asyncPostComponent(currentSlug.value))
 const currentPost = computed(() => blogPosts.find(post => post.slug === currentSlug.value))
-const changelogIsUpdated = computed(() => changelogStore.getisRecentlyUpdated)
+const changelogIsUpdated = computed(() => changelogStore.isUpdated)
 
 const categories = Object.keys(categoryDetails)
   .map(slug => {
@@ -299,7 +300,7 @@ const badgeClasses = (post) => {
               router-link(:to="`/blog/${post.slug}`")
                 .row.post-meta-row
                   span.badge.post-badge(v-if="post.category" :class="badgeClasses(post)")
-                  span.post-date {{ utils.shortAbsoluteDate(post.date) }}
+                  span.post-date {{ utils.absoluteDate(post.date) }}
                 .row
                   h2 {{ post.title }}
 
@@ -314,7 +315,7 @@ const badgeClasses = (post) => {
             h1 {{ currentPost.title }}
             .row.post-meta-row
               span.badge(v-if="currentPost.category" :class="badgeClasses(currentPost)") {{ currentPost.category }}
-              time.post-date(:datetime="currentPost.date") {{ utils.shortAbsoluteDate(currentPost.date) }}
+              time.post-date(:datetime="currentPost.date") {{ utils.absoluteDate(currentPost.date) }}
             //- post md
             component(:is="postContent")
 

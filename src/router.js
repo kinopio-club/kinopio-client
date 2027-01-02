@@ -72,6 +72,14 @@ const router = {
         next()
       }
     }, {
+      path: '/changelog/:slug?',
+      name: 'changelog',
+      component: () => import('./views/Changelog.vue'),
+      beforeEnter: (to, from, next) => {
+        resetStoresForStaticPage()
+        next()
+      }
+    }, {
       path: '/from/:promoCode',
       redirect: to => ({
         path: '/',

@@ -204,7 +204,7 @@ dialog.modal-dialog.moderator-actions(
   section.title-section
     .row.title-row
       span Moderator Actions
-      span.badge.secondary-on-dark-background Logged
+      span.badge.secondary-on-dark-background Actions Logged
 
   //- student discount
   section

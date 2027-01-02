@@ -9,7 +9,7 @@ const imageType = (previewImage) => {
   return `image/${extension}`
 }
 
-export default async ({ context, title, description, previewImage, jsonLD, bodyContent, canonicalUrl, status }) => {
+export default async ({ context, title, description, previewImage, previewVideo, jsonLD, bodyContent, visibleContent, canonicalUrl, pageUrl, type, status }) => {
   console.log('🔮 rewriteIndexHtml', canonicalUrl)
   try {
     const response = await context.next()
@@ -41,6 +41,10 @@ export default async ({ context, title, description, previewImage, jsonLD, bodyC
         {
           selector: 'meta[property="og:title"]',
           transform: element => element.setAttribute('content', title)
+        },
+        {
+          selector: 'meta[name="twitter:title"]',
+          transform: element => element.setAttribute('content', title)
         }
       ])
     }
@@ -53,6 +57,10 @@ export default async ({ context, title, description, previewImage, jsonLD, bodyC
         },
         {
           selector: 'meta[name="description"]',
+          transform: element => element.setAttribute('content', description)
+        },
+        {
+          selector: 'meta[name="twitter:description"]',
           transform: element => element.setAttribute('content', description)
         }
       ])
@@ -78,6 +86,27 @@ export default async ({ context, title, description, previewImage, jsonLD, bodyC
         }
       ])
     }
+    // type
+    if (type) {
+      transformations.push({
+        selector: 'meta[property="og:type"]',
+        transform: element => element.setAttribute('content', type)
+      })
+    }
+    // page url, only in prerendered pages, app.html doesn't have an og:url
+    if (pageUrl) {
+      transformations.push({
+        selector: 'meta[property="og:url"]',
+        transform: element => element.setAttribute('content', pageUrl)
+      })
+    }
+    // video
+    if (previewVideo) {
+      transformations.push({
+        selector: 'head',
+        transform: element => element.append(`<meta property="og:video" content="${previewVideo}"><meta property="og:video:secure_url" content="${previewVideo}"><meta property="og:video:type" content="video/mp4">`, { html: true })
+      })
+    }
     // json-ld
     if (jsonLD) {
       transformations.push({
@@ -90,6 +119,13 @@ export default async ({ context, title, description, previewImage, jsonLD, bodyC
       transformations.push({
         selector: 'body',
         transform: element => element.prepend(`<main id="static-space" hidden>${bodyContent}</main>`, { html: true })
+      })
+    }
+    // content inside a prerendered page
+    if (visibleContent) {
+      transformations.push({
+        selector: visibleContent.selector,
+        transform: element => element.setInnerContent(visibleContent.html, { html: true })
       })
     }
     // canonical

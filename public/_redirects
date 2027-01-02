@@ -18,7 +18,6 @@
 /forum            https://forum.kinopio.club
 /discord          https://discord.gg/h2sR45Nby8   301
 /survey           https://tally.so/r/w2RjDL   301
-/changelog        https://kinopio.club/changelog-6lsytK8ZfOtMl2oqG05Rj   301
 /roadmap          https://kinopio.club/-roadmap-3CBHtivu7X7nTzrcaTFQV   301
 
 # legacy help site
@@ -155,5 +154,8 @@
 /blog/posts/38/               /blog/bulletin-38   301
 /blog/posts/*                 /blog/:splat   301
 /blog/posts                   /blog          301
+
+# changelog posts, content is added by page-meta
+/changelog/*      /changelog.html   200
 
 /*                /app.html   200

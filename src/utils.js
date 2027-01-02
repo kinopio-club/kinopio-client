@@ -618,7 +618,7 @@ export default {
     return userString
   },
   cardDateAtMentionString (date) {
-    let dateString = this.shortAbsoluteDate(date).toLowerCase()
+    let dateString = this.absoluteDate(date).toLowerCase()
     dateString = this.normalizeString(dateString)
     return '@' + dateString // @jan-2-2026
   },
@@ -792,7 +792,7 @@ export default {
   dateIsPast (date) {
     return dayjs(date).isBefore(dayjs(), 'day')
   },
-  shortRelativeDate (date) {
+  relativeDate (date) {
     if (!date) { return }
     date = dayjs(date).startOf('day')
     const today = dayjs().startOf('day')
@@ -810,9 +810,13 @@ export default {
     if (monthsPast > 1) { return `${monthsPast} months ago` }
     return `${-diff} days ago`
   },
-  shortAbsoluteDate (date) {
+  absoluteDate (date) {
     if (!date) { return }
     return dayjs(date).format('MMM D, YYYY') // Jan 20, 2026
+  },
+  shortAbsoluteDate (date) {
+    if (!date) { return }
+    return dayjs(date).format('MM/DD/YYYY') // 01/20/2026
   },
   isEvenNumber (number) {
     if (number % 2 === 0) {
@@ -1608,6 +1612,7 @@ export default {
   startCoordsFromConnectionPath (path) {
     // https://regexr.com/66idp
     // matches first 2 digit groups in path: m295,284 q90,40 87,57 → [295, 284]
+    if (!path) { return }
     const pathCoordsPattern = new RegExp(/m([\d.-]{1,}),([\d-.]{1,})/)
     let coords = path.match(pathCoordsPattern)
     if (!coords) { return }

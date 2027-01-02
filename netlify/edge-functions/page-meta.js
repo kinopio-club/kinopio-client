@@ -1,4 +1,5 @@
 import rewriteIndexHtml from './utils/rewriteIndexHtml.js'
+import changelogMeta from './utils/changelogMeta.js'
 
 const apiHost = 'https://api.kinopio.club'
 const siteHost = 'https://kinopio.club'
@@ -39,6 +40,19 @@ const spacePublicMeta = async (spaceId) => {
     console.warn('🚑 spacePublicMeta', spaceId, error)
     throw error
   }
+}
+
+// changelog
+
+const changelogPostIdFromPath = (pathname) => {
+  // /changelog/96-slash-commands → 96
+  const match = pathname.match(/^\/changelog\/([^/]+)\/?$/)
+  return changelogMeta.postIdFromSlug(match?.[1])
+}
+const changelogPosts = async () => {
+  const response = await fetch(`${apiHost}/meta/changelog`, { signal: AbortSignal.timeout(timeout) })
+  const posts = await normalizeResponse(response)
+  return posts
 }
 
 // title
@@ -148,6 +162,45 @@ export default async (request, context) => {
         title: staticRoute.title,
         description: staticRoute.description,
         canonicalUrl: siteHost + url.pathname
+      })
+    }
+    // changelog url
+    const isChangelog = /^\/changelog\/?$/.test(url.pathname)
+    if (isChangelog) {
+      const posts = await changelogPosts()
+      return rewriteIndexHtml({
+        context,
+        title: changelogMeta.title,
+        description: changelogMeta.description,
+        jsonLD: changelogMeta.jsonLD(posts),
+        visibleContent: { selector: changelogMeta.postsSelector, html: changelogMeta.postsContent(posts) },
+        canonicalUrl: `${siteHost}/changelog`
+      })
+    }
+    // changelog post url
+    const postId = changelogPostIdFromPath(url.pathname)
+    if (postId) {
+      const posts = await changelogPosts()
+      const post = posts.find(post => post.id === postId)
+      if (!post) {
+        return rewriteIndexHtml({
+          context,
+          status: 404,
+          title: `Post Not Found – ${changelogMeta.title}`,
+          description: changelogMeta.description
+        })
+      }
+      return rewriteIndexHtml({
+        context,
+        title: changelogMeta.postTitle(post),
+        description: changelogMeta.postDescription(post),
+        previewImage: changelogMeta.postImageUrl(post),
+        previewVideo: changelogMeta.postVideoUrl(post),
+        jsonLD: post.description ? changelogMeta.postJsonLD(post) : undefined,
+        visibleContent: { selector: changelogMeta.postsSelector, html: changelogMeta.postContent(post) },
+        canonicalUrl: changelogMeta.postCanonicalUrl(post),
+        pageUrl: changelogMeta.postUrl(post),
+        type: changelogMeta.postVideoUrl(post) ? 'video.other' : 'article' // scrapers only activate the player when og:type is a video type
       })
     }
     // group invite url

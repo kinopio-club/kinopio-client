@@ -3,7 +3,7 @@
 const env = import.meta.env
 
 export default {
-  staticPagePaths: ['add', 'about', 'api', 'help', 'blog', 'from', 'app', 'reset-password', 'update-arena-access-token', 'explore', 'new', 'inbox', 'embed', 'donation-success', 'subscription-success', 'affiliates', 'group', 'space'], // from router.js
+  staticPagePaths: ['add', 'about', 'api', 'help', 'blog', 'changelog', 'from', 'app', 'reset-password', 'update-arena-access-token', 'explore', 'new', 'inbox', 'embed', 'donation-success', 'subscription-success', 'affiliates', 'group', 'space'], // from router.js
   spaceZoom: {
     max: 300,
     min: 20,
@@ -128,13 +128,6 @@ export default {
       return 'i6l8R_lSxtsSr3roZ_IEV'
     } else {
       return '3CBHtivu7X7nTzrcaTFQV'
-    }
-  },
-  changelogSpaceId () {
-    if (this.isDevelopment()) {
-      return 'Y21yhTMPRE2uFSSplLtHR'
-    } else {
-      return '6lsytK8ZfOtMl2oqG05Rj'
     }
   },
   affiliateSpaceId () {

@@ -234,12 +234,11 @@ const changelogIsUpdated = computed(() => {
   return changelogStore.isUpdated
 })
 const latestChangelogPost = computed(() => {
-  return changelogStore.updates[0]
+  return changelogStore.posts[0]
 })
-const changeSpaceToChangelog = () => {
-  const space = { id: consts.changelogSpaceId() }
-  spaceStore.changeSpace(space)
-  globalStore.addNotification({ message: 'Changelog space opened', type: 'success' })
+const showChangelog = () => {
+  globalStore.closeAllDialogs()
+  globalStore.changelogIsVisible = true
 }
 
 // desktop app update
@@ -348,10 +347,6 @@ const triggerUpgradeUserIsVisible = () => {
 }
 const refreshBrowser = () => {
   window.location.reload()
-}
-const updateChangelogAndRefreshBrowser = () => {
-  cache.updatePrevReadChangelogId(latestChangelogPost.value.id)
-  refreshBrowser()
 }
 const duplicateSpace = async () => {
   await spaceStore.duplicateSpace()
@@ -546,10 +541,13 @@ aside.notifications(@click.left="closeAllDialogs")
       span.label-badge NEW
       span Kinopio updates are available
     .row
-      span.badge.secondary {{latestChangelogPost.title}}
+      span.badge.secondary {{latestChangelogPost?.title}}
     .row
       .button-wrap
-        button(@click.left="updateChangelogAndRefreshBrowser")
+        button(@click.left.stop="showChangelog" :class="{active: globalStore.changelogIsVisible}")
+          span Changelog
+      .button-wrap
+        button(@click.left="refreshBrowser" title="Refresh")
           img.refresh.icon(src="@/assets/refresh.svg")
           span Update
 
