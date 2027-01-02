@@ -13,6 +13,8 @@ const changelogStore = useChangelogStore()
 const route = useRoute()
 const router = useRouter()
 
+let openedPostId
+
 const props = defineProps({
   posts: Array,
   isLoading: { type: Boolean, default: undefined },
@@ -71,12 +73,24 @@ const togglePostIsOpen = (event, post) => {
   }
   state.openPostIds = ids
   updateRoute(post, isOpen)
-  if (isOpen) { scrollToPost(post, { behavior: 'smooth' }) }
+  openedPostId = null
+  if (isOpen) { scrollToOpenedPost(post) }
 }
 const elementId = (post) => `post-${post.id}`
 const scrollToPost = async (post, options) => {
   await nextTick()
   document.getElementById(elementId(post))?.scrollIntoView(options)
+}
+// 'nearest' only scrolls if part of the post is out of view
+const scrollToOpenedPost = (post) => {
+  openedPostId = post.id
+  scrollToPost(post, { behavior: 'smooth', block: 'nearest' })
+}
+// the height of the post isn't known until its video or image loads
+const handleMediaLoaded = (post) => {
+  if (post.id !== openedPostId) { return }
+  scrollToOpenedPost(post)
+  openedPostId = null
 }
 
 // on /changelog each post has its own url, /changelog/96-slash-commands
@@ -102,7 +116,7 @@ watch(() => currentId.value, () => {
   const post = currentPost.value
   if (!post?.description || postIsOpen(post)) { return }
   state.openPostIds = state.openPostIds.concat(post.id)
-  scrollToPost(post, { behavior: 'smooth' })
+  scrollToOpenedPost(post)
 })
 // the current post is the main heading of its page
 const titleTag = (post) => {
@@ -154,8 +168,8 @@ section.changelog-posts
       section.subsection
         p(v-if="post.descriptionSegment")
           NameSegment(:segment="post.descriptionSegment")
-        video(v-if="post.videoUrl && postIsOpen(post)" :src="post.videoUrl" autoplay loop muted playsinline :aria-label="post.title")
-        img(v-if="post.imageUrl" :src="post.imageUrl" :alt="post.title" loading="lazy")
+        video(v-if="post.videoUrl && postIsOpen(post)" :src="post.videoUrl" autoplay loop muted playsinline :aria-label="post.title" @loadedmetadata="handleMediaLoaded(post)")
+        img(v-if="post.imageUrl" :src="post.imageUrl" :alt="post.title" loading="lazy" @load="handleMediaLoaded(post)")
 </template>
 
 <style lang="stylus">
