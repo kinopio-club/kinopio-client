@@ -161,7 +161,7 @@ section.changelog-posts
     )
       summary
         component(:is="titleTag(post)") {{post.title}}
-        span.badge(v-if="badgeName(post)" :class="badgeClass(post)") {{badgeName(post)}}
+          span.badge(v-if="badgeName(post)" :class="badgeClass(post)") {{badgeName(post)}}
         router-link.date(:to="changelogMeta.postPath(post)" replace :target="props.isPage ? null : '_blank'" title="Link to this update")
           time(:datetime="post.createdAt") {{post.date}}
       //- post
