@@ -7,7 +7,7 @@ import { useChangelogStore } from '@/stores/useChangelogStore'
 import NameSegment from '@/components/NameSegment.vue'
 import Loader from '@/components/Loader.vue'
 import utils from '@/utils.js'
-import { postPath, postIdFromSlug, postImageUrl, postVideoUrl } from '../../netlify/edge-functions/utils/changelogMeta.js'
+import changelogMeta from '../../netlify/edge-functions/utils/changelogMeta.js'
 
 const changelogStore = useChangelogStore()
 const route = useRoute()
@@ -41,8 +41,8 @@ const posts = computed(() => {
   const posts = props.posts || changelogStore.posts
   return posts.map(post => {
     post = { ...post } // prevents updating changelogStore.posts
-    post.imageUrl = utils.cdnUrl(postImageUrl(post))
-    post.videoUrl = utils.cdnUrl(postVideoUrl(post))
+    post.imageUrl = utils.cdnUrl(changelogMeta.postImageUrl(post))
+    post.videoUrl = utils.cdnUrl(changelogMeta.postVideoUrl(post))
     post.date = utils.shortAbsoluteDate(post.createdAt)
     post.descriptionSegment = descriptionSegment(post.description)
     return post
@@ -77,7 +77,7 @@ const togglePostIsOpen = (event, post) => {
 
 const currentId = computed(() => {
   if (!props.isPage) { return }
-  return postIdFromSlug(route.params.slug)
+  return changelogMeta.postIdFromSlug(route.params.slug)
 })
 const currentPost = computed(() => posts.value.find(post => post.id === currentId.value))
 const currentPostIsNotFound = computed(() => {
@@ -87,7 +87,7 @@ const elementId = (post) => `post-${post.id}`
 const updateRoute = (post, isOpen) => {
   if (!props.isPage) { return }
   if (isOpen) {
-    router.replace(postPath(post))
+    router.replace(changelogMeta.postPath(post))
   } else if (currentId.value === post.id) {
     router.replace('/changelog')
   }
@@ -143,7 +143,7 @@ section.changelog-posts
       summary
         component(:is="titleTag(post)") {{post.title}}
         span.badge(v-if="badgeName(post)" :class="badgeClass(post)") {{badgeName(post)}}
-        router-link.date(:to="postPath(post)" replace :target="props.isPage ? null : '_blank'" title="Link to this update")
+        router-link.date(:to="changelogMeta.postPath(post)" replace :target="props.isPage ? null : '_blank'" title="Link to this update")
           time(:datetime="post.createdAt") {{post.date}}
       //- post
       section.subsection

@@ -1,20 +1,5 @@
 import rewriteIndexHtml from './utils/rewriteIndexHtml.js'
-import {
-  changelogTitle,
-  changelogDescription,
-  postTitle,
-  postUrl,
-  postIdFromSlug,
-  postCanonicalUrl,
-  postDescription,
-  postImageUrl,
-  postVideoUrl,
-  changelogPostsSelector,
-  changelogPostsContent,
-  changelogPostContent,
-  changelogJsonLD,
-  changelogPostJsonLD
-} from './utils/changelogMeta.js'
+import changelogMeta from './utils/changelogMeta.js'
 
 const apiHost = 'https://api.kinopio.club'
 const siteHost = 'https://kinopio.club'
@@ -62,7 +47,7 @@ const spacePublicMeta = async (spaceId) => {
 const changelogPostIdFromPath = (pathname) => {
   // /changelog/96-slash-commands → 96
   const match = pathname.match(/^\/changelog\/([^/]+)\/?$/)
-  return postIdFromSlug(match?.[1])
+  return changelogMeta.postIdFromSlug(match?.[1])
 }
 const changelogPosts = async () => {
   const response = await fetch(`${apiHost}/meta/changelog`, { signal: AbortSignal.timeout(timeout) })
@@ -185,10 +170,10 @@ export default async (request, context) => {
       const posts = await changelogPosts()
       return rewriteIndexHtml({
         context,
-        title: changelogTitle,
-        description: changelogDescription,
-        jsonLD: changelogJsonLD(posts),
-        visibleContent: { selector: changelogPostsSelector, html: changelogPostsContent(posts) },
+        title: changelogMeta.title,
+        description: changelogMeta.description,
+        jsonLD: changelogMeta.jsonLD(posts),
+        visibleContent: { selector: changelogMeta.postsSelector, html: changelogMeta.postsContent(posts) },
         canonicalUrl: `${siteHost}/changelog`
       })
     }
@@ -201,21 +186,21 @@ export default async (request, context) => {
         return rewriteIndexHtml({
           context,
           status: 404,
-          title: `Post Not Found – ${changelogTitle}`,
-          description: changelogDescription
+          title: `Post Not Found – ${changelogMeta.title}`,
+          description: changelogMeta.description
         })
       }
       return rewriteIndexHtml({
         context,
-        title: postTitle(post),
-        description: postDescription(post),
-        previewImage: postImageUrl(post),
-        previewVideo: postVideoUrl(post),
-        jsonLD: post.description ? changelogPostJsonLD(post) : undefined,
-        visibleContent: { selector: changelogPostsSelector, html: changelogPostContent(post) },
-        canonicalUrl: postCanonicalUrl(post),
-        pageUrl: postUrl(post),
-        type: postVideoUrl(post) ? 'video.other' : 'article' // scrapers only activate the player when og:type is a video type
+        title: changelogMeta.postTitle(post),
+        description: changelogMeta.postDescription(post),
+        previewImage: changelogMeta.postImageUrl(post),
+        previewVideo: changelogMeta.postVideoUrl(post),
+        jsonLD: post.description ? changelogMeta.postJsonLD(post) : undefined,
+        visibleContent: { selector: changelogMeta.postsSelector, html: changelogMeta.postContent(post) },
+        canonicalUrl: changelogMeta.postCanonicalUrl(post),
+        pageUrl: changelogMeta.postUrl(post),
+        type: changelogMeta.postVideoUrl(post) ? 'video.other' : 'article' // scrapers only activate the player when og:type is a video type
       })
     }
     // group invite url

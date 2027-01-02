@@ -13,15 +13,7 @@ import FooterSitemap from '@/components/pages/FooterSitemap.vue'
 import Footer from '@/components/pages/Footer.vue'
 import Changelog from '@/components/Changelog.vue'
 import consts from '@/consts.js'
-import {
-  changelogTitle,
-  changelogDescription,
-  postTitle,
-  postUrl,
-  postIdFromSlug,
-  postCanonicalUrl,
-  postDescription
-} from '../../netlify/edge-functions/utils/changelogMeta.js'
+import changelogMeta from '../../netlify/edge-functions/utils/changelogMeta.js'
 
 const globalStore = useGlobalStore()
 const themeStore = useThemeStore()
@@ -43,7 +35,7 @@ const closeAllDialogs = () => {
 // each post has its own url, /changelog/96-slash-commands
 
 const currentPost = computed(() => {
-  const id = postIdFromSlug(route.params.slug)
+  const id = changelogMeta.postIdFromSlug(route.params.slug)
   return changelogStore.posts.find(post => post.id === id)
 })
 
@@ -51,15 +43,15 @@ const currentPost = computed(() => {
 
 useHead(() => {
   const post = currentPost.value
-  let title = changelogTitle
-  let description = changelogDescription
+  let title = changelogMeta.title
+  let description = changelogMeta.description
   let url = 'https://kinopio.club/changelog'
   let canonicalUrl = url
   if (post) {
-    title = postTitle(post)
-    description = postDescription(post)
-    url = postUrl(post)
-    canonicalUrl = postCanonicalUrl(post)
+    title = changelogMeta.postTitle(post)
+    description = changelogMeta.postDescription(post)
+    url = changelogMeta.postUrl(post)
+    canonicalUrl = changelogMeta.postCanonicalUrl(post)
   }
   if (consts.isDevelopment()) {
     title = `[DEV] ${title}`
@@ -96,7 +88,7 @@ const updateSystemTheme = () => {
     .page-wrap
       section.intro
         Wordmark(h2="changelog" :isH1="!currentPost")
-        p {{changelogDescription}}
+        p {{changelogMeta.description}}
 
       Changelog(:isPage="true")
       FooterSitemap

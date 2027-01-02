@@ -3,10 +3,10 @@
 
 const siteHost = 'https://kinopio.club'
 
-export const changelogTitle = 'Kinopio Changelog'
-export const changelogDescription = 'New features and fixes in Kinopio, the spatial note-taking tool.'
+const changelogTitle = 'Kinopio Changelog'
+const changelogDescription = 'New features and fixes in Kinopio, the spatial note-taking tool.'
 
-export const postTitle = (post) => `${post.title} – ${changelogTitle}`
+const postTitle = (post) => `${post.title} – ${changelogTitle}`
 
 // { id: '96', title: 'Slash Commands' } → 96-slash-commands
 const postSlug = (post) => {
@@ -21,28 +21,28 @@ const postSlug = (post) => {
 }
 // only the id is used to find the post, so old urls still work if the title changes
 // 96-slash-commands → 96
-export const postIdFromSlug = (slug) => slug?.split('-')[0]
+const postIdFromSlug = (slug) => slug?.split('-')[0]
 
-export const postPath = (post) => `/changelog/${postSlug(post)}`
+const postPath = (post) => `/changelog/${postSlug(post)}`
 
-export const postUrl = (post) => siteHost + postPath(post)
+const postUrl = (post) => siteHost + postPath(post)
 
 // title only posts don't have enough content to be indexed as their own page
-export const postCanonicalUrl = (post) => {
+const postCanonicalUrl = (post) => {
   if (post.description) { return postUrl(post) }
   return `${siteHost}/changelog`
 }
 
-export const postVideoUrl = (post) => {
+const postVideoUrl = (post) => {
   const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(post.imageOrVideoUrl)
   if (isVideo) { return post.imageOrVideoUrl }
 }
-export const postImageUrl = (post) => {
+const postImageUrl = (post) => {
   if (postVideoUrl(post)) { return }
   return post.imageOrVideoUrl
 }
 
-export const postDescription = (post) => {
+const postDescription = (post) => {
   if (!post.description) { return changelogDescription }
   return post.description
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // [text](url) → text
@@ -67,7 +67,7 @@ const escapeHtml = (string) => {
 // posts are in the page html so that they're readable without executing js
 // replaced by Changelog.vue when the app mounts, uses the same markup and styles
 
-export const changelogPostsSelector = '.changelog-posts'
+const postsSelector = '.changelog-posts'
 
 const postDate = (post) => {
   // 2026-12-30T18:45:48.894Z → 12/30/2026, same format as utils.shortAbsoluteDate
@@ -82,17 +82,17 @@ const postBadge = (post) => {
   if (post.isImprovement) { return '<span class="badge improvement">Improved</span>' }
   return ''
 }
-const postContent = (post, { titleTag, isOpen }) => {
+const postHtml = (post, { titleTag, isOpen }) => {
   const title = `<${titleTag}>${escapeHtml(post.title)}</${titleTag}>`
   const summary = `<summary>${title}${postBadge(post)}${postDate(post)}</summary>`
   const description = post.description ? `<p>${escapeHtml(postDescription(post))}</p>` : ''
   return `<details class="post"${isOpen ? ' open' : ''}>${summary}<section class="subsection">${description}</section></details>`
 }
-export const changelogPostsContent = (posts) => {
-  return posts.map(post => postContent(post, { titleTag: 'h2' })).join('')
+const postsContent = (posts) => {
+  return posts.map(post => postHtml(post, { titleTag: 'h2' })).join('')
 }
-export const changelogPostContent = (post) => {
-  return postContent(post, { titleTag: 'h1', isOpen: Boolean(post.description) })
+const postContent = (post) => {
+  return postHtml(post, { titleTag: 'h1', isOpen: Boolean(post.description) })
 }
 
 // json-ld
@@ -110,7 +110,7 @@ const stringifyJsonLD = (jsonLD) => {
     .replaceAll('<', '\\u003c')
     .replaceAll('>', '\\u003e')
 }
-const changelogBreadcrumb = (post) => {
+const breadcrumb = (post) => {
   const itemListElement = [
     { '@type': 'ListItem', position: 1, name: 'Kinopio', item: siteHost },
     { '@type': 'ListItem', position: 2, name: 'Changelog', item: `${siteHost}/changelog` }
@@ -120,7 +120,7 @@ const changelogBreadcrumb = (post) => {
   }
   return { '@type': 'BreadcrumbList', itemListElement }
 }
-export const changelogJsonLD = (posts) => {
+const pageJsonLD = (posts) => {
   const postsWithDescription = posts.filter(post => post.description)
   return stringifyJsonLD({
     '@context': 'https://schema.org',
@@ -141,11 +141,11 @@ export const changelogJsonLD = (posts) => {
           })
         }
       },
-      changelogBreadcrumb()
+      breadcrumb()
     ]
   })
 }
-export const changelogPostJsonLD = (post) => {
+const postJsonLD = (post) => {
   return stringifyJsonLD({
     '@context': 'https://schema.org',
     '@graph': [
@@ -161,7 +161,25 @@ export const changelogPostJsonLD = (post) => {
         author: organization,
         publisher: organization
       },
-      changelogBreadcrumb(post)
+      breadcrumb(post)
     ]
   })
+}
+
+export default {
+  title: changelogTitle,
+  description: changelogDescription,
+  jsonLD: pageJsonLD,
+  postsSelector,
+  postsContent,
+  postTitle,
+  postDescription,
+  postIdFromSlug,
+  postPath,
+  postUrl,
+  postCanonicalUrl,
+  postImageUrl,
+  postVideoUrl,
+  postContent,
+  postJsonLD
 }
