@@ -113,4 +113,6 @@ dialog.changelog
     margin-left var(--horizontal-distance-between)
   .icon.visit
     vertical-align 2px
+  .post
+    scroll-margin-top 10px
 </style>

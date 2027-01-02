@@ -71,6 +71,12 @@ const togglePostIsOpen = (event, post) => {
   }
   state.openPostIds = ids
   updateRoute(post, isOpen)
+  if (isOpen) { scrollToPost(post, { behavior: 'smooth' }) }
+}
+const elementId = (post) => `post-${post.id}`
+const scrollToPost = async (post, options) => {
+  await nextTick()
+  document.getElementById(elementId(post))?.scrollIntoView(options)
 }
 
 // on /changelog each post has its own url, /changelog/96-slash-commands
@@ -83,7 +89,6 @@ const currentPost = computed(() => posts.value.find(post => post.id === currentI
 const currentPostIsNotFound = computed(() => {
   return Boolean(currentId.value && posts.value.length && !currentPost.value)
 })
-const elementId = (post) => `post-${post.id}`
 const updateRoute = (post, isOpen) => {
   if (!props.isPage) { return }
   if (isOpen) {
@@ -97,20 +102,20 @@ watch(() => currentId.value, () => {
   const post = currentPost.value
   if (!post?.description || postIsOpen(post)) { return }
   state.openPostIds = state.openPostIds.concat(post.id)
+  scrollToPost(post, { behavior: 'smooth' })
 })
 // the current post is the main heading of its page
 const titleTag = (post) => {
   if (post.id === currentId.value) { return 'h1' }
   return 'h2'
 }
-const showCurrentPost = async () => {
+const showCurrentPost = () => {
   const post = currentPost.value
   if (!post) { return }
   if (post.description) {
     state.openPostIds = [post.id]
   }
-  await nextTick()
-  document.getElementById(elementId(post))?.scrollIntoView()
+  scrollToPost(post)
 }
 const badgeClass = (post) => {
   if (post.isNewFeature) {
